@@ -11,24 +11,22 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
     const currentYearMonth = today.substring(0, 7);
 
     const usersCountSql = `SELECT COUNT(*) AS total_employees FROM users`;
-    
+
     const pendingSql = `
-        SELECT 
-            (SELECT COUNT(*) FROM \`leave\` WHERE TRIM(Status) = 'Pending') +
-            (SELECT COUNT(*) FROM disbursements WHERE TRIM(status) = 'Pending') +
-            (SELECT COUNT(*) FROM travel WHERE TRIM(status) = 'Pending') +
-            (SELECT COUNT(*) FROM overtime WHERE TRIM(status) = 'Pending') +
-            (SELECT COUNT(*) FROM loans WHERE TRIM(status) = 'Pending') AS total_pending
-    `;
+    SELECT
+        (SELECT COUNT(*) FROM \`leave\` WHERE TRIM(Status) = 'Pending') +
+        (SELECT COUNT(*) FROM disbursements WHERE TRIM(status) = 'Pending') +
+        (SELECT COUNT(*) FROM travel WHERE TRIM(status) = 'Pending') +
+        (SELECT COUNT(*) FROM overtime WHERE TRIM(status) = 'Pending') AS total_pending
+`;
 
     const approvedMonthSql = `
-        SELECT 
-            (SELECT COUNT(*) FROM \`leave\` WHERE LOWER(TRIM(Status)) LIKE '%approve%' AND DATE_FORMAT(\`Created At\`, '%Y-%m') = ?) +
-            (SELECT COUNT(*) FROM disbursements WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
-            (SELECT COUNT(*) FROM travel WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
-            (SELECT COUNT(*) FROM overtime WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
-            (SELECT COUNT(*) FROM loans WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) AS approved_month
-    `;
+    SELECT
+        (SELECT COUNT(*) FROM \`leave\` WHERE LOWER(TRIM(Status)) LIKE '%approve%' AND DATE_FORMAT(\`Created At\`, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM disbursements WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM travel WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM overtime WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) AS approved_month
+`;
 
     const leaveTodaySql = `
         SELECT COUNT(*) AS on_leave_today 
@@ -40,7 +38,7 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
 
     db.query(usersCountSql, (err1, uRes) => {
         db.query(pendingSql, (err2, pRes) => {
-            db.query(approvedMonthSql, [currentYearMonth, currentYearMonth, currentYearMonth, currentYearMonth, currentYearMonth], (err3, aRes) => {
+            db.query(approvedMonthSql, [currentYearMonth, currentYearMonth, currentYearMonth, currentYearMonth], (err3, aRes) => {
                 db.query(leaveTodaySql, [today, today], (err4, lRes) => {
                     return res.json({
                         success: true,
@@ -59,37 +57,36 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
 
 router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
     const leaveQuery = `SELECT ID as id, 'Leave' as request_type, \`Employee Name\` as employee_name, Department as department, 'Not Applicable' as amount, \`Created At\` as date_submitted, TRIM(Status) as status FROM \`leave\``;
-    const disQuery   = `SELECT id, 'Disbursement' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_amount, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM disbursements`;
+    const disQuery = `SELECT id, 'Disbursement' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_amount, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM disbursements`;
     const travelQuery = `SELECT id, 'Travel' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_amount, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM travel`;
-    const otQuery    = `SELECT id, 'Overtime' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_claim, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM overtime`;
-    const loanQuery  = `SELECT id, 'Loan' as request_type, employee_name, department, CONCAT('RM ', FORMAT(amount_requested, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM loans`;
+    const otQuery = `SELECT id, 'Overtime' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_claim, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM overtime`;
 
     db.query(leaveQuery, (e1, lRes) => {
         db.query(disQuery, (e2, dRes) => {
             db.query(travelQuery, (e3, tRes) => {
                 db.query(otQuery, (e4, oRes) => {
-                    db.query(loanQuery, (e5, lnRes) => {
-                        const allActivities = [
-                            ...(lRes || []),
-                            ...(dRes || []),
-                            ...(tRes || []),
-                            ...(oRes || []),
-                            ...(lnRes || [])
-                        ];
+                    const allActivities = [
+                        ...(lRes || []),
+                        ...(dRes || []),
+                        ...(tRes || []),
+                        ...(oRes || [])
+                    ];
 
-                        allActivities.forEach(row => {
-                            if (row.date_submitted) {
-                                try {
-                                    row.date_submitted = new Date(row.date_submitted).toISOString().split('T')[0];
-                                } catch (err) {}
-                            } else {
-                                row.date_submitted = '—';
-                            }
-                        });
+                    allActivities.forEach(row => {
+                        if (row.date_submitted) {
+                            try {
+                                row.date_submitted = new Date(row.date_submitted).toISOString().split('T')[0];
+                            } catch (err) { }
+                        } else {
+                            row.date_submitted = '—';
+                        }
+                    });
 
-                        allActivities.sort((a, b) => new Date(b.date_submitted) - new Date(a.date_submitted));
+                    allActivities.sort((a, b) => new Date(b.date_submitted) - new Date(a.date_submitted));
 
-                        return res.json({ success: true, data: allActivities.slice(0, 50) });
+                    return res.json({
+                        success: true,
+                        data: allActivities.slice(0, 50)
                     });
                 });
             });
@@ -100,7 +97,6 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
 router.get('/api/hr/processing-lists', requireHRAccess, (req, res) => {
     // Select last_reminder_sent to detect and format reminder timestamps
     const disSql = `SELECT id, employee_id, employee_name, 'Disbursement Application' AS request_type, created_at, last_reminder_sent FROM disbursements WHERE status = 'Pending' OR status = 'PENDING'`;
-    const loanSql = `SELECT id, employee_id, employee_name, 'Loan Application' AS request_type, created_at, last_reminder_sent FROM loans WHERE status = 'Pending' OR status = 'PENDING'`;
     const travelSql = `SELECT id, employee_id, employee_name, 'Travel Application' AS request_type, created_at, last_reminder_sent FROM travel WHERE status = 'Pending' OR status = 'PENDING'`;
 
     // Helper function to format relative time strings for reminders
@@ -120,44 +116,41 @@ router.get('/api/hr/processing-lists', requireHRAccess, (req, res) => {
     }
 
     db.query(disSql, (err1, disRes) => {
-        db.query(loanSql, (err2, loanRes) => {
-            db.query(travelSql, (err3, travelRes) => {
-                const mapItem = (r, tablePrefix, sourceTable) => {
-                    const hasReminder = !!r.last_reminder_sent;
-                    return {
-                        ...r,
-                        formatted_id: `REQ-${tablePrefix}-${String(r.id).padStart(3, '0')}`,
-                        source_table: sourceTable,
-                        has_reminder: hasReminder,
-                        reminder_text: formatTimeAgo(r.last_reminder_sent)
-                    };
+        db.query(travelSql, (err3, travelRes) => {
+            const mapItem = (r, tablePrefix, sourceTable) => {
+                const hasReminder = !!r.last_reminder_sent;
+                return {
+                    ...r,
+                    formatted_id: `REQ-${tablePrefix}-${String(r.id).padStart(3, '0')}`,
+                    source_table: sourceTable,
+                    has_reminder: hasReminder,
+                    reminder_text: formatTimeAgo(r.last_reminder_sent)
                 };
+            };
 
-                const approvals = [
-                    ...(disRes || []).map(r => mapItem(r, '2026', 'disbursements')),
-                    ...(loanRes || []).map(r => mapItem(r, '2026', 'loans'))
-                ];
+            const approvals = (disRes || []).map(
+                r => mapItem(r, '2026', 'disbursements')
+            );
 
-                const bookings = (travelRes || []).map(r => mapItem(r, '2026', 'travel'));
+            const bookings = (travelRes || []).map(r => mapItem(r, '2026', 'travel'));
 
-                // Sort lists so requests with active reminders appear at the top for higher visibility
-                const sortByReminder = (a, b) => {
-                    if (a.has_reminder && !b.has_reminder) return -1;
-                    if (!a.has_reminder && b.has_reminder) return 1;
-                    if (a.last_reminder_sent && b.last_reminder_sent) {
-                        return new Date(b.last_reminder_sent) - new Date(a.last_reminder_sent);
-                    }
-                    return 0;
-                };
+            // Sort lists so requests with active reminders appear at the top for higher visibility
+            const sortByReminder = (a, b) => {
+                if (a.has_reminder && !b.has_reminder) return -1;
+                if (!a.has_reminder && b.has_reminder) return 1;
+                if (a.last_reminder_sent && b.last_reminder_sent) {
+                    return new Date(b.last_reminder_sent) - new Date(a.last_reminder_sent);
+                }
+                return 0;
+            };
 
-                approvals.sort(sortByReminder);
-                bookings.sort(sortByReminder);
+            approvals.sort(sortByReminder);
+            bookings.sort(sortByReminder);
 
-                return res.json({ 
-                    success: true, 
-                    pending_approvals: approvals, 
-                    pending_bookings: bookings 
-                });
+            return res.json({
+                success: true,
+                pending_approvals: approvals,
+                pending_bookings: bookings
             });
         });
     });
@@ -191,7 +184,7 @@ router.post('/api/hr/submit-booking-to-ceo', upload.single('quotation_file'), re
     });
 });
 
-// Approve / Revision / Reject a pending Disbursement, Loan, or Travel
+// Approve / Revision / Reject a pending Disbursement or Travel
 // application from the HR processing screen. This mirrors the old
 // hr/process_request_action.php, which was never ported when the app
 // moved to Node — until now, every click of Approve/Revision/Reject
@@ -203,7 +196,7 @@ router.put('/api/hr/process-action', requireHRAccess, (req, res) => {
         return res.status(400).json({ success: false, message: 'Missing required data (id, table, action).' });
     }
 
-    const allowedTables = ['disbursements', 'loans', 'travel'];
+    const allowedTables = ['disbursements', 'travel'];
     if (!allowedTables.includes(table)) {
         return res.status(400).json({ success: false, message: 'Invalid table.' });
     }

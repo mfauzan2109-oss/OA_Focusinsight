@@ -605,175 +605,13 @@ router.post(
     }
 );
 
-router.post(
-    '/api/submit-loan',
-    requireLogin,
-    upload.single('attachment'),
-    async (req, res) => {
-        const {
-            loan_type,
-            amount_requested,
-            disbursement_method,
-            account_holder,
-            account_number,
-            bank_details
-        } = req.body;
-
-        const employee_id = req.session.user.user_id;
-        const employee_name = req.session.user.name;
-        const department = req.session.user.department;
-
-        const cleanLoanType =
-            String(loan_type || '').trim();
-
-        if (cleanLoanType.toLowerCase() !== 'travel') {
-            return res.status(400).json({
-                success: false,
-                message: 'Only Travel Loan is allowed.'
-            });
-        }
-
-        const cleanDisbursementMethod =
-            String(disbursement_method || '').trim();
-
-        if (
-            cleanDisbursementMethod.toLowerCase() !==
-            'bank transfer'
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'Travel Loan can only be disbursed by Bank Transfer.'
-            });
-        }
-
-        const cleanAmount =
-            parseFloat(
-                String(amount_requested || '')
-                    .replace(/[^0-9.]/g, '')
-            );
-
-        if (
-            Number.isNaN(cleanAmount) ||
-            cleanAmount <= 0 ||
-            cleanAmount > 4500
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'Travel Loan amount must be between RM0.01 and RM4,500.00.'
-            });
-        }
-
-        if (
-            !String(account_holder || '').trim() ||
-            !String(account_number || '').trim() ||
-            !String(bank_details || '').trim()
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'Bank account details are required.'
-            });
-        }
-        const cleanAccountNumber =
-            String(account_number || '')
-                .replace(/\s+/g, '')
-                .trim();
-
-        if (!/^\d+$/.test(cleanAccountNumber)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Account Number must contain numbers only.'
-            });
-        }
-        const attachment_path =
-            req.file
-                ? `uploads/${req.file.filename}`
-                : null;
-
-        try {
-            const query = `
-                INSERT INTO loans
-                (
-                    employee_id,
-                    employee_name,
-                    department,
-                    loan_type,
-                    amount_requested,
-                    disbursement_method,
-                    account_holder,
-                    account_number,
-                    bank_details,
-                    supporting_document,
-                    status,
-                    created_at
-                )
-                VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                    'Pending',
-                    NOW()
-                )
-            `;
-
-            const roles = [
-                'Project Manager',
-                'Head of Department',
-                'VGM'
-            ];
-
-            if (cleanAmount > 3000) {
-                roles.push(
-                    'CEO',
-                    'Chairman'
-                );
-            }
-
-            const result =
-                await saveWithApprovalSteps({
-                    type: 'loan',
-
-                    insertQuery: query,
-
-                    values: [
-                        employee_id,
-                        employee_name,
-                        department,
-                        'Travel',
-                        cleanAmount,
-                        'Bank Transfer',
-                        String(account_holder).trim(),
-                        cleanAccountNumber,
-                        String(bank_details).trim(),
-                        attachment_path
-                    ],
-
-                    roles,
-
-                    department
-                });
-
-            return res.json({
-                success: true,
-                id: result.insertId,
-                message:
-                    'Travel Loan application submitted successfully!'
-            });
-
-        } catch (err) {
-            console.error(
-                'Loan workflow error:',
-                err
-            );
-
-            return res.status(500).json({
-                success: false,
-                message:
-                    'Failed to submit Travel Loan application.'
-            });
-        }
-    }
-);
+// Loan module discontinued.
+router.post('/api/submit-loan', requireLogin, (req, res) => {
+    return res.status(410).json({
+        success: false,
+        message: 'Loan application is no longer available.'
+    });
+});
 
 router.post(
     '/api/submit-salary-adjustment',
@@ -1648,7 +1486,7 @@ router.post(
 // Leave is confirmed: `leave_approval_steps` / `leave_id`. Overtime and
 // Disbursement follow the same naming convention; if a table or column doesn't
 // exist, we fall back to [] and the page keeps its expected-route timeline.
-// (Travel and Loan already load their steps inline below.)
+// (Travel already loads its steps inline below.)
 const APPROVAL_STEP_TYPES = ['leave', 'overtime', 'disbursement'];
 
 function attachApprovalSteps(record, reqType, done) {
@@ -1721,8 +1559,6 @@ router.get('/api/request-details', requireLogin, (req, res) => {
                LOWER(u.user_id COLLATE utf8mb4_general_ci)
         WHERE r.id = ?
     `;
-    } else if (reqType.includes('loan')) {
-        query = `SELECT ln.*, u.phone_no, u.email FROM \`loans\` ln LEFT JOIN users u ON LOWER(ln.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE ln.id = ?`;
     } else if (reqType.includes('hiring')) {
         query = `SELECT f.*, u.phone_no, u.email FROM \`hiring_approvals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('probation')) {
@@ -1872,48 +1708,6 @@ router.get('/api/request-details', requireLogin, (req, res) => {
             });
         }
 
-        else if (reqType.includes('loan')) {
-            const stepsQuery = `
-        SELECT
-            step_order,
-            step_label,
-            approver_role,
-            status,
-            acted_by,
-            acted_at,
-            remarks
-        FROM loan_approval_steps
-        WHERE loan_id = ?
-        ORDER BY step_order
-    `;
-
-            return db.query(
-                stepsQuery,
-                [record.id],
-                (stepsErr, steps) => {
-                    if (stepsErr) {
-                        console.error(
-                            'Loan approval timeline error:',
-                            stepsErr
-                        );
-
-                        return res.status(500).json({
-                            success: false,
-                            message:
-                                'Failed to load Loan approval history.'
-                        });
-                    }
-
-                    record.approval_steps = steps;
-
-                    return res.json({
-                        success: true,
-                        data: record
-                    });
-                }
-            );
-        }
-
         // 4b. Manpower Outsourcing: attach position rows
         else if (reqType.includes('manpower') || reqType.includes('outsourc')) {
             return db.query('SELECT * FROM `manpower_outsourcing_positions` WHERE request_id = ?', [record.id], (posErr, posResults) => {
@@ -1948,7 +1742,6 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
         let disQuery = `SELECT * FROM \`disbursements\``;
         let travelQuery = `SELECT * FROM \`travel\``;
         let otQuery = `SELECT * FROM \`overtime\``;
-        let loanQuery = `SELECT * FROM \`loans\``;
         let resignationQuery = `SELECT * FROM \`resignations\``;
         let salaryAdjustmentQuery = `SELECT * FROM \`salary_adjustments\``;
         let queryParams = [];
@@ -1958,7 +1751,6 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
             disQuery = `SELECT * FROM \`disbursements\` WHERE LOWER(\`employee_id\`) = LOWER(?)`;
             travelQuery = `SELECT * FROM \`travel\` WHERE LOWER(\`employee_id\`) = LOWER(?)`;
             otQuery = `SELECT * FROM \`overtime\` WHERE LOWER(\`employee_id\`) = LOWER(?)`;
-            loanQuery = `SELECT * FROM \`loans\` WHERE LOWER(\`employee_id\`) = LOWER(?)`;
             resignationQuery = `SELECT * FROM \`resignations\`WHERE LOWER(\`requested_by\`) = LOWER(?)`;
             salaryAdjustmentQuery = `SELECT * FROM \`salary_adjustments\` WHERE LOWER(\`requested_by\`) = LOWER(?)`;
             queryParams = [req_user_id];
@@ -1968,185 +1760,165 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
             db.query(disQuery, queryParams, (err, disResults) => {
                 db.query(travelQuery, queryParams, (err, travelResults) => {
                     db.query(otQuery, queryParams, (err, otResults) => {
-                        db.query(loanQuery, queryParams, (err, loanResults) => {
-                            db.query(resignationQuery, queryParams, (err, resignationResults) => {
-                                db.query(
-                                    salaryAdjustmentQuery,
-                                    queryParams,
-                                    (err, salaryAdjustmentResults) => {
+                        db.query(resignationQuery, queryParams, (err, resignationResults) => {
+                            db.query(
+                                salaryAdjustmentQuery,
+                                queryParams,
+                                (err, salaryAdjustmentResults) => {
 
-                                        const combinedData = [];
+                                    const combinedData = [];
 
-                                        (leaveResults || []).forEach(row => {
-                                            const rawDate = row['Created At'] || row['Start Date'] || 'ΓÇö';
-                                            let formattedDate = 'ΓÇö';
-                                            try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
+                                    (leaveResults || []).forEach(row => {
+                                        const rawDate = row['Created At'] || row['Start Date'] || 'ΓÇö';
+                                        let formattedDate = 'ΓÇö';
+                                        try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
 
-                                            combinedData.push({
-                                                id: row.id || row.ID || 0,
-                                                employee_id: row['Employee ID'] || 'ΓÇö',
-                                                employee_name: row['Employee Name'] || 'ΓÇö',
-                                                request_type: 'Leave',
-                                                details: row['Leave Type'] || 'Leave',
-                                                start_date: row['Start Date'] || null,
-                                                end_date: row['End Date'] || null,
-                                                date_submitted: formattedDate,
-                                                created_at: row['Created At'] || row['Start Date'] || null,
-                                                last_reminder_sent: row.last_reminder_sent || null,
-                                                amount: 'ΓÇö',
-                                                status: (row['Status'] || 'Pending').trim()
-                                            });
+                                        combinedData.push({
+                                            id: row.id || row.ID || 0,
+                                            employee_id: row['Employee ID'] || 'ΓÇö',
+                                            employee_name: row['Employee Name'] || 'ΓÇö',
+                                            request_type: 'Leave',
+                                            details: row['Leave Type'] || 'Leave',
+                                            start_date: row['Start Date'] || null,
+                                            end_date: row['End Date'] || null,
+                                            date_submitted: formattedDate,
+                                            created_at: row['Created At'] || row['Start Date'] || null,
+                                            last_reminder_sent: row.last_reminder_sent || null,
+                                            amount: 'ΓÇö',
+                                            status: (row['Status'] || 'Pending').trim()
                                         });
+                                    });
 
-                                        (disResults || []).forEach(row => {
-                                            const rawDate = row['created_at'] || 'ΓÇö';
-                                            let formattedDate = 'ΓÇö';
-                                            try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
+                                    (disResults || []).forEach(row => {
+                                        const rawDate = row['created_at'] || 'ΓÇö';
+                                        let formattedDate = 'ΓÇö';
+                                        try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
 
-                                            combinedData.push({
-                                                id: row.id || 0,
-                                                employee_id: row['employee_id'] || 'ΓÇö',
-                                                employee_name: row['employee_name'] || 'ΓÇö',
-                                                request_type: 'Disbursement',
-                                                details: 'Expense Claim',
-                                                date_submitted: formattedDate,
-                                                created_at: row['created_at'] || null,
-                                                last_reminder_sent: row.last_reminder_sent || null,
-                                                amount: `RM ${parseFloat(row['total_amount'] || 0).toFixed(2)}`,
-                                                status: (row['status'] || 'Pending').trim()
-                                            });
+                                        combinedData.push({
+                                            id: row.id || 0,
+                                            employee_id: row['employee_id'] || 'ΓÇö',
+                                            employee_name: row['employee_name'] || 'ΓÇö',
+                                            request_type: 'Disbursement',
+                                            details: 'Expense Claim',
+                                            date_submitted: formattedDate,
+                                            created_at: row['created_at'] || null,
+                                            last_reminder_sent: row.last_reminder_sent || null,
+                                            amount: `RM ${parseFloat(row['total_amount'] || 0).toFixed(2)}`,
+                                            status: (row['status'] || 'Pending').trim()
                                         });
+                                    });
 
-                                        (travelResults || []).forEach(row => {
-                                            const rawDate = row['created_at'] || 'ΓÇö';
-                                            let formattedDate = 'ΓÇö';
-                                            try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
+                                    (travelResults || []).forEach(row => {
+                                        const rawDate = row['created_at'] || 'ΓÇö';
+                                        let formattedDate = 'ΓÇö';
+                                        try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
 
-                                            combinedData.push({
-                                                id: row.id || 0,
-                                                employee_id: row['employee_id'] || 'ΓÇö',
-                                                employee_name: row['employee_name'] || 'ΓÇö',
-                                                request_type: 'Travel',
-                                                details: row['allowance_type'] || 'Travel Claim',
-                                                date_submitted: formattedDate,
-                                                created_at: row['created_at'] || null,
-                                                last_reminder_sent: row.last_reminder_sent || null,
-                                                amount: `RM ${parseFloat(row['total_amount'] || 0).toFixed(2)}`,
-                                                status: (row['status'] || 'Pending').trim()
-                                            });
+                                        combinedData.push({
+                                            id: row.id || 0,
+                                            employee_id: row['employee_id'] || 'ΓÇö',
+                                            employee_name: row['employee_name'] || 'ΓÇö',
+                                            request_type: 'Travel',
+                                            details: row['allowance_type'] || 'Travel Claim',
+                                            date_submitted: formattedDate,
+                                            created_at: row['created_at'] || null,
+                                            last_reminder_sent: row.last_reminder_sent || null,
+                                            amount: `RM ${parseFloat(row['total_amount'] || 0).toFixed(2)}`,
+                                            status: (row['status'] || 'Pending').trim()
                                         });
+                                    });
 
-                                        (otResults || []).forEach(row => {
-                                            const rawDate = row['created_at'] || 'ΓÇö';
-                                            let formattedDate = 'ΓÇö';
-                                            try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
+                                    (otResults || []).forEach(row => {
+                                        const rawDate = row['created_at'] || 'ΓÇö';
+                                        let formattedDate = 'ΓÇö';
+                                        try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
 
-                                            combinedData.push({
-                                                id: row.id || 0,
-                                                employee_id: row['employee_id'] || 'ΓÇö',
-                                                employee_name: row['employee_name'] || 'ΓÇö',
-                                                request_type: 'Overtime',
-                                                details: `OT Claim (${row['period'] || '0 hrs'})`,
-                                                date_submitted: formattedDate,
-                                                created_at: row['created_at'] || null,
-                                                last_reminder_sent: row.last_reminder_sent || null,
-                                                amount: `RM ${parseFloat(row['total_claim'] || 0).toFixed(2)}`,
-                                                status: (row['status'] || 'Pending').trim()
-                                            });
+                                        combinedData.push({
+                                            id: row.id || 0,
+                                            employee_id: row['employee_id'] || 'ΓÇö',
+                                            employee_name: row['employee_name'] || 'ΓÇö',
+                                            request_type: 'Overtime',
+                                            details: `OT Claim (${row['period'] || '0 hrs'})`,
+                                            date_submitted: formattedDate,
+                                            created_at: row['created_at'] || null,
+                                            last_reminder_sent: row.last_reminder_sent || null,
+                                            amount: `RM ${parseFloat(row['total_claim'] || 0).toFixed(2)}`,
+                                            status: (row['status'] || 'Pending').trim()
                                         });
+                                    });
 
-                                        (loanResults || []).forEach(row => {
-                                            const rawDate = row['created_at'] || 'ΓÇö';
-                                            let formattedDate = 'ΓÇö';
-                                            try { formattedDate = new Date(rawDate).toISOString().split('T')[0]; } catch (e) { }
+                                    (resignationResults || []).forEach(row => {
+                                        const rawDate =
+                                            row.created_at ||
+                                            row.request_date ||
+                                            'ΓÇö';
 
-                                            combinedData.push({
-                                                id: row.id || 0,
-                                                employee_id: row['employee_id'] || 'ΓÇö',
-                                                employee_name: row['employee_name'] || 'ΓÇö',
-                                                request_type: 'Loan',
-                                                details: `${row['loan_type']} Loan`,
-                                                date_submitted: formattedDate,
-                                                created_at: row['created_at'] || null,
-                                                last_reminder_sent: row.last_reminder_sent || null,
-                                                amount: `RM ${parseFloat(row['amount_requested'] || 0).toFixed(2)}`,
-                                                status: (row['status'] || 'Pending').trim()
-                                            });
+                                        let formattedDate = 'ΓÇö';
+
+                                        try {
+                                            formattedDate =
+                                                new Date(rawDate)
+                                                    .toISOString()
+                                                    .split('T')[0];
+                                        } catch (e) { }
+
+                                        combinedData.push({
+                                            id: row.id || 0,
+                                            employee_id: row.employee_id || 'ΓÇö',
+                                            employee_name: row.employee_name || 'ΓÇö',
+                                            request_type: 'Resignation',
+                                            details:
+                                                `${row.employee_name || 'Employee'} Resignation`,
+                                            date_submitted: formattedDate,
+                                            created_at: row.created_at || null,
+                                            last_reminder_sent:
+                                                row.last_reminder_sent || null,
+                                            amount: 'ΓÇö',
+                                            status:
+                                                (row.status || 'Pending').trim()
                                         });
-
-                                        (resignationResults || []).forEach(row => {
-                                            const rawDate =
-                                                row.created_at ||
-                                                row.request_date ||
-                                                'ΓÇö';
-
-                                            let formattedDate = 'ΓÇö';
-
-                                            try {
-                                                formattedDate =
-                                                    new Date(rawDate)
-                                                        .toISOString()
-                                                        .split('T')[0];
-                                            } catch (e) { }
-
-                                            combinedData.push({
-                                                id: row.id || 0,
-                                                employee_id: row.employee_id || 'ΓÇö',
-                                                employee_name: row.employee_name || 'ΓÇö',
-                                                request_type: 'Resignation',
-                                                details:
-                                                    `${row.employee_name || 'Employee'} Resignation`,
-                                                date_submitted: formattedDate,
-                                                created_at: row.created_at || null,
-                                                last_reminder_sent:
-                                                    row.last_reminder_sent || null,
-                                                amount: 'ΓÇö',
-                                                status:
-                                                    (row.status || 'Pending').trim()
-                                            });
-                                        }); // <-- RESIGNATION HABIS DEKAT SINI
+                                    }); // <-- RESIGNATION HABIS DEKAT SINI
 
 
-                                        (salaryAdjustmentResults || []).forEach(row => {
-                                            const rawDate =
-                                                row.created_at ||
-                                                row.request_date ||
-                                                'ΓÇö';
+                                    (salaryAdjustmentResults || []).forEach(row => {
+                                        const rawDate =
+                                            row.created_at ||
+                                            row.request_date ||
+                                            'ΓÇö';
 
-                                            let formattedDate = 'ΓÇö';
+                                        let formattedDate = 'ΓÇö';
 
-                                            try {
-                                                formattedDate =
-                                                    new Date(rawDate)
-                                                        .toISOString()
-                                                        .split('T')[0];
-                                            } catch (e) { }
+                                        try {
+                                            formattedDate =
+                                                new Date(rawDate)
+                                                    .toISOString()
+                                                    .split('T')[0];
+                                        } catch (e) { }
 
-                                            combinedData.push({
-                                                id: row.id || 0,
-                                                employee_id: row.employee_id || 'ΓÇö',
-                                                employee_name: row.employee_name || 'ΓÇö',
-                                                requested_by: row.requested_by || 'ΓÇö',
-                                                requested_by_name: row.requested_by_name || 'ΓÇö',
-                                                request_type: 'Salary Adjustment',
-                                                details:
-                                                    row.adjustment_type ||
-                                                    'Salary Adjustment',
-                                                date_submitted: formattedDate,
-                                                created_at: row.created_at || null,
-                                                last_reminder_sent:
-                                                    row.last_reminder_sent || null,
-                                                amount:
-                                                    row.adjustment_amount != null
-                                                        ? `RM ${parseFloat(row.adjustment_amount).toFixed(2)}`
-                                                        : 'ΓÇö',
-                                                status:
-                                                    (row.status || 'Pending').trim()
-                                            });
-                                        }); // <-- SALARY HABIS
+                                        combinedData.push({
+                                            id: row.id || 0,
+                                            employee_id: row.employee_id || 'ΓÇö',
+                                            employee_name: row.employee_name || 'ΓÇö',
+                                            requested_by: row.requested_by || 'ΓÇö',
+                                            requested_by_name: row.requested_by_name || 'ΓÇö',
+                                            request_type: 'Salary Adjustment',
+                                            details:
+                                                row.adjustment_type ||
+                                                'Salary Adjustment',
+                                            date_submitted: formattedDate,
+                                            created_at: row.created_at || null,
+                                            last_reminder_sent:
+                                                row.last_reminder_sent || null,
+                                            amount:
+                                                row.adjustment_amount != null
+                                                    ? `RM ${parseFloat(row.adjustment_amount).toFixed(2)}`
+                                                    : 'ΓÇö',
+                                            status:
+                                                (row.status || 'Pending').trim()
+                                        });
+                                    }); // <-- SALARY HABIS
 
 
-                                        const jobTransferQuery = `
+                                    const jobTransferQuery = `
     SELECT id, employee_id, employee_name, transfer_type,
            created_at, status,
            DATE_FORMAT(created_at, '%Y-%m-%d') AS date_submitted
@@ -2154,40 +1926,39 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
     WHERE LOWER(employee_id) = LOWER(?)
 `;
 
-                                        db.query(jobTransferQuery, [req_user_id], (jobErr, jobRows) => {
-                                            if (jobErr) {
-                                                console.error('My Requests Job Transfer error:', jobErr);
-                                                return res.status(500).json({
-                                                    success: false,
-                                                    message: 'Failed to load Job Transfer requests.'
-                                                });
-                                            }
-
-                                            (jobRows || []).forEach(row => {
-                                                combinedData.push({
-                                                    id: row.id,
-                                                    employee_id: row.employee_id,
-                                                    employee_name: row.employee_name,
-                                                    request_type: 'Job Transfer',
-                                                    details: ['Department', 'Position', 'Location'].includes(row.transfer_type)
-                                                        ? row.transfer_type : 'Transfer Request',
-                                                    date_submitted: row.date_submitted || '—',
-                                                    created_at: row.created_at || null,
-                                                    last_reminder_sent: null,
-                                                    amount: '—',
-                                                    status: (row.status || 'Pending').trim()
-                                                });
+                                    db.query(jobTransferQuery, [req_user_id], (jobErr, jobRows) => {
+                                        if (jobErr) {
+                                            console.error('My Requests Job Transfer error:', jobErr);
+                                            return res.status(500).json({
+                                                success: false,
+                                                message: 'Failed to load Job Transfer requests.'
                                             });
+                                        }
 
-                                            combinedData.sort((a, b) =>
-                                                (Date.parse(b.date_submitted) || 0) -
-                                                (Date.parse(a.date_submitted) || 0)
-                                            );
-
-                                            return res.json({ success: true, data: combinedData });
+                                        (jobRows || []).forEach(row => {
+                                            combinedData.push({
+                                                id: row.id,
+                                                employee_id: row.employee_id,
+                                                employee_name: row.employee_name,
+                                                request_type: 'Job Transfer',
+                                                details: ['Department', 'Position', 'Location'].includes(row.transfer_type)
+                                                    ? row.transfer_type : 'Transfer Request',
+                                                date_submitted: row.date_submitted || '—',
+                                                created_at: row.created_at || null,
+                                                last_reminder_sent: null,
+                                                amount: '—',
+                                                status: (row.status || 'Pending').trim()
+                                            });
                                         });
+
+                                        combinedData.sort((a, b) =>
+                                            (Date.parse(b.date_submitted) || 0) -
+                                            (Date.parse(a.date_submitted) || 0)
+                                        );
+
+                                        return res.json({ success: true, data: combinedData });
                                     });
-                            });
+                                });
                         });
                     });
                 });

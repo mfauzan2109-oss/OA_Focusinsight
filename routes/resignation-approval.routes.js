@@ -83,11 +83,17 @@ router.put('/api/approval-queue/:type/:id', requireLogin, (req, res, next) => {
         )(req, res);
     }
 
+    if (type === 'loan') {
+        return res.status(410).json({
+            success: false,
+            message: 'Loan application is no longer available.'
+        });
+    }
+
     if (
         type === 'leave' ||
         type === 'travel' ||
         type === 'disbursement' ||
-        type === 'loan' ||
         type === 'overtime'
     ) {
         return endpoint((connection, request) =>
@@ -313,47 +319,6 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
                 row.total_claim || 0
             ).toFixed(2)}`,
             table_source: 'overtime',
-            can_approve: true
-        });
-    }
-
-    const [loanRequests] = await connection.query(`
-    SELECT
-        l.id,
-        l.employee_id,
-        l.employee_name,
-        l.department,
-        l.created_at AS date_submitted,
-        l.last_reminder_sent,
-        l.status,
-        l.amount_requested,
-        s.step_order,
-        s.approver_role,
-        s.status AS step_status
-    FROM loans l
-    JOIN loan_approval_steps s
-        ON s.loan_id = l.id
-    WHERE l.status = 'Pending'
-      AND s.status = 'Pending'
-`);
-
-    for (const row of loanRequests) {
-        if (!p1Approval.canAct(
-            user,
-            row,
-            {
-                approver_role: row.approver_role,
-                status: row.step_status
-            }
-        )) continue;
-
-        combined.push({
-            ...row,
-            request_type: 'Loan',
-            amount: `RM ${parseFloat(
-                row.amount_requested || 0
-            ).toFixed(2)}`,
-            table_source: 'loans',
             can_approve: true
         });
     }

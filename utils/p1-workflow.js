@@ -24,7 +24,6 @@ const STAFF_LOOKUP = {
     leave:        { table: 'leave',         idCol: 'ID', empCol: 'Employee ID' },
     travel:       { table: 'travel',        idCol: 'id', empCol: 'employee_id' },
     disbursement: { table: 'disbursements', idCol: 'id', empCol: 'employee_id' },
-    loan:         { table: 'loans',         idCol: 'id', empCol: 'employee_id' },
     overtime:     { table: 'overtime',      idCol: 'id', empCol: 'employee_id' }
 };
 
@@ -52,11 +51,6 @@ const TARGETS = {
     disbursement: {
         stepsTable: 'disbursement_approval_steps',
         foreignKey: 'disbursement_id'
-    },
-
-    loan: {
-        stepsTable: 'loan_approval_steps',
-        foreignKey: 'loan_id'
     },
 
     overtime: {

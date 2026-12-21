@@ -411,14 +411,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="form-group"><label>Claim Month</label><div class="form-control-static">${data.claim_month || '—'}</div></div>
                     <div class="form-group"><label>Total Claim Amount</label><div class="form-control-static">${amountDisplay}</div></div>
                 `;
-            } else if (lowerType.includes('loan')) {
-                calcBlock.style.display = 'none';
-                fieldsHTML = `
-                    <div class="form-group"><label>Loan Type</label><div class="form-control-static">${data.loan_type || '—'}</div></div>
-                    <div class="form-group"><label>Disbursement Method</label><div class="form-control-static">${data.disbursement_method || 'Bank Transfer'}</div></div>
-                    <div class="form-group"><label>Account Holder</label><div class="form-control-static">${data.account_holder || '—'}</div></div>
-                    <div class="form-group"><label>Account Number</label><div class="form-control-static">${data.account_number || '—'}</div></div>
-                `;
             } else if (lowerType.includes('disbursement')) {
                 calcBlock.style.display = 'none';
                 fieldsHTML = `

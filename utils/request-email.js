@@ -9,8 +9,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const OTHER_TYPES = {
     disbursement: { table: 'disbursements', label: 'Disbursement', amountCol: 'total_amount' },
     travel:       { table: 'travel',        label: 'Travel',       amountCol: 'total_amount' },
-    overtime:     { table: 'overtime',      label: 'Overtime Claim', amountCol: 'total_claim' },
-    loan:         { table: 'loans',         label: 'Loan',         amountCol: 'amount_requested' }
+    overtime:     { table: 'overtime',      label: 'Overtime Claim', amountCol: 'total_claim' }
 };
 
 // Optional text columns, shown only when the table has them.

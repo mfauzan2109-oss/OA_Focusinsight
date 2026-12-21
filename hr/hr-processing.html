@@ -593,7 +593,7 @@
             font-size: 12px;
         }
 
-        /* ---- Loan-style detail view (mini summary cards + status pill) ---- */
+        /* ---- Detail view summary cards ---- */
         .mini-card-row {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -625,45 +625,6 @@
             margin-bottom: 6px;
         }
         .mini-card-row-line span:first-child { color: #64748b; }
-        .status-pill-loan {
-            display: inline-block;
-            padding: 3px 14px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-        .status-pill-loan.pending { background: #fef3c7; color: #b45309; }
-        .status-pill-loan.approved { background: #dcfce7; color: #15803d; }
-        .status-pill-loan.rejected { background: #fee2e2; color: #b91c1c; }
-        .priority-pill-loan {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 2px 12px;
-            border-radius: 999px;
-            font-size: 10px;
-            font-weight: 700;
-            background: #e0e7ff;
-            color: #4338ca;
-        }
-        .loan-reject-reason {
-            width: 100%;
-            margin-top: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 10px 12px;
-            font-size: 12px;
-            font-family: inherit;
-            resize: vertical;
-            min-height: 70px;
-        }
-        .loan-reject-label {
-            font-size: 12px;
-            font-weight: 600;
-            color: #334155;
-            margin-top: 14px;
-            display: block;
-        }
-
         .table-custom th {
             background-color: #a5b4fc;
             color: #1e1b4b;
@@ -1456,7 +1417,6 @@
                         <div id="overtime-form-content" style="display:none;"></div>
                         <div id="travel-form-content" style="display:none;"></div>
                         <div id="disb-form-content" style="display:none;"></div>
-                        <div id="loan-form-content" style="display:none;"></div>
                         <div id="generic-form-content" style="display:none;"></div>
                     </div>
                     <div id="rdCost"></div>
@@ -2201,7 +2161,7 @@
         };
 
         function tvExpectedSteps(routeKey, data, statusRaw) {
-            const route = APPROVAL_ROUTES[routeKey === 'loan' ? 'disbursement' : routeKey];
+            const route = APPROVAL_ROUTES[routeKey];
             if (!route) return [];
 
             const amount = Number(tvPick(data, 'total_claim', 'total_amount', 'amount_requested'));
@@ -2250,7 +2210,7 @@
         function tvBuildTimeline(routeKey, steps, data, statusRaw) {
             if (!steps.length) return tvExpectedSteps(routeKey, data, statusRaw);
 
-            const route = APPROVAL_ROUTES[routeKey === 'loan' ? 'disbursement' : routeKey];
+            const route = APPROVAL_ROUTES[routeKey];
             const overall = statusRaw.startsWith('APPROVE') ? 'approved'
                 : statusRaw.startsWith('REJECT') ? 'rejected' : 'pending';
 
@@ -2651,55 +2611,6 @@
             else refresh();
         }
 
-        // ================= LOAN REQUEST DETAIL VIEW =================
-        const LN_MAX = 4500;
-        const LN_SECTIONS = [
-            ['Project Information', [['Project Name', 'proj_name'], ['Model Number', 'model_no'], ['Person in Charge', 'person_in_charge']]],
-            ['Loan Details', [['Loan Type', 'loan_type', 'select', [['Travel', 'Travel Loan']]],
-                              ['Amount Requested (RM)', 'amount_requested', 'number'],
-                              ['Disbursement Method', 'disbursement_method', 'select', [['Bank Transfer', 'Bank Transfer']]]]],
-            ['Borrower Bank Details', [['Account Holder Name', 'account_holder', 'text', null, true],
-                                       ['Account Number', 'account_number'], ['Bank Details', 'bank_details']]]
-        ];
-
-        function renderLoanForm(data, editing) {
-            const root = document.getElementById('loan-form-content');
-            if (!window._ln) {
-                window._ln = {};
-                LN_SECTIONS.forEach(([, fs]) => fs.forEach(f => { window._ln[f[1]] = String(tvPick(data, f[1])); }));
-            }
-            const st = window._ln;
-            root.replaceChildren();
-            LN_SECTIONS.forEach(([title, fields]) => {
-                const nodes = fields.map(([label, key, type = 'text', options, full]) => {
-                    if (!editing) {
-                        let v = st[key];
-                        if (key === 'loan_type' && v && !/loan/i.test(v)) v = `${v} Loan`;
-                        if (key === 'amount_requested') v = tvMoney(v);
-                        return tvField(label, v, full);
-                    }
-                    const w = tvEl('div', 'tv-field' + (full ? ' full' : ''));
-                    w.appendChild(tvEl('label', 'tv-label', label));
-                    let inp;
-                    if (type === 'select') {
-                        inp = tvEl('select', 'edit-input');
-                        const opts = options.slice();
-                        if (st[key] && !opts.some(o => o[0] === st[key])) opts.push([st[key], st[key]]);
-                        opts.forEach(([v, l]) => { const o = tvEl('option', '', l); o.value = v; o.selected = v === st[key]; inp.appendChild(o); });
-                        if (!st[key]) st[key] = inp.value;
-                    } else {
-                        inp = tvEl('input', 'edit-input'); inp.type = type; inp.value = st[key];
-                        if (type === 'number') { inp.min = '0'; inp.max = String(LN_MAX); inp.step = '0.01'; }
-                    }
-                    const sync = () => { st[key] = inp.value; };
-                    inp.addEventListener('input', sync); inp.addEventListener('change', sync);
-                    w.appendChild(inp);
-                    return w;
-                });
-                root.appendChild(tvSection(title, nodes));
-            });
-        }
-
         // ================= REQUEST VIEW (same as request-details.html) =================
         function hrpTitle(key) { return key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
 
@@ -2759,15 +2670,7 @@
 
         function hrpActions() {
             const box = document.getElementById('rdActions');
-            if (selectedItem.isLoan) {
-                box.innerHTML = `
-                    <div class="bottom-action-buttons">
-                        <button class="btn-pill btn-save-draft" onclick="submitLoanDecision('Approved')">Approve</button>
-                        <button class="btn-pill" style="background: #ef4444; color: white;" onclick="submitLoanDecision('Rejected')">Reject</button>
-                    </div>
-                    <label class="loan-reject-label">If <strong>Reject</strong>, please state your reason/ comment</label>
-                    <textarea class="loan-reject-reason" id="loanRejectReason" placeholder="Reason (required for Reject)"></textarea>`;
-            } else if (selectedItem.isTravelBooking) {
+            if (selectedItem.isTravelBooking) {
                 box.innerHTML = `
                     <div class="bottom-action-buttons">
                         <button type="button" class="btn-pill btn-back" onclick="document.getElementById('detailViewContainer').style.display='none'">Back</button>
@@ -2795,7 +2698,7 @@
         }
 
         function hrpStageInfo(req, kind, statusRaw) {
-            const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement', loan: 'loan' }[kind];
+            const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement' }[kind];
             const api = Array.isArray(req.approval_steps) ? req.approval_steps : [];
             const steps = api.length ? api : (routeKey ? tvExpectedSteps(routeKey, req, statusRaw) : []);
             const stages = steps.filter(x => !x._meta && !/^(initiator|submitted|cc)$/i.test(String(x.approver_role || '').trim()));
@@ -2806,8 +2709,8 @@
         function renderHrpDetail(req, type) {
             const lower = String(type || '').toLowerCase();
             const kind = lower.includes('travel') ? 'travel' : lower.includes('overtime') ? 'overtime' : lower.includes('leave') ? 'leave'
-                : lower.includes('disbursement') ? 'disb' : lower.includes('loan') ? 'loan' : 'generic';
-            const roots = { leave: 'leave-form-content', overtime: 'overtime-form-content', travel: 'travel-form-content', disb: 'disb-form-content', loan: 'loan-form-content', generic: 'generic-form-content' };
+                : lower.includes('disbursement') ? 'disb' : 'generic';
+            const roots = { leave: 'leave-form-content', overtime: 'overtime-form-content', travel: 'travel-form-content', disb: 'disb-form-content', generic: 'generic-form-content' };
             Object.values(roots).forEach(id => { document.getElementById(id).style.display = id === roots[kind] ? 'block' : 'none'; });
             window._reqData = req; window._lv = null; window._db = null; window._ln = null;
             const statusRaw = String(req.status || req.Status || 'PENDING').trim().toUpperCase();
@@ -2860,7 +2763,6 @@
             else if (kind === 'overtime') renderOvertimeForm(req);
             else if (kind === 'travel') renderTravelForm(req);
             else if (kind === 'disb') renderDisbForm(req, false);
-            else if (kind === 'loan') renderLoanForm(req, false);
             else hrpGeneric(req, document.getElementById(roots.generic));
             if (kind === 'travel') hrpCost(req); else document.getElementById('rdCost').replaceChildren();
 
@@ -2870,10 +2772,10 @@
             document.getElementById('rdFilesTitle').textContent = kind === 'travel' ? 'Booking Details' : 'Supporting Documents';
             document.getElementById('rdRemarksWrap').style.display = kind === 'travel' ? 'block' : 'none';
             document.getElementById('rdRemarks').textContent = req.remarks || req.reason || req['Reason'] || 'No remarks provided.';
-            document.getElementById('rdUploadWrap').style.display = selectedItem.isTravelBooking && !selectedItem.isLoan ? 'block' : 'none';
+            document.getElementById('rdUploadWrap').style.display = selectedItem.isTravelBooking ? 'block' : 'none';
 
             // Approval timeline (roles/thresholds only; names come from the backend's approval_steps)
-            const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement', loan: 'loan' }[kind];
+            const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement' }[kind];
             const api = Array.isArray(req.approval_steps) ? req.approval_steps : [];
             const steps = routeKey ? tvBuildTimeline(routeKey, api, req, statusRaw) : api;
             tvRenderTimeline(document.getElementById('rdTimeline'), steps, Object.assign({}, req, kind === 'travel' ? { _bookedLabel: 'Booked' } : {}), statusRaw);
@@ -2897,8 +2799,7 @@
                 isP1,
                 isTravelBooking:
                     isBookingList ||
-                    type.toLowerCase().includes('travel'),
-                isLoan: type.toLowerCase().includes('loan')
+                    type.toLowerCase().includes('travel')
             };
             document.querySelectorAll('.request-item').forEach(e => e.classList.remove('selected'));
             if (el) el.classList.add('selected');
@@ -3004,17 +2905,6 @@
                 console.error("Error submitting action:", err);
                 alert('Could not reach the server: ' + err.message);
             }
-        }
-
-        function submitLoanDecision(action) {
-            const reasonBox = document.getElementById('loanRejectReason');
-            const reason = reasonBox ? reasonBox.value.trim() : '';
-            if (action === 'Rejected' && !reason) {
-                alert('Please state your reason/comment before rejecting.');
-                if (reasonBox) reasonBox.focus();
-                return;
-            }
-            submitDecision(action, reason);
         }
 
         async function submitToCEO() {

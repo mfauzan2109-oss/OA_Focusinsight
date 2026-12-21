@@ -2212,7 +2212,7 @@ body:has(.sidebar) {
 /* ==========================================================================
    SHARED FORM PAGE SHELL (header, search, notifications, avatars)
    Consolidated from leave.html - the reference version - so all request
-   forms (leave, travel, overtime, loan, disbursement) share one definition.
+   forms (leave, travel, overtime, disbursement) share one definition.
    ========================================================================== */
 .profile-avatar img,
         .avatar-circle img,

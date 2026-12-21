@@ -1679,30 +1679,6 @@
             </div>
         </div>
 
-        <!-- Loan request only -->
-        <div id="loan-section" style="display: none; flex-direction: column; gap: 20px;">
-            <div class="card">
-                <div class="ot-card-head">
-                    <div class="card-header-sm" style="margin-bottom: 0;"><i class="fa-regular fa-file-lines"></i>
-                        Request Information</div>
-                    <span class="submitted-by-note" style="margin: 0;">As submitted by employee</span>
-                </div>
-                <div id="loan-form-content"></div>
-            </div>
-            <div class="travel-grid">
-                <div class="card">
-                    <div class="travel-card-title">Supporting Documents</div>
-                    <div class="travel-subtitle"><i class="fa-solid fa-paperclip"></i> Uploaded Attachments</div>
-                    <div id="loan-attachments"></div>
-                </div>
-                <div class="card">
-                    <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline</div>
-                    <div class="tl-list" id="loan-timeline"></div>
-                </div>
-            </div>
-        </div>
-
-
         <!-- Probation confirmation only -->
         <div id="probation-section" style="display: none; flex-direction: column; gap: 20px;">
             <div class="card">
@@ -2326,14 +2302,6 @@
                     <div class="form-group"><label>Claim Month</label><div class="form-control-static" data-field="claim_month" data-input-type="text">${data.claim_month || '—'}</div></div>
                     <div class="form-group"><label>Total Claim Amount</label><div class="form-control-static" data-field="total_amount" data-input-type="text">${amountDisplay}</div></div>
                 `;
-            } else if (lowerType.includes('loan')) {
-                calcBlock.style.display = 'none';
-                fieldsHTML = `
-                    <div class="form-group"><label>Loan Type</label><div class="form-control-static" data-field="loan_type" data-input-type="text">${data.loan_type || '—'}</div></div>
-                    <div class="form-group"><label>Disbursement Method</label><div class="form-control-static" data-field="disbursement_method" data-input-type="text">${data.disbursement_method || 'Bank Transfer'}</div></div>
-                    <div class="form-group"><label>Account Holder</label><div class="form-control-static" data-field="account_holder" data-input-type="text">${data.account_holder || '—'}</div></div>
-                    <div class="form-group"><label>Account Number</label><div class="form-control-static" data-field="account_number" data-input-type="text">${data.account_number || '—'}</div></div>
-                `;
             } else if (lowerType.includes('disbursement')) {
                 calcBlock.style.display = 'none';
                 fieldsHTML = `
@@ -2793,7 +2761,7 @@
         };
 
         function tvExpectedSteps(routeKey, data, statusRaw) {
-            const route = APPROVAL_ROUTES[routeKey === 'loan' ? 'disbursement' : routeKey];
+            const route = APPROVAL_ROUTES[routeKey];
             if (!route) return [];
 
             const amount = Number(tvPick(data, 'total_claim', 'total_amount', 'amount_requested'));
@@ -2842,7 +2810,7 @@
         function tvBuildTimeline(routeKey, steps, data, statusRaw) {
             if (!steps.length) return tvExpectedSteps(routeKey, data, statusRaw);
 
-            const route = APPROVAL_ROUTES[routeKey === 'loan' ? 'disbursement' : routeKey];
+            const route = APPROVAL_ROUTES[routeKey];
             const overall = statusRaw.startsWith('APPROVE') ? 'approved'
                 : statusRaw.startsWith('REJECT') ? 'rejected' : 'pending';
 
@@ -3285,56 +3253,6 @@
             else refresh();
         }
 
-        // ================= LOAN REQUEST DETAIL VIEW =================
-        const LN_MAX = 4500;
-        const LN_SECTIONS = [
-            ['Project Information', [['Project Name', 'proj_name'], ['Model Number', 'model_no'], ['Person in Charge', 'person_in_charge']]],
-            ['Loan Details', [['Loan Type', 'loan_type', 'select', [['Travel', 'Travel Loan']]],
-                              ['Amount Requested (RM)', 'amount_requested', 'number'],
-                              ['Disbursement Method', 'disbursement_method', 'select', [['Bank Transfer', 'Bank Transfer']]]]],
-            ['Borrower Bank Details', [['Account Holder Name', 'account_holder', 'text', null, true],
-                                       ['Account Number', 'account_number'], ['Bank Details', 'bank_details']]]
-        ];
-
-        function renderLoanForm(data, editing) {
-            const root = document.getElementById('loan-form-content');
-            if (!window._ln) {
-                window._ln = {};
-                LN_SECTIONS.forEach(([, fs]) => fs.forEach(f => { window._ln[f[1]] = String(tvPick(data, f[1])); }));
-            }
-            const st = window._ln;
-            root.replaceChildren();
-            LN_SECTIONS.forEach(([title, fields]) => {
-                const nodes = fields.map(([label, key, type = 'text', options, full]) => {
-                    if (!editing) {
-                        let v = st[key];
-                        if (key === 'loan_type' && v && !/loan/i.test(v)) v = `${v} Loan`;
-                        if (key === 'amount_requested') v = tvMoney(v);
-                        return tvField(label, v, full);
-                    }
-                    const w = tvEl('div', 'tv-field' + (full ? ' full' : ''));
-                    w.appendChild(tvEl('label', 'tv-label', label));
-                    let inp;
-                    if (type === 'select') {
-                        inp = tvEl('select', 'edit-input');
-                        const opts = options.slice();
-                        if (st[key] && !opts.some(o => o[0] === st[key])) opts.push([st[key], st[key]]);
-                        opts.forEach(([v, l]) => { const o = tvEl('option', '', l); o.value = v; o.selected = v === st[key]; inp.appendChild(o); });
-                        if (!st[key]) st[key] = inp.value;
-                    } else {
-                        inp = tvEl('input', 'edit-input'); inp.type = type; inp.value = st[key];
-                        if (type === 'number') { inp.min = '0'; inp.max = String(LN_MAX); inp.step = '0.01'; }
-                    }
-                    const sync = () => { st[key] = inp.value; };
-                    inp.addEventListener('input', sync); inp.addEventListener('change', sync);
-                    w.appendChild(inp);
-                    return w;
-                });
-                root.appendChild(tvSection(title, nodes));
-            });
-        }
-
-
         function pbBuildTimeline(steps, data, statusRaw) {
             const overall = statusRaw.startsWith('APPROVE') ? 'approved'
                 : statusRaw.startsWith('REJECT') ? 'rejected' : 'pending';
@@ -3698,7 +3616,6 @@
             const isOvertime = lowerType.includes('overtime');
             const isLeave = lowerType.includes('leave');
             const isDisb = lowerType.includes('disbursement');
-            const isLoan = lowerType.includes('loan');
             const isProbation = lowerType.includes('probation');
             const show = (id, on, display) => {
                 const node = document.getElementById(id);
@@ -3709,15 +3626,14 @@
             show('overtime-section', isOvertime, 'flex');
             show('leave-section', isLeave, 'flex');
             show('disb-section', isDisb, 'flex');
-            show('loan-section', isLoan, 'flex');
             show('probation-section', isProbation, 'flex');
-            show('generic-detail-card', !(isTravel || isOvertime || isLeave || isDisb || isLoan || isProbation));
-            show('generic-bottom-grid', !(isTravel || isOvertime || isLeave || isDisb || isLoan || isProbation), 'grid');
+            show('generic-detail-card', !(isTravel || isOvertime || isLeave || isDisb || isProbation));
+            show('generic-bottom-grid', !(isTravel || isOvertime || isLeave || isDisb || isProbation), 'grid');
             if (isProbation) {
                 renderProbationTimeline(data, statusRaw, docPath);
                 return;
             }
-            if (!isTravel && !isOvertime && !isLeave && !isDisb && !isLoan) {
+            if (!isTravel && !isOvertime && !isLeave && !isDisb) {
                 show('travel-type-pill', false);
                 show('submitted-by-note', false);
                 show('emp-position-row', false);
@@ -3725,31 +3641,6 @@
             }
 
             const steps = Array.isArray(data.approval_steps) ? data.approval_steps : [];
-
-            if (isLoan) {
-                const timelineSteps = tvBuildTimeline('loan', steps, data, statusRaw);
-                tvApplySummary(data, statusRaw, timelineSteps.filter(x => !x._meta), 'Loan Request', false);
-                window._ln = null;
-                renderLoanForm(data, false);
-                const box = document.getElementById('loan-attachments');
-                box.replaceChildren();
-                const files = tvParseAttachments(data, docPath);
-                if (!files.length) box.appendChild(tvEl('div', 'file-size', 'No attachments uploaded.'));
-                files.forEach(file => {
-                    const ext = (file.name.split('.').pop() || '').toLowerCase();
-                    const link = tvEl('a', 'file-chip');
-                    link.href = file.path.startsWith('http') ? file.path : `/${file.path.replace(/^\/+/, '')}`;
-                    link.target = '_blank'; link.rel = 'noopener';
-                    const tag = tvEl('span', 'file-ext', (ext || 'FILE').toUpperCase().slice(0, 4));
-                    tag.style.background = ext === 'pdf' ? '#fee2e2' : '#e0e7ff';
-                    tag.style.color = ext === 'pdf' ? '#dc2626' : '#4338ca';
-                    const info = tvEl('div'); info.appendChild(tvEl('div', 'file-name', file.name));
-                    const sz = tvFormatSize(file.size); if (sz) info.appendChild(tvEl('div', 'file-size', sz));
-                    link.append(tag, info); box.appendChild(link);
-                });
-                tvRenderTimeline(document.getElementById('loan-timeline'), timelineSteps, data, statusRaw);
-                return;
-            }
 
             if (isDisb) {
                 const timelineSteps = tvBuildTimeline('disbursement', steps, data, statusRaw);

@@ -1,21 +1,18 @@
 # FocusInsight OA Database Setup
 
-This lists every schema file in `sql/` and `database/`, in the order they
-need to run. Skip a step only if you already know that table/column exists
-— running a `CREATE TABLE IF NOT EXISTS` file again is harmless, but a few
-`ALTER TABLE` migrations are **run-once** (marked below) and will error on
-a second run with "Duplicate column name". That error just means it's
-already applied — move on.
+Use this list to check dependencies before running setup scripts. Review
+existing columns before applying any migration. Some scripts add columns
+already present in the table definitions.
 
-If you hit "Unknown column" or "Table ... doesn't exist" while using the
-app, it almost always means one of the files below hasn't been run yet on
-that database. Find the matching file in the list and run it.
+**Fresh installation is incomplete.** The base schema lacks `travel`,
+`disbursements`, `disbursement_items` and `overtime`. Verify these parent
+tables and `resignations.last_reminder_sent` before testing the workflows.
+Review the remaining schema gaps separately.
 
 ## 1. Base schema (fresh database only)
 
-1. `database/base_schema.sql` — core tables: `users`, `leave`, `travel`,
-   `disbursements`, `loans`, `overtime`, and others the rest of this list
-   builds on. Skip this step entirely on a database that already has data.
+1. `database/base_schema.sql` creates `departments`, `users`, `workflows`,
+   `system_config` and `leave`. Skip it on databases with existing data.
 
 ## 2. Feature tables with no dependencies
 
@@ -56,7 +53,7 @@ already applied.
 - `sql/probation_assessment_migration.sql` — adds assessment columns to `probation_confirmations` (run-once)
 - `sql/resignations_migration.sql` — adds `requested_by_name`, `requester_position` to `resignations`
 - `sql/salary_adjustments_next_position.sql` — adds `next_position` to `salary_adjustments`
-- `sql/loan_remove_repayment_salary.sql` — **existing databases only.** A fresh database already has the updated `loans` schema from `base_schema.sql`; running this against a fresh database is unnecessary but harmless.
+- `sql/overtime_break_minutes.sql` requires the `overtime` table.
 
 ## 5. Workflow tables (approval/CC/notification)
 
@@ -65,7 +62,6 @@ Each needs its base table from step 1 or step 2 to already exist:
 - `database/p1_leave_travel_workflow.sql` — needs `leave`, `travel`
 - `database/p1_overtime_workflow.sql` — needs `overtime`
 - `database/p1_disbursement_workflow.sql` — needs `disbursements`
-- `database/p1_loan_workflow.sql` — needs `loans`
 - `database/p1_probation_workflow.sql` — needs `probation_confirmations`
 - `database/p1_resignation_workflow.sql` — needs `resignations`
 - `database/p1_salary_adjustment_workflow.sql` — needs `salary_adjustments`
@@ -80,8 +76,8 @@ Only needed for local demo data, never on a shared or live database:
 
 ## Notes
 
-- Loan is an active module: its base `loans` table is in `base_schema.sql`;
-  its approval/CC/notification tables come from `p1_loan_workflow.sql`.
+- Loan is retired. Fresh installs omit it. Keep all existing Loan tables,
+  records and historical reports intact. No database action is required for retirement.
 - Do not import a full development database dump into another developer's
   database unless you intentionally want its test requests, approval
   history, and notifications.

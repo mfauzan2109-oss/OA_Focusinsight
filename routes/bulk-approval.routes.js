@@ -77,13 +77,6 @@ function normalizeType(value) {
     }
 
     if (
-        type === 'loan' ||
-        type === 'loan application'
-    ) {
-        return 'loan';
-    }
-
-    if (
         type === 'job transfer' ||
         type === 'job-transfer' ||
         type === 'job_transfer'
@@ -138,8 +131,7 @@ async function processDecision(
         type === 'leave' ||
         type === 'travel' ||
         type === 'disbursement' ||
-        type === 'overtime' ||
-        type === 'loan'
+        type === 'overtime'
     ) {
         return p1Approval.decide(
             connection,

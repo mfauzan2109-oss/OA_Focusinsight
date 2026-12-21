@@ -18,7 +18,6 @@ router.post('/api/send-reminder', (req, res) => {
     else if (reqType.includes('disbursement')) tableName = 'disbursements';
     else if (reqType.includes('travel')) tableName = 'travel';
     else if (reqType.includes('overtime')) tableName = 'overtime';
-    else if (reqType.includes('loan')) tableName = 'loans';
     else return res.status(400).json({ success: false, message: 'Invalid request type.' });
 
     const checkQuery = `SELECT id, created_at, last_reminder_sent, status FROM \`${tableName}\` WHERE id = ? OR ID = ?`;

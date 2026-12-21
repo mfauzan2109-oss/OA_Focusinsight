@@ -43,7 +43,7 @@ utils/
 
 - `auth.routes.js` — login and notifications
 - `leave.routes.js` — leave information and leave submission
-- `request.routes.js` — disbursement, travel, allowance, overtime, loan, salary adjustment, probation and request details
+- `request.routes.js` — disbursement, travel, allowance, overtime, salary adjustment, probation and request details
 - `approval.routes.js` — approval queue
 - `hr.routes.js` — HR dashboard, processing and CEO booking
 - `users.routes.js` — users, profiles, departments and employee IDs

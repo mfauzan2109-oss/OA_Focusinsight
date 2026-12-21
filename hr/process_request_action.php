@@ -10,7 +10,7 @@ if (!empty($data['id']) && !empty($data['table']) && !empty($data['action'])) {
     $table  = $data['table'];
     $action = $data['action']; // 'Approved', 'Revision', 'Rejected'
 
-    $allowed_tables = ['disbursements', 'loans', 'travel'];
+    $allowed_tables = ['disbursements', 'travel'];
     if (!in_array($table, $allowed_tables)) {
         echo json_encode(["success" => false, "message" => "Invalid table"]);
         exit();

@@ -217,7 +217,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     function formatRequestAmount(row) {
         let rawVal = row.amount_requested ??
             row.amount ??
-            row.loan_amount ??
             row.total_amount ??
             row.amountRequested ??
             row.claim_amount;

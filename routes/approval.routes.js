@@ -48,16 +48,10 @@ const REQUEST_TYPES = {
         stepsTable: 'overtime_approval_steps', fk: 'overtime_id',
         cols: "m.id AS id, m.employee_id AS employee_id, m.employee_name AS employee_name, m.department AS department, 'Overtime' AS request_type, m.total_claim AS amount, m.created_at AS date_submitted, m.last_reminder_sent AS last_reminder_sent, TRIM(m.status) AS status"
     },
-    loan: {
-        table: 'loans', idCol: 'id', statusCol: 'status', deptCol: 'department', empCol: 'employee_id',
-        stepsTable: 'loan_approval_steps', fk: 'loan_id',
-        cols: "m.id AS id, m.employee_id AS employee_id, m.employee_name AS employee_name, m.department AS department, 'Loan' AS request_type, m.amount_requested AS amount, m.created_at AS date_submitted, m.last_reminder_sent AS last_reminder_sent, TRIM(m.status) AS status"
-    }
 };
 
 function resolveTypeKey(raw) {
     const t = String(raw || '').trim().toLowerCase();
-    if (t === 'loans') return 'loan';
     if (t === 'disbursements') return 'disbursement';
     return REQUEST_TYPES[t] ? t : null;
 }
@@ -105,49 +99,70 @@ router.get('/api/approval-queue', (req, res) => {
     const userId = (user_id || '').trim().toLowerCase();
 
     const isGlobalApprover = userPos.includes('ceo') ||
-                             userDept.toLowerCase() === 'management' ||
-                             userId.startsWith('ceo');
+        userDept.toLowerCase() === 'management' ||
+        userId.startsWith('ceo');
 
-    let leaveQuery  = `SELECT ID as id, \`Employee ID\` as employee_id, \`Employee Name\` as employee_name, Department as department, 'Leave' as request_type, 'Not Applicable' as amount, \`Created At\` as date_submitted, last_reminder_sent, TRIM(Status) as status FROM \`leave\` WHERE 1=1`;
-    let disQuery    = `SELECT id, employee_id, employee_name, department, 'Disbursement' as request_type, total_amount as amount, created_at as date_submitted, last_reminder_sent, TRIM(status) as status FROM \`disbursements\` WHERE 1=1`;
+    let leaveQuery = `SELECT ID as id, \`Employee ID\` as employee_id, \`Employee Name\` as employee_name, Department as department, 'Leave' as request_type, 'Not Applicable' as amount, \`Created At\` as date_submitted, last_reminder_sent, TRIM(Status) as status FROM \`leave\` WHERE 1=1`;
+    let disQuery = `SELECT id, employee_id, employee_name, department, 'Disbursement' as request_type, total_amount as amount, created_at as date_submitted, last_reminder_sent, TRIM(status) as status FROM \`disbursements\` WHERE 1=1`;
     let travelQuery = `SELECT id, employee_id, employee_name, department, 'Travel' as request_type, total_amount as amount, created_at as date_submitted, last_reminder_sent, TRIM(status) as status FROM \`travel\` WHERE 1=1`;
-    let otQuery     = `SELECT id, employee_id, employee_name, department, 'Overtime' as request_type, total_claim as amount, created_at as date_submitted, last_reminder_sent, TRIM(status) as status FROM \`overtime\` WHERE 1=1`;
-    let loanQuery   = `SELECT id, employee_id, employee_name, department, 'Loan' as request_type, amount_requested as amount, created_at as date_submitted, last_reminder_sent, TRIM(status) as status FROM \`loans\` WHERE 1=1`;
+    let otQuery = `SELECT id, employee_id, employee_name, department, 'Overtime' as request_type, total_claim as amount, created_at as date_submitted, last_reminder_sent, TRIM(status) as status FROM \`overtime\` WHERE 1=1`;
 
     const params = isGlobalApprover ? [] : [userDept];
 
     if (!isGlobalApprover && userDept) {
-        leaveQuery  += ` AND LOWER(TRIM(Department)) = LOWER(TRIM(?))`;
-        disQuery    += ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
+        leaveQuery += ` AND LOWER(TRIM(Department)) = LOWER(TRIM(?))`;
+        disQuery += ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
         travelQuery += ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
-        otQuery     += ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
-        loanQuery   += ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
+        otQuery += ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
     }
 
     db.query(leaveQuery, params, (err1, leaveResults) => {
         db.query(disQuery, params, (err2, disResults) => {
             db.query(travelQuery, params, (err3, travelResults) => {
-                db.query(otQuery, params, (err4, otResults) => {
-                    db.query(loanQuery, params, async (err5, loanResults) => {
-                        let combinedQueue = [];
+                db.query(otQuery, params, async (err4, otResults) => {
+                    let combinedQueue = [];
 
-                        (leaveResults || []).forEach(row => combinedQueue.push({ ...row, table_source: 'leave' }));
-                        (disResults || []).forEach(row => combinedQueue.push({ ...row, amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`, table_source: 'disbursements' }));
-                        (travelResults || []).forEach(row => combinedQueue.push({ ...row, amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`, table_source: 'travel' }));
-                        (otResults || []).forEach(row => combinedQueue.push({ ...row, amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`, table_source: 'overtime' }));
-                        (loanResults || []).forEach(row => combinedQueue.push({ ...row, amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`, table_source: 'loans' }));
+                    (leaveResults || []).forEach(row => combinedQueue.push({
+                        ...row,
+                        table_source: 'leave'
+                    }));
 
-                        // Hide requests this user has already approved (they live in Approval History).
-                        const acted = await getActedKeys(currentUserId(req));
-                        if (acted.size) {
-                            combinedQueue = combinedQueue.filter(
-                                row => !acted.has(`${String(row.request_type).toLowerCase()}:${row.id}`)
-                            );
-                        }
+                    (disResults || []).forEach(row => combinedQueue.push({
+                        ...row,
+                        amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`,
+                        table_source: 'disbursements'
+                    }));
 
-                        combinedQueue.sort((a, b) => new Date(b.date_submitted) - new Date(a.date_submitted));
+                    (travelResults || []).forEach(row => combinedQueue.push({
+                        ...row,
+                        amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`,
+                        table_source: 'travel'
+                    }));
 
-                        return res.json({ success: true, data: combinedQueue });
+                    (otResults || []).forEach(row => combinedQueue.push({
+                        ...row,
+                        amount: `RM ${parseFloat(row.amount || 0).toFixed(2)}`,
+                        table_source: 'overtime'
+                    }));
+
+                    // Hide requests this user has already approved.
+                    const acted = await getActedKeys(currentUserId(req));
+
+                    if (acted.size) {
+                        combinedQueue = combinedQueue.filter(
+                            row => !acted.has(
+                                `${String(row.request_type).toLowerCase()}:${row.id}`
+                            )
+                        );
+                    }
+
+                    combinedQueue.sort(
+                        (a, b) => new Date(b.date_submitted) - new Date(a.date_submitted)
+                    );
+
+                    return res.json({
+                        success: true,
+                        data: combinedQueue
                     });
                 });
             });

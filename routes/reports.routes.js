@@ -13,11 +13,10 @@ const db = require('../config/database');
 router.get('/api/reports', (req, res) => {
     const { request_type, department, date_from, date_to, search_value, search_field, sort_by, sort_order } = req.query;
 
-    let leaveQuery  = `SELECT l.ID as id, 'Leave Application' as request_type, l.\`Employee Name\` as employee_name, l.\`Employee ID\` as employee_id, l.Department as department, l.\`Created At\` as request_date, u.profile_picture FROM \`leave\` l LEFT JOIN users u ON LOWER(u.user_id) = LOWER(l.\`Employee ID\` COLLATE utf8mb4_general_ci) WHERE 1=1`;
-    let disQuery    = `SELECT d.id, 'Disbursement Form' as request_type, d.employee_name, d.employee_id, d.department, d.created_at as request_date, u.profile_picture FROM \`disbursements\` d LEFT JOIN users u ON LOWER(u.user_id) = LOWER(d.employee_id COLLATE utf8mb4_general_ci) WHERE 1=1`;
+    let leaveQuery = `SELECT l.ID as id, 'Leave Application' as request_type, l.\`Employee Name\` as employee_name, l.\`Employee ID\` as employee_id, l.Department as department, l.\`Created At\` as request_date, u.profile_picture FROM \`leave\` l LEFT JOIN users u ON LOWER(u.user_id) = LOWER(l.\`Employee ID\` COLLATE utf8mb4_general_ci) WHERE 1=1`;
+    let disQuery = `SELECT d.id, 'Disbursement Form' as request_type, d.employee_name, d.employee_id, d.department, d.created_at as request_date, u.profile_picture FROM \`disbursements\` d LEFT JOIN users u ON LOWER(u.user_id) = LOWER(d.employee_id COLLATE utf8mb4_general_ci) WHERE 1=1`;
     let travelQuery = `SELECT t.id, 'Travel Request' as request_type, t.employee_name, t.employee_id, t.department, t.created_at as request_date, u.profile_picture FROM \`travel\` t LEFT JOIN users u ON LOWER(u.user_id) = LOWER(t.employee_id COLLATE utf8mb4_general_ci) WHERE 1=1`;
-    let otQuery     = `SELECT o.id, 'Overtime Claim' as request_type, o.employee_name, o.employee_id, o.department, o.created_at as request_date, u.profile_picture FROM \`overtime\` o LEFT JOIN users u ON LOWER(u.user_id) = LOWER(o.employee_id COLLATE utf8mb4_general_ci) WHERE 1=1`;
-    let loanQuery   = `SELECT ln.id, 'Loan Application' as request_type, ln.employee_name, ln.employee_id, ln.department, ln.created_at as request_date, u.profile_picture FROM \`loans\` ln LEFT JOIN users u ON LOWER(u.user_id) = LOWER(ln.employee_id COLLATE utf8mb4_general_ci) WHERE 1=1`;
+    let otQuery = `SELECT o.id, 'Overtime Claim' as request_type, o.employee_name, o.employee_id, o.department, o.created_at as request_date, u.profile_picture FROM \`overtime\` o LEFT JOIN users u ON LOWER(u.user_id) = LOWER(o.employee_id COLLATE utf8mb4_general_ci) WHERE 1=1`;
 
     // Separate params array per sub-query. Each query's own WHERE clause is
     // built independently, and the number/order of placeholders it ends up
@@ -29,45 +28,38 @@ router.get('/api/reports', (req, res) => {
     const disParams = [];
     const travelParams = [];
     const otParams = [];
-    const loanParams = [];
 
     if (department && department !== 'All Departments') {
-        leaveQuery  += ` AND LOWER(TRIM(l.Department)) = LOWER(TRIM(?))`;
-        disQuery    += ` AND LOWER(TRIM(d.department)) = LOWER(TRIM(?))`;
+        leaveQuery += ` AND LOWER(TRIM(l.Department)) = LOWER(TRIM(?))`;
+        disQuery += ` AND LOWER(TRIM(d.department)) = LOWER(TRIM(?))`;
         travelQuery += ` AND LOWER(TRIM(t.department)) = LOWER(TRIM(?))`;
-        otQuery     += ` AND LOWER(TRIM(o.department)) = LOWER(TRIM(?))`;
-        loanQuery   += ` AND LOWER(TRIM(ln.department)) = LOWER(TRIM(?))`;
+        otQuery += ` AND LOWER(TRIM(o.department)) = LOWER(TRIM(?))`;
         leaveParams.push(department);
         disParams.push(department);
         travelParams.push(department);
         otParams.push(department);
-        loanParams.push(department);
     }
 
     if (date_from) {
-        leaveQuery  += ` AND DATE(l.\`Created At\`) >= ?`;
-        disQuery    += ` AND DATE(d.created_at) >= ?`;
+        leaveQuery += ` AND DATE(l.\`Created At\`) >= ?`;
+        disQuery += ` AND DATE(d.created_at) >= ?`;
         travelQuery += ` AND DATE(t.created_at) >= ?`;
-        otQuery     += ` AND DATE(o.created_at) >= ?`;
-        loanQuery   += ` AND DATE(ln.created_at) >= ?`;
+        otQuery += ` AND DATE(o.created_at) >= ?`;
         leaveParams.push(date_from);
         disParams.push(date_from);
         travelParams.push(date_from);
         otParams.push(date_from);
-        loanParams.push(date_from);
     }
 
     if (date_to) {
-        leaveQuery  += ` AND DATE(l.\`Created At\`) <= ?`;
-        disQuery    += ` AND DATE(d.created_at) <= ?`;
+        leaveQuery += ` AND DATE(l.\`Created At\`) <= ?`;
+        disQuery += ` AND DATE(d.created_at) <= ?`;
         travelQuery += ` AND DATE(t.created_at) <= ?`;
-        otQuery     += ` AND DATE(o.created_at) <= ?`;
-        loanQuery   += ` AND DATE(ln.created_at) <= ?`;
+        otQuery += ` AND DATE(o.created_at) <= ?`;
         leaveParams.push(date_to);
         disParams.push(date_to);
         travelParams.push(date_to);
         otParams.push(date_to);
-        loanParams.push(date_to);
     }
 
     if (search_value) {
@@ -75,44 +67,49 @@ router.get('/api/reports', (req, res) => {
         // frontend (defaults to Employee ID when nothing is selected).
         const searchColumns = {
             employee_id: {
-                leave: 'l.`Employee ID`', dis: 'd.employee_id', travel: 't.employee_id',
-                ot: 'o.employee_id', loan: 'ln.employee_id'
+                leave: 'l.`Employee ID`',
+                dis: 'd.employee_id',
+                travel: 't.employee_id',
+                ot: 'o.employee_id'
             },
             employee_name: {
-                leave: 'l.`Employee Name`', dis: 'd.employee_name', travel: 't.employee_name',
-                ot: 'o.employee_name', loan: 'ln.employee_name'
+                leave: 'l.`Employee Name`',
+                dis: 'd.employee_name',
+                travel: 't.employee_name',
+                ot: 'o.employee_name'
             },
             department: {
-                leave: 'l.Department', dis: 'd.department', travel: 't.department',
-                ot: 'o.department', loan: 'ln.department'
+                leave: 'l.Department',
+                dis: 'd.department',
+                travel: 't.department',
+                ot: 'o.department'
             },
             request_date: {
-                leave: 'CAST(l.`Created At` AS CHAR)', dis: 'CAST(d.created_at AS CHAR)', travel: 'CAST(t.created_at AS CHAR)',
-                ot: 'CAST(o.created_at AS CHAR)', loan: 'CAST(ln.created_at AS CHAR)'
+                leave: 'CAST(l.`Created At` AS CHAR)',
+                dis: 'CAST(d.created_at AS CHAR)',
+                travel: 'CAST(t.created_at AS CHAR)',
+                ot: 'CAST(o.created_at AS CHAR)'
             }
         };
 
         const field = searchColumns[search_field] ? search_field : 'employee_id';
         const cols = searchColumns[field];
 
-        leaveQuery  += ` AND LOWER(${cols.leave}) LIKE LOWER(?)`;
-        disQuery    += ` AND LOWER(${cols.dis}) LIKE LOWER(?)`;
+        leaveQuery += ` AND LOWER(${cols.leave}) LIKE LOWER(?)`;
+        disQuery += ` AND LOWER(${cols.dis}) LIKE LOWER(?)`;
         travelQuery += ` AND LOWER(${cols.travel}) LIKE LOWER(?)`;
-        otQuery     += ` AND LOWER(${cols.ot}) LIKE LOWER(?)`;
-        loanQuery   += ` AND LOWER(${cols.loan}) LIKE LOWER(?)`;
+        otQuery += ` AND LOWER(${cols.ot}) LIKE LOWER(?)`;
         const likeVal = `%${search_value}%`;
         leaveParams.push(likeVal);
         disParams.push(likeVal);
         travelParams.push(likeVal);
         otParams.push(likeVal);
-        loanParams.push(likeVal);
     }
 
-    const runLeave  = !request_type || request_type === 'All Requests' || request_type === 'Leave Application';
-    const runDisb   = !request_type || request_type === 'All Requests' || request_type === 'Disbursement Form';
+    const runLeave = !request_type || request_type === 'All Requests' || request_type === 'Leave Application';
+    const runDisb = !request_type || request_type === 'All Requests' || request_type === 'Disbursement Form';
     const runTravel = !request_type || request_type === 'All Requests' || request_type === 'Travel Request';
-    const runOT     = !request_type || request_type === 'All Requests' || request_type === 'Overtime Claim';
-    const runLoan   = !request_type || request_type === 'All Requests' || request_type === 'Loan Application';
+    const runOT = !request_type || request_type === 'All Requests' || request_type === 'Overtime Claim';
 
     const exec = (sql, p) => new Promise(resolve => db.query(sql, p, (e, r) => resolve(r || [])));
 
@@ -120,10 +117,9 @@ router.get('/api/reports', (req, res) => {
         runLeave ? exec(leaveQuery, leaveParams) : [],
         runDisb ? exec(disQuery, disParams) : [],
         runTravel ? exec(travelQuery, travelParams) : [],
-        runOT ? exec(otQuery, otParams) : [],
-        runLoan ? exec(loanQuery, loanParams) : []
-    ]).then(([leaves, disbs, travels, ots, loans]) => {
-        let combined = [...leaves, ...disbs, ...travels, ...ots, ...loans];
+        runOT ? exec(otQuery, otParams) : []
+    ]).then(([leaves, disbs, travels, ots]) => {
+        let combined = [...leaves, ...disbs, ...travels, ...ots];
 
         combined.forEach(item => {
             let formattedDate = '—';
@@ -134,7 +130,7 @@ router.get('/api/reports', (req, res) => {
                     const month = d.toLocaleString('en-US', { month: 'short' });
                     const year = d.getFullYear();
                     formattedDate = `${day}-${month}-${year}`;
-                } catch(e) {}
+                } catch (e) { }
             }
             item.formatted_date = formattedDate;
 
@@ -286,7 +282,6 @@ router.post('/api/generate-reports', async (req, res) => {
 async function generateAllReports() {
     const formQueries = {
         Leave: `SELECT \`Employee ID\` as employee_id, \`Employee Name\` as employee_name, \`Created At\` as request_date, TRIM(Status) as status FROM \`leave\``,
-        Loan: `SELECT employee_id, employee_name, created_at as request_date, TRIM(status) as status FROM \`loans\``,
         Disbursement: `SELECT employee_id, employee_name, created_at as request_date, TRIM(status) as status FROM \`disbursements\``,
         Overtime: `SELECT employee_id, employee_name, created_at as request_date, TRIM(status) as status FROM \`overtime\``,
         Travel: `SELECT employee_id, employee_name, created_at as request_date, TRIM(status) as status FROM \`travel\``
@@ -313,7 +308,7 @@ async function generateAllReports() {
                 try {
                     const d = new Date(r.request_date);
                     formattedDate = `${String(d.getDate()).padStart(2, '0')}-${d.toLocaleString('en-US', { month: 'short' })}-${d.getFullYear()}`;
-                } catch (e) {}
+                } catch (e) { }
             }
             r.formatted_date = formattedDate;
         });

@@ -608,7 +608,6 @@
                         <option value="Disbursement Form">Disbursement Form</option>
                         <option value="Travel Request">Travel Request</option>
                         <option value="Overtime Claim">Overtime Claim</option>
-                        <option value="Loan Application">Loan Application</option>
                     </select>
                 </div>
                 <div class="filter-group">
@@ -1065,7 +1064,7 @@
             const result = await response.json();
 
             if (result.success) {
-                alert(`Reports generated successfully!\n\nSaved to:\n${result.baseFolder}\n\n(Leave, Loan, Disbursement, Overtime, Travel — each with Pending.xlsx and Approved.xlsx)`);
+                alert(`Reports generated successfully!\n\nSaved to:\n${result.baseFolder}\n\n(Leave, Disbursement, Overtime, Travel — each with Pending.xlsx and Approved.xlsx)`);
             } else {
                 alert('Failed to generate reports: ' + result.message);
             }

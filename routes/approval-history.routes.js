@@ -185,28 +185,6 @@ router.get(
         UNION ALL
 
         SELECT
-            CONCAT('REQ-LOAN-', l.id),
-            l.id,
-            'Loan',
-            l.employee_id,
-            l.employee_name,
-            l.department,
-            l.amount_requested,
-            l.created_at,
-            s.status,
-            s.acted_at,
-            s.remarks,
-            s.step_order,
-            s.approver_role
-        FROM loans l
-        JOIN loan_approval_steps s
-            ON s.loan_id = l.id
-        WHERE LOWER(s.acted_by) = LOWER(?)
-          AND s.status IN ('Approved', 'Rejected')
-
-        UNION ALL
-
-        SELECT
             CONCAT('REQ-RESIGNATION-', r.id),
             r.id,
             'Resignation',
@@ -295,7 +273,7 @@ router.get(
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(9).fill(actorUserId);
+            const params = Array(8).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(

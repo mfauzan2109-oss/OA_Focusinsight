@@ -358,20 +358,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                     <div class="form-group"><label>Reason / Venue Address</label><div class="form-control-static">${data.reason || '—'}</div></div>
                 `;
-            } else if (type.includes('loan')) {
-                container.innerHTML = `
-                    <div class="form-grid-2">
-                        <div class="form-group"><label>Loan Type</label><div class="form-control-static">${data.loan_type || '—'}</div></div>
-                    </div>
-                    <div class="form-grid-2">
-                        <div class="form-group"><label>Amount Requested</label><div class="form-control-static" style="font-weight: 800; color: #1d4ed8;">RM ${parseFloat(data.amount_requested || 0).toFixed(2)}</div></div>
-                        <div class="form-group"><label>Disbursement Method</label><div class="form-control-static">${data.disbursement_method || 'Bank Transfer'}</div></div>
-                    </div>
-                    <div class="form-grid-2">
-                        <div class="form-group"><label>Account Holder</label><div class="form-control-static">${data.account_holder || '—'}</div></div>
-                        <div class="form-group"><label>Account Number & Bank</label><div class="form-control-static">${data.account_number || ''} (${data.bank_details || '—'})</div></div>
-                    </div>
-                `;
             } else {
                 container.innerHTML = `
                     <div class="form-group"><label>Request Details</label><div class="form-control-static">${data.details || 'General Request Details'}</div></div>

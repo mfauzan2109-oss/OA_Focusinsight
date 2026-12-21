@@ -6,7 +6,7 @@ header('Content-Type: application/json');
 $action = $_GET['action'] ?? 'get_lists';
 
 if ($action === 'get_lists') {
-    // 1. Pending Approvals: Disbursements & Loans
+    // 1. Pending Approvals: Disbursements
     $approvals = [];
 
     // Fetch Disbursements
@@ -14,14 +14,6 @@ if ($action === 'get_lists') {
     while ($row = $res_disb->fetch_assoc()) {
         $row['formatted_id'] = 'REQ-DISB-' . str_pad($row['id'], 3, '0', STR_PAD_LEFT);
         $row['source_table'] = 'disbursements';
-        $approvals[] = $row;
-    }
-
-    // Fetch Loans
-    $res_loans = $conn->query("SELECT id, employee_id, employee_name, 'Loan Application' AS request_type, created_at FROM loans WHERE status = 'Pending' OR status = 'PENDING'");
-    while ($row = $res_loans->fetch_assoc()) {
-        $row['formatted_id'] = 'REQ-LOAN-' . str_pad($row['id'], 3, '0', STR_PAD_LEFT);
-        $row['source_table'] = 'loans';
         $approvals[] = $row;
     }
 
@@ -67,15 +59,6 @@ if ($action === 'get_details') {
             $items_stmt->execute();
             $res = $items_stmt->get_result();
             while ($r = $res->fetch_assoc()) { $items[] = $r; }
-        }
-    } else if ($table === 'loans') {
-        $stmt = $conn->prepare("SELECT l.*, u.position FROM loans l LEFT JOIN users u ON l.employee_id = u.user_id WHERE l.id = ?");
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
-        $request = $stmt->get_result()->fetch_assoc();
-        if ($request) {
-            $request['request_type'] = 'Loan Application';
-            $request['total_amount'] = $request['amount_requested'];
         }
     } else if ($table === 'travel') {
         $stmt = $conn->prepare("SELECT t.*, u.position FROM travel t LEFT JOIN users u ON t.employee_id = u.user_id WHERE t.id = ?");
