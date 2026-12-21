@@ -1116,6 +1116,41 @@
                 .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
         }
 
+        // Probation staff can only apply for sick / hospitalization / unpaid / replacement leave.
+        function applyProbationRestrictions(onProbation) {
+            const allowed = ['', 'sick', 'hospitalization', 'unpaid', 'replacement'];
+            let note = document.getElementById('probationNote');
+
+            Array.from(leaveTypeSelect.options).forEach(opt => {
+                const label = opt.dataset.label || opt.textContent;
+                opt.dataset.label = label;
+                if (onProbation && !allowed.includes(opt.value)) {
+                    opt.disabled = true;
+                    opt.textContent = label + ' (not available during probation)';
+                } else {
+                    if (opt.value !== '') opt.disabled = false;
+                    opt.textContent = label;
+                }
+            });
+
+            if (onProbation) {
+                if (!allowed.includes(leaveTypeSelect.value)) {
+                    leaveTypeSelect.value = '';
+                    leaveTypeSelect.dispatchEvent(new Event('change'));
+                }
+                if (!note) {
+                    note = document.createElement('div');
+                    note.id = 'probationNote';
+                    note.style.cssText = 'margin-top:8px;padding:8px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12px;font-weight:600;';
+                    leaveTypeSelect.parentNode.appendChild(note);
+                }
+                note.textContent = 'You are on probation: you can only apply for Sick, Hospitalization, Unpaid or Replacement leave.';
+                note.style.display = 'block';
+            } else if (note) {
+                note.style.display = 'none';
+            }
+        }
+
         async function loadLeaveBalance() {
             const tbody = document.getElementById('leaveBalanceBody');
             try {
@@ -1126,26 +1161,29 @@
                     return;
                 }
                 currentLeaveBalance = result.data;
+                applyProbationRestrictions(result.probation === true);
                 tbody.innerHTML = '';
                 result.data.forEach(row => {
                     const tr = document.createElement('tr');
                     tr.dataset.type = row.leave_type;
                     const lowClass = row.remaining <= 2 ? ' balance-low' : '';
                     let remainingHtml = `${row.remaining} days`;
-                    if (row.leave_type === 'Annual Leave' && Number(row.carried_forward) > 0) {
-                        // Current Year = this year's entitlement less what has been used;
-                        // Carry Forward = whatever else is still left. The two add up to Total Remaining.
+                    if (row.leave_type === 'Annual Leave') {
+                        // Carry forward is used first and shows 0 after 30 June.
+                        const carry = Number(row.carried_forward) || 0;
+                        const currentYear = Number(row.current_year_remaining) || 0;
                         const total = Number(row.remaining);
-                        const currentYear = Math.min(total, Math.max(0, Number(row.entitlement) - Number(row.used)));
-                        const carry = total - currentYear;
                         const expiry = formatExpiry(row.carried_forward_expires);
+                        // e.g. "Bal Dec 26" = balance for the current month
+                        const now = new Date();
+                        const balLabel = 'Bal ' + now.toLocaleDateString('en-GB', { month: 'short' }) + ' ' + String(now.getFullYear()).slice(-2);
                         remainingHtml = `
                             <div class="balance-breakdown">
                                 <span class="bb-label">Carry Forward${expiry ? ' (Valid until ' + expiry + ')' : ''}</span>
                                 <span class="bb-value">= ${carry} days</span>
                                 <span class="bb-label">Current Year</span>
                                 <span class="bb-value">= ${currentYear} days</span>
-                                <span class="bb-label">Total Remaining</span>
+                                <span class="bb-label">${balLabel}</span>
                                 <span class="bb-value">= ${total} days</span>
                             </div>`;
                     }
