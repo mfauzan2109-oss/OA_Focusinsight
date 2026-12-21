@@ -2393,7 +2393,6 @@
             const periodText = period && /^[\d.]+$/.test(period) ? `${period} hrs` : period;
 
             const night = tvTruthy(tvPick(data, 'night_allowance_check', 'night_allowance')) || Number(tvPick(data, 'night_allowance_amount')) > 0;
-            const inari = tvTruthy(tvPick(data, 'inari_night_allowance_check', 'inari_night_allowance')) || Number(tvPick(data, 'inari_night_allowance_amount')) > 0;
             const meal = tvTruthy(tvPick(data, 'meal_allowance_check', 'meal_allowance')) || Number(tvPick(data, 'meal_allowance_amount')) > 0;
 
             // Left column: Date, Period, Day Type, OT Allowance, OT rate
@@ -2403,7 +2402,8 @@
                 tvField('Period', periodText),
                 tvField('Day Type', dayText),
                 tvField('OT Allowance', /^[\d.,\s]+$/.test(String(allowance)) ? tvMoney(String(allowance).replace(/,/g, '')) : allowance),
-                tvField('OT Rate', rate)
+                tvField('OT Rate', rate),
+                tvField('OT Break Duration', Number(tvPick(data, 'break_minutes')) > 0 ? tvPick(data, 'break_minutes') + ' min' : 'None')
             );
 
             // Right column: Start Time, End Time, allowance tick boxes
@@ -2411,8 +2411,7 @@
             const checks = tvEl('div', 'tv-checks');
             checks.append(
                 tvCheckRow('Night Allowance (FI) (RM 20)', 'FI: OT from 6:00 PM, continuing until 1:00 AM', night),
-                tvCheckRow('Night Allowance (Inari) (RM 50)', 'Inari: RM 50 per day, OT from 7:00 PM', inari),
-                tvCheckRow('Meal Allowance (RM 5)', 'Applied automatically for 3 hrs or more of OT', meal)
+                tvCheckRow('OT Refreshment (RM 5)', 'Applied automatically for 3 hrs or more of OT', meal)
             );
             right.append(
                 tvField('Start Time', tvTimeText(tvPick(data, 'start_time'))),

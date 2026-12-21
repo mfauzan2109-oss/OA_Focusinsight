@@ -631,6 +631,11 @@
                             <label>Period <span class="required">*</span></label>
                             <input type="text" id="period" name="period" readonly class="form-control" placeholder="0.0 hrs">
                         </div>
+                        <div class="form-group">
+                            <label for="otBreak">OT Break Duration</label>
+                            <input type="text" id="otBreak" name="ot_break_display" readonly value="None" class="form-control">
+                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">30 minutes break for every 5 consecutive hours of work (Employment Act 1955)</div>
+                        </div>
 
                         <div class="checkbox-group">
                             <div>
@@ -642,15 +647,7 @@
                         </div>
                         <div class="checkbox-group">
                             <div>
-                                <label for="inariCheck" style="font-size: 13px; font-weight: 600; color: #475569; cursor: pointer;">Night Allowance (Inari) (RM 50)</label>
-                                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Inari: RM 50 per day, OT from 7:00 PM</div>
-                                <div class="rule-warning" id="inariWarning" style="display: none;">Only when OT starts at 7:00 PM or later</div>
-                            </div>
-                            <input type="checkbox" id="inariCheck" name="inari_night_allowance_check">
-                        </div>
-                        <div class="checkbox-group">
-                            <div>
-                                <label for="mealCheck" style="font-size: 13px; font-weight: 600; color: #475569;">Meal Allowance (RM 5)</label>
+                                <label for="mealCheck" style="font-size: 13px; font-weight: 600; color: #475569;">OT Refreshment (RM 5)</label>
                                 <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Applied automatically for 3 hrs or more of OT</div>
                             </div>
                             <input type="checkbox" id="mealCheck" name="meal_allowance_check" disabled>
@@ -877,12 +874,12 @@
         const startTimeInput = document.getElementById('startTime');
         const endTimeInput = document.getElementById('endTime');
         const periodInput = document.getElementById('period');
+        const otBreakInput = document.getElementById('otBreak');
+        let currentBreakMinutes = 0;
         const dayTypeSelect = document.getElementById('dayType');
         const nightCheck = document.getElementById('nightCheck');
-        const inariCheck = document.getElementById('inariCheck');
         const mealCheck = document.getElementById('mealCheck');
         const nightWarning = document.getElementById('nightWarning');
-        const inariWarning = document.getElementById('inariWarning');
 
         const otAllowanceInput = document.getElementById('otAllowanceInput');
         const otRateInput = document.getElementById('otRateInput');
@@ -909,6 +906,8 @@
             }
 
             periodInput.value = `${hours.toFixed(1)} hrs`;
+            currentBreakMinutes = Math.floor(hours / 5) * 30;
+            otBreakInput.value = currentBreakMinutes > 0 ? `${currentBreakMinutes} min` : 'None';
 
             const isPublicHol = dayTypeSelect.value.includes('Sunday');
 
@@ -945,19 +944,10 @@
             nightCheck.disabled = !nightEligible;
             nightWarning.style.display = (hours > 0 && !nightEligible) ? 'block' : 'none';
 
-            // Business rule: Night Allowance (Inari) is RM 50.00 per day, available when OT starts at 7:00 PM or later
-            const inariEligible = startVal >= '19:00';
-            if (inariCheck.checked && !inariEligible) {
-                inariCheck.checked = false;
-            }
-            inariCheck.disabled = !inariEligible;
-            inariWarning.style.display = (hours > 0 && !inariEligible) ? 'block' : 'none';
-
             const mealAllow = mealCheck.checked ? 5.00 : 0.00;
             const nightAllow = nightCheck.checked ? 20.00 : 0.00;
-            const inariAllow = inariCheck.checked ? 50.00 : 0.00;
 
-            const totalClaim = otPayment + mealAllow + nightAllow + inariAllow;
+            const totalClaim = otPayment + mealAllow + nightAllow;
             currentTotalClaim = totalClaim;
 
             otAllowanceInput.value = otPayment.toFixed(2);
@@ -966,15 +956,7 @@
         startTimeInput.addEventListener('change', calculateOT);
         endTimeInput.addEventListener('change', calculateOT);
         dayTypeSelect.addEventListener('change', calculateOT);
-        // The two night allowances are alternatives: ticking one clears the other
-        nightCheck.addEventListener('change', () => {
-            if (nightCheck.checked) inariCheck.checked = false;
-            calculateOT();
-        });
-        inariCheck.addEventListener('change', () => {
-            if (inariCheck.checked) nightCheck.checked = false;
-            calculateOT();
-        });
+        nightCheck.addEventListener('change', calculateOT);
         mealCheck.addEventListener('change', calculateOT);
 
         const form = document.getElementById('hrOvertimeForm');
@@ -1081,9 +1063,8 @@
                 ot_rate: currentOtMultiplier,
                 night_allowance_check: nightCheck.checked ? 1 : 0,
                 night_allowance_amount: nightCheck.checked ? '20.00' : '0.00',
-                inari_night_allowance_check: inariCheck.checked ? 1 : 0,
-                inari_night_allowance_amount: inariCheck.checked ? '50.00' : '0.00',
                 meal_allowance_check: mealCheck.checked ? 1 : 0,
+                break_minutes: currentBreakMinutes,
                 total_claim: currentTotalClaim.toFixed(2),
                 reason: document.getElementById('reason').value
             };

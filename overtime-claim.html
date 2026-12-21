@@ -525,6 +525,11 @@
                             <label for="period">Period *</label>
                             <input type="text" id="period" name="period" readonly placeholder="0.0 hrs" class="form-control">
                         </div>
+                        <div class="form-group">
+                            <label for="otBreak">OT Break Duration</label>
+                            <input type="text" id="otBreak" name="ot_break_display" readonly value="None" class="form-control">
+                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">30 minutes break for every 5 consecutive hours of work (Employment Act 1955)</div>
+                        </div>
                         
                         <div class="checkbox-group">
                             <div>
@@ -533,14 +538,6 @@
                                 <div class="rule-warning" id="nightWarning" style="display: none;">Only when OT starts at 6:00 PM or later and continues until 1:00 AM or later</div>
                             </div>
                             <input type="checkbox" id="nightAllowanceCheck" name="night_allowance_check">
-                        </div>
-                        <div class="checkbox-group">
-                            <div>
-                                <label for="inariNightCheck" style="font-size: 13px; font-weight: 600; color: #475569; cursor: pointer;">Night Allowance (Inari) (RM 50)</label>
-                                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Inari: RM 50 per day, OT from 7:00 PM</div>
-                                <div class="rule-warning" id="inariWarning" style="display: none;">Only when OT starts at 7:00 PM or later</div>
-                            </div>
-                            <input type="checkbox" id="inariNightCheck" name="inari_night_allowance_check">
                         </div>
                         <div class="checkbox-group">
                             <div>
@@ -898,12 +895,11 @@
         const endTimeInput = document.getElementById('endTime');
         const dayTypeSelect = document.getElementById('dayType');
         const nightCheck = document.getElementById('nightAllowanceCheck');
-        const inariCheck = document.getElementById('inariNightCheck');
         const mealCheck = document.getElementById('mealAllowanceCheck');
         const nightWarning = document.getElementById('nightWarning');
-        const inariWarning = document.getElementById('inariWarning');
 
         const periodInput = document.getElementById('period');
+        const otBreakInput = document.getElementById('otBreak');
         const otRateInput = document.getElementById('otRate');
         const otAllowanceInput = document.getElementById('otAllowance');
 
@@ -990,7 +986,7 @@
 
             const otPayment = totalHours * hourlyRate;
 
-                        // Meal allowance: applied automatically when OT is 3 hours or more
+                        // OT refreshment (stored in the meal_allowance column): applied automatically when OT is 3 hours or more
             const mealEligible = totalHours >= 3.0;
             mealCheck.checked = mealEligible;
             const mealAllowance = mealEligible ? 5.00 : 0.00;
@@ -1005,18 +1001,11 @@
             nightWarning.style.display = (totalHours > 0 && !fiEligible) ? 'block' : 'none';
             const nightAllowance = nightCheck.checked ? 20.00 : 0.00;
 
-            // Night allowance (Inari, RM 50 per day): OT starts at 7:00 PM or later
-            const inariTimeEligible = start >= '19:00';
-            if (inariCheck.checked && !inariTimeEligible) {
-                inariCheck.checked = false;
-            }
-            inariCheck.disabled = !inariTimeEligible;
-            inariWarning.style.display = (totalHours > 0 && !inariTimeEligible) ? 'block' : 'none';
-            const inariAllowance = inariCheck.checked ? 50.00 : 0.00;
-
-            const totalClaim = otPayment + mealAllowance + nightAllowance + inariAllowance;
+            const totalClaim = otPayment + mealAllowance + nightAllowance;
 
             periodInput.value = `${totalHours.toFixed(1)} hrs`;
+            const breakMinutes = Math.floor(totalHours / 5) * 30;
+            otBreakInput.value = breakMinutes > 0 ? `${breakMinutes} min` : 'None';
             otAllowanceInput.value = `RM ${otPayment.toFixed(2)}`;
 
             return {
@@ -1024,8 +1013,8 @@
                 otPayment,
                 mealAllowance,
                 nightAllowance,
-                inariAllowance,
-                totalClaim
+                totalClaim,
+                breakMinutes
             };
         }
 
@@ -1102,12 +1091,9 @@
         checkApprovalQueueAccess(userId, department, position);
         setInterval(() => checkApprovalQueueAccess(userId, department, position), 5000);
 
-        const triggers = [startTimeInput, endTimeInput, dayTypeSelect, nightCheck, inariCheck];
+        const triggers = [startTimeInput, endTimeInput, dayTypeSelect, nightCheck];
         triggers.forEach(elem => {
             elem.addEventListener('change', () => {
-                // The two night allowances are alternatives: ticking one clears the other
-                if (elem === nightCheck && nightCheck.checked) inariCheck.checked = false;
-                if (elem === inariCheck && inariCheck.checked) nightCheck.checked = false;
                 calculateOvertime();
                 saveFormDraft('overtimeForm', userId);
             });
@@ -1144,14 +1130,10 @@
             const cleanOtRate = shortOtRateCode.substring(0, 10);
 
             const nightEligible = nightCheck.checked && startTimeInput.value >= '18:00' && qualifiesOneAm(startTimeInput.value, endTimeInput.value);
-            const inariEligible = inariCheck.checked && startTimeInput.value >= '19:00';
             const mealEligible = calc.totalHours >= 3.0;
 
             if (nightCheck.checked && !nightEligible) {
                 alert('Night Allowance (FI, RM 20) can only be claimed when OT starts at 6:00 PM or later and continues until 1:00 AM or later. It will not be included in this claim.');
-            }
-            if (inariCheck.checked && !inariEligible) {
-                alert('Night Allowance (Inari, RM 50) can only be claimed when OT starts at 7:00 PM or later. It will not be included in this claim.');
             }
             const payload = {
                 employee_id: currentEmpId,
@@ -1169,9 +1151,8 @@
                 ot_rate: cleanOtRate,
                 night_allowance_check: nightEligible ? 1 : 0,
                 night_allowance_amount: nightEligible ? '20.00' : '0.00',
-                inari_night_allowance_check: inariEligible ? 1 : 0,
-                inari_night_allowance_amount: inariEligible ? '50.00' : '0.00',
                 meal_allowance_check: mealEligible ? 1 : 0,
+                break_minutes: calc.breakMinutes,
                 total_claim: calc.totalClaim.toFixed(2),
                 reason: document.getElementById('reason').value
             };

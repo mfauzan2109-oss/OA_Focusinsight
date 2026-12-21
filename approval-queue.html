@@ -1290,7 +1290,8 @@
                 <div class="detail-field"><label>Day Type</label><div class="field-box">${data.day_type || 'Normal Work Day'}</div></div>
                 <div class="detail-field"><label>OT Rate Multiplier</label><div class="field-box">${data.ot_rate || '1.5'}x</div></div>
                 <div class="detail-field"><label>Night Allowance</label><div class="field-box">${data.night_allowance ? 'Yes' : 'No'}</div></div>
-                <div class="detail-field"><label>Meal Allowance</label><div class="field-box">${data.meal_allowance ? 'Yes' : 'No'}</div></div>
+                <div class="detail-field"><label>OT Refreshment</label><div class="field-box">${data.meal_allowance ? 'Yes' : 'No'}</div></div>
+                <div class="detail-field"><label>OT Break Duration</label><div class="field-box">${Number(data.break_minutes) > 0 ? data.break_minutes + ' min' : 'None'}</div></div>
                 <div class="detail-field"><label>Total Overtime Claim</label><div class="field-box">RM ${parseFloat(data.total_claim || 0).toFixed(2)}</div></div>
               </div>
               <div class="detail-field" style="margin-top: 12px;">

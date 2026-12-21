@@ -482,7 +482,7 @@ router.post(
 
             const nightAllowance =
                 nightRequested
-                    ? 50.00
+                    ? 20.00
                     : 0.00;
 
             const totalClaim =
@@ -492,6 +492,11 @@ router.post(
 
             const period =
                 `${totalHours.toFixed(1)} hrs`;
+
+            // 30 minutes break for every 5 consecutive hours (Employment Act 1955).
+            // Calculated here so the stored value cannot be edited from the browser.
+            const breakMinutes =
+                Math.floor(totalHours / 5) * 30;
 
             const cleanOtPayment =
                 Number(
@@ -518,13 +523,14 @@ router.post(
                     ot_rate,
                     night_allowance,
                     meal_allowance,
+                    break_minutes,
                     reason,
                     total_claim,
                     status,
                     created_at
                 )
                 VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     'Pending',
                     NOW()
                 )
@@ -567,6 +573,7 @@ router.post(
                             totalHours >= 3
                             ? 1
                             : 0,
+                        breakMinutes,
                         reason,
                         cleanTotalClaim
                     ],

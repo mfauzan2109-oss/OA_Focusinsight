@@ -270,7 +270,6 @@
                                 <div class="radio-list">
                                     <label><input type="radio" name="recommendation" value="Strong Hire"> Strong Hire</label>
                                     <label><input type="radio" name="recommendation" value="Hire"> Hire</label>
-                                    <label><input type="radio" name="recommendation" value="KIV"> KIV</label>
                                     <label><input type="radio" name="recommendation" value="Not Suitable, no hire"> Not Suitable, no hire</label>
                                     <label><input type="radio" name="recommendation" value="2nd round interview required"> 2nd round interview required</label>
                                 </div>
@@ -285,6 +284,10 @@
                             <div class="input-group">
                                 <label for="currentSalary">Current Salary</label>
                                 <input type="text" id="currentSalary" placeholder="e.g. RM 3,000">
+                            </div>
+                            <div class="input-group">
+                                <label for="reasonForLeaving">Reason for Leaving Previous Company</label>
+                                <textarea id="reasonForLeaving" rows="3" placeholder="e.g. Career growth, relocation, contract ended"></textarea>
                             </div>
                             <div class="input-group">
                                 <label for="expectedSalary">Expected Salary<span class="req">*</span></label>
@@ -553,6 +556,7 @@
                 recommendation: checked('recommendation'),
 
                 current_salary: val('currentSalary'),
+                reason_for_leaving: val('reasonForLeaving'),
                 expected_salary: val('expectedSalary'),
                 suggested_salary: val('suggestedSalary'),
 
