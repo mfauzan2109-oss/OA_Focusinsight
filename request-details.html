@@ -1784,6 +1784,7 @@
         </div>
     </main>
 
+    <script src="/assets/js/p1-details.js"></script>
     <script>
         let currentRequestId = null;
         let currentRequestType = null;
@@ -1941,7 +1942,6 @@
                 const result = await response.json();
 
                 if (result.success && result.data) {
-                    console.log('[RAW API DATA]', result.data);
                     populateDetails(result.data, reqType);
                 } else {
                     alert('Failed to fetch details: ' + (result.message || 'Record not found in system database.'));
@@ -2048,7 +2048,8 @@
             document.getElementById('summary-date').innerText = rawDate ? new Date(rawDate).toISOString().split('T')[0] : '—';
 
             let amountDisplay = 'N/A';
-            if (data.total_amount) amountDisplay = `RM ${parseFloat(data.total_amount).toFixed(2)}`;
+            if (data.adjustment_amount != null) amountDisplay = `RM ${Number(data.adjustment_amount).toFixed(2)}`;
+            else if (data.total_amount) amountDisplay = `RM ${parseFloat(data.total_amount).toFixed(2)}`;
             else if (data.total_claim) amountDisplay = `RM ${parseFloat(data.total_claim).toFixed(2)}`;
             else if (data.amount_requested) amountDisplay = `RM ${parseFloat(data.amount_requested).toFixed(2)}`;
             document.getElementById('summary-amount').innerText = amountDisplay;
@@ -2136,7 +2137,10 @@
 
             const timelineStage1 = document.getElementById('timeline-stage1');
 
-            if (String(type).trim().toLowerCase() === 'travel') {
+            const workflow = P1Details.kind(type);
+            if (workflow) {
+                P1Details.renderTimeline(timelineStage1, data.approval_steps);
+            } else if (String(type).trim().toLowerCase() === 'travel') {
                 timelineStage1.replaceChildren();
 
                 const steps = Array.isArray(data.approval_steps)
@@ -2206,7 +2210,7 @@
                     '<strong>Stage 1 Approval:</strong> Pending Review';
             }
 
-            document.getElementById('req-reason').innerText = data.reason || data['Reason'] || 'No description provided.';
+            document.getElementById('req-reason').innerText = data.justification || data.reason_remarks || data.reason || data['Reason'] || 'No description provided.';
 
             const docPath = data.supporting_document || data['Supporting Documen'] || data.attachment_path || data.attachment;
             const attachmentLink = document.getElementById('attachment-link');
@@ -2271,7 +2275,11 @@
 
             const lowerType = type.toLowerCase();
 
-            if (lowerType.includes('leave')) {
+            if (workflow) {
+                calcBlock.style.display = 'none';
+                // Probation has its own assessment form below.
+                if (workflow !== 'probation confirmation') P1Details.renderFields(container, type, data);
+            } else if (lowerType.includes('leave')) {
                 calcBlock.style.display = 'none';
                 fieldsHTML = `
                     <div class="form-group"><label>Leave Type</label><div class="form-control-static" data-field="leave_type" data-input-type="text">${data['Leave Type'] || data.leave_type || '—'}</div></div>
@@ -2336,7 +2344,7 @@
                 document.getElementById('req-reason').textContent = reasonText || 'No description provided.';
             }
 
-            container.innerHTML = fieldsHTML;
+            if (!workflow) container.innerHTML = fieldsHTML;
 
             if (['job transfer', 'job-transfer', 'job_transfer'].includes(lowerType)) {
                 calcBlock.style.display = 'none';
@@ -3418,7 +3426,7 @@
             // ---- Reason / Remarks ----
             const rs = tvEl('div', 'tv-section');
             rs.appendChild(tvEl('div', 'tv-section-title', 'Reason / Remarks'));
-            rs.appendChild(pbLongBox(tvPick(data, 'reason', 'remarks', 'Reason')));
+            rs.appendChild(pbLongBox(tvPick(data, 'reason_remarks', 'reason', 'remarks', 'Reason')));
             root.appendChild(rs);
 
             // ---- Probation Assessment ----
@@ -3515,6 +3523,7 @@
             });
             box.appendChild(tvField('Proposed Confirmation Date',
                 tvDateText(tvPick(data, 'proposed_confirmation_date', 'confirmation_date'))));
+            if (data.extended_probation_period) box.appendChild(tvField('Extended Probation Period', data.extended_probation_period));
             cr.appendChild(box);
             root.appendChild(cr);
 
@@ -3528,17 +3537,14 @@
         }
 
         function renderProbationView(data, statusRaw, docPath) {
-            const steps = Array.isArray(data.approval_steps) ? data.approval_steps : [];
+            const steps = (data.approval_steps || []).map(step => ({
+                ...step,
+                acted_by: step.acted_by_name || step.acted_by,
+                _stateLabel: step.status
+            }));
             const timelineSteps = pbBuildTimeline(steps, data, statusRaw);
             tvApplySummary(data, statusRaw, timelineSteps.filter(x => !x._meta), 'Probation Confirmation', false);
             renderProbationForm(data);
-
-            // Top cards show the initiator (HR who submitted), not the employee being confirmed.
-            const setTxt = (id, v) => { const n = document.getElementById(id); if (n && v) n.innerText = v; };
-            setTxt('emp-name', tvPick(data, 'initiator_name', 'requested_by'));
-            setTxt('emp-id', tvPick(data, 'initiator_id', 'initiator_employee_id', 'requested_by_id'));
-            setTxt('emp-dept', tvPick(data, 'initiator_department'));
-            setTxt('emp-position', tvPick(data, 'initiator_position'));
 
             const box = document.getElementById('probation-attachments');
             box.replaceChildren();
@@ -3560,27 +3566,6 @@
             applyRejectBanner(data, statusRaw);
         }
 
-        async function renderProbationTimeline(data, statusRaw, docPath) {
-            renderProbationView(data, statusRaw, docPath);
-
-            // /api/request-details may not include probation_approval_steps or the assessment:
-            // read the full record from the probation endpoint and redraw with everything merged.
-            try {
-                const res = await fetch(`/api/probation-confirmations/${encodeURIComponent(data.id)}`);
-                const r = await res.json();
-                if (!r || !r.success) return;
-                const full = r.data || {};
-                const rows = Array.isArray(full.approval_steps) && full.approval_steps.length
-                    ? full.approval_steps
-                    : (Array.isArray(r.steps) ? r.steps.map(st => Object.assign({}, st, { acted_by: st.acted_by_name || st.acted_by })) : []);
-                const merged = Object.assign({}, data, full);
-                if (rows.length) merged.approval_steps = rows;
-                renderProbationView(merged, statusRaw, docPath);
-            } catch (err) {
-                console.error('Probation load error:', err);
-            }
-        }
-
         // Red "Request Rejected" card. Name / date / reason come from the rejected approval step
         // (falls back to the request-level fields when the backend sends them there).
         function applyRejectBanner(data, statusRaw) {
@@ -3591,7 +3576,7 @@
             const isRejected = String(statusRaw || '').toUpperCase().startsWith('REJECT') || !!rejStep;
             if (!isRejected) { banner.style.display = 'none'; return; }
 
-            const name = (rejStep && (rejStep.acted_by || rejStep.approver_name)) || data.rejected_by || 'Approving Manager';
+            const name = (rejStep && (rejStep.acted_by_name || rejStep.acted_by || rejStep.approver_name)) || data.rejected_by || 'Approving Manager';
             const role = rejStep && (rejStep.approver_role || rejStep.step_label);
             const who = role && !String(name).includes(role) ? `${name} (${role})` : name;
 
@@ -3630,7 +3615,7 @@
             show('generic-detail-card', !(isTravel || isOvertime || isLeave || isDisb || isProbation));
             show('generic-bottom-grid', !(isTravel || isOvertime || isLeave || isDisb || isProbation), 'grid');
             if (isProbation) {
-                renderProbationTimeline(data, statusRaw, docPath);
+                renderProbationView(data, statusRaw, docPath);
                 return;
             }
             if (!isTravel && !isOvertime && !isLeave && !isDisb) {

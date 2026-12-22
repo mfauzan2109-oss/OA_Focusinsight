@@ -6,7 +6,15 @@ const db = require('../config/database');
 const { requireLogin, requireHRAccess } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { normalizeFilePath, safeVal, safeNum } = require('../utils/helpers');
+const p1Approval = require('../utils/p1-approval');
+const salaryApproval = require('../utils/salary-adjustment-approval');
+const resignationApproval = require('../utils/resignation-approval');
 const router = express.Router();
+
+// RM per travel day, matching the existing Travel form.
+router.get('/api/allowance-rates', requireLogin, (req, res) => {
+    res.json({ travel: 150 });
+});
 
 const handleTravelSubmission = (req, res) => {
     const employee_id = req.session.user.user_id;
@@ -621,6 +629,7 @@ router.post(
 
         const {
             employee_id,
+            next_position,
             adjustment_type,
             proposed_basic_salary,
             effective_date,
@@ -776,6 +785,7 @@ router.post(
                         employment_type,
                         employment_date,
                         current_basic_salary,
+                        next_position,
                         adjustment_type,
                         proposed_basic_salary,
                         adjustment_amount,
@@ -788,7 +798,7 @@ router.post(
                     )
                     VALUES (
                         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                        ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?,
                         'Pending',
                         NOW()
                     )
@@ -810,6 +820,7 @@ router.post(
                         employee.join_date,
 
                         currentSalaryNum,
+                        safeVal(next_position, 100) || null,
                         adjustment_type,
                         proposedSalaryNum,
                         adjustmentAmount,
@@ -1508,6 +1519,23 @@ function attachApprovalSteps(record, reqType, done) {
     });
 }
 
+// Keep approval identifiers for clients that need them and resolve display names separately.
+function sendWorkflowDetails(res, record, key) {
+    const sql = `SELECT s.step_order, s.step_label, s.approver_role, s.status,
+                       s.acted_by, u.name AS acted_by_name, s.acted_at, s.remarks
+                FROM ${key}_approval_steps s
+                LEFT JOIN users u ON u.user_id = s.acted_by
+                WHERE s.${key}_id = ? ORDER BY s.step_order`;
+    db.query(sql, [record.id], (err, steps) => {
+        if (err) {
+            console.error('Approval history lookup failed', err.code);
+            return res.status(500).json({ success: false, message: 'Unable to load approval history.' });
+        }
+        record.approval_steps = steps;
+        res.json({ success: true, data: record });
+    });
+}
+
 router.get('/api/request-details', requireLogin, (req, res) => {
     const { id, type } = req.query;
 
@@ -1516,7 +1544,9 @@ router.get('/api/request-details', requireLogin, (req, res) => {
     }
 
     let query = '';
-    const reqType = type.toLowerCase();
+    const reqType = String(type).trim().toLowerCase();
+    const isSalary = /^salary[ _-]adjustment$/.test(reqType);
+    let isResignation = false;
 
     // 1. Join form tables with users table to fetch email & phone number
     if (reqType.includes('leave')) {
@@ -1527,11 +1557,7 @@ router.get('/api/request-details', requireLogin, (req, res) => {
         query = `SELECT t.*, u.phone_no, u.email FROM \`travel\` t LEFT JOIN users u ON LOWER(t.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE t.id = ?`;
     } else if (reqType.includes('overtime')) {
         query = `SELECT o.*, u.phone_no, u.email FROM \`overtime\` o LEFT JOIN users u ON LOWER(o.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE o.id = ?`;
-    } else if (
-        reqType.includes('salary adjustment') ||
-        reqType.includes('salary-adjustment') ||
-        reqType.includes('salary_adjustment')
-    ) {
+    } else if (isSalary) {
         query = `
         SELECT
             sa.*, u.phone_no, u.email
@@ -1550,7 +1576,8 @@ router.get('/api/request-details', requireLogin, (req, res) => {
                LOWER(u.user_id COLLATE utf8mb4_general_ci)
         WHERE jt.id = ?
     `;
-    } else if (reqType === 'resignation') {
+    } else if (reqType.includes('resign')) {
+        isResignation = true;
         query = `
         SELECT r.*, u.phone_no, u.email
         FROM resignations r
@@ -1565,20 +1592,33 @@ router.get('/api/request-details', requireLogin, (req, res) => {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`probation_confirmations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('contract')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`contract_renewals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
-    } else if (reqType.includes('resign')) {
-        query = `SELECT f.*, u.phone_no, u.email FROM \`resignations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('manpower') || reqType.includes('outsourc')) {
         query = `SELECT f.*, f.requester_id AS employee_id, f.requested_by AS employee_name, f.requester_department AS department, u.phone_no, u.email FROM \`manpower_outsourcing_requests\` f LEFT JOIN users u ON LOWER(f.requester_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else {
         return res.status(400).json({ success: false, message: 'Invalid or unsupported request type.' });
     }
 
-    db.query(query, [id, id], (err, results) => {
+    db.query(query, [id, id], async (err, results) => {
         if (err || results.length === 0) {
             return res.status(404).json({ success: false, message: 'Record not found in database.' });
         }
 
         const record = { ...results[0] };
+        if (isSalary) {
+            res.set('Cache-Control', 'no-store');
+            try {
+                const user = await salaryApproval.freshUser(db.promise(), req.session.user.user_id);
+                if (!salaryApproval.canRead(user, record) && !sameDepartmentHead(user, record)) {
+                    return res.status(403).json({ success: false, message: 'Access denied.' });
+                }
+                record.supporting_document = normalizeFilePath(record.supporting_document);
+                return sendWorkflowDetails(res, record, 'salary_adjustment');
+            } catch (error) {
+                return res.status(error.status || 500).json({
+                    success: false, message: 'Unable to verify account access.'
+                });
+            }
+        }
         const sessionUser = req.session.user;
 
         const sessionUserId =
@@ -1636,6 +1676,29 @@ router.get('/api/request-details', requireLogin, (req, res) => {
             ) &&
             sessionDepartment === recordDepartment;
 
+        // HOD titles are absent from the legacy manager check. Match the queue's
+        // current step before granting these users access to a pending request.
+        let pendingHead = false;
+        if (['hod', 'head of department'].includes(sessionPosition) &&
+            recordDepartment && (record.status || record.Status) === 'Pending') {
+            const key = ['leave', 'disbursement', 'travel', 'overtime'].find(t => reqType.includes(t));
+            if (key) {
+                const { stepsTable, foreignKey } = p1Approval.TARGETS[key];
+                try {
+                    const conn = db.promise();
+                    const actor = await p1Approval.freshUser(conn, sessionUser.user_id);
+                    const [steps] = await conn.query(
+                        "SELECT approver_role, status FROM ?? WHERE ?? = ? AND status = 'Pending'",
+                        [stepsTable, foreignKey, record.ID || record.id]
+                    );
+                    pendingHead = steps.length === 1 && p1Approval.norm(steps[0].approver_role) === 'head of department' &&
+                        p1Approval.canAct(actor, { department: recordDepartment }, steps[0]);
+                } catch (error) {
+                    return res.status(error.status || 500).json({ success: false, message: 'Unable to verify approval access.' });
+                }
+            }
+        }
+
         // IT department may open the 5 forms listed in the IT Report page
         const isITFormViewer =
             /\b(it|information technology)\b/i.test(sessionDepartment) &&
@@ -1646,7 +1709,9 @@ router.get('/api/request-details', requireLogin, (req, res) => {
             !isHR &&
             !isGlobalApprover &&
             !isDepartmentApprover &&
-            !isITFormViewer
+            !pendingHead &&
+            !isITFormViewer &&
+            !(isResignation && resignationApproval.canRead(sessionUser, record))
         ) {
             return res.status(403).json({
                 success: false,
@@ -1658,6 +1723,10 @@ router.get('/api/request-details', requireLogin, (req, res) => {
         // 2. Normalize attachment file path
         const rawDoc = record.supporting_document || record['Supporting Documen'] || record.attachment_path;
         record.supporting_document = normalizeFilePath(rawDoc);
+
+        if (isResignation) {
+            return sendWorkflowDetails(res, record, 'resignation');
+        }
 
         // 3. Fetch itemized expense rows for Disbursements
         if (reqType.includes('disbursement')) {
@@ -1694,7 +1763,7 @@ router.get('/api/request-details', requireLogin, (req, res) => {
     ORDER BY step_order
 `;
 
-            return db.query(stepsQuery, [record.id], (stepsErr, steps) => {
+            db.query(stepsQuery, [record.id], (stepsErr, steps) => {
                 if (stepsErr) {
                     console.error('Travel approval timeline error:', stepsErr);
                     return res.status(500).json({
@@ -1710,7 +1779,7 @@ router.get('/api/request-details', requireLogin, (req, res) => {
 
         // 4b. Manpower Outsourcing: attach position rows
         else if (reqType.includes('manpower') || reqType.includes('outsourc')) {
-            return db.query('SELECT * FROM `manpower_outsourcing_positions` WHERE request_id = ?', [record.id], (posErr, posResults) => {
+            db.query('SELECT * FROM `manpower_outsourcing_positions` WHERE request_id = ?', [record.id], (posErr, posResults) => {
                 record.positions = posResults || [];
                 return res.json({ success: true, data: record });
             });
@@ -1718,32 +1787,48 @@ router.get('/api/request-details', requireLogin, (req, res) => {
 
         // 5. Leave and Overtime: attach approval history; other types return as before
         else {
-            return attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
+            attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
         }
     });
 });
 
+function sameDepartmentHead(user, record) {
+    const department = salaryApproval.norm(user.department);
+    const target = salaryApproval.norm(record.employee_department) || salaryApproval.norm(record.department);
+    return resignationApproval.isHOD(user) && !!department && department === target;
+}
+
 router.get('/api/my-requests', requireLogin, (req, res) => {
     const req_user_id = req.session.user.user_id;
 
-    const roleQuery = 'SELECT position FROM users WHERE LOWER(user_id) = LOWER(?)';
+    res.set('Cache-Control', 'no-store');
+    const roleQuery = 'SELECT position, department FROM users WHERE LOWER(user_id) = LOWER(?)';
 
     db.query(roleQuery, [req_user_id], (roleErr, roleResults) => {
-        let isManagement = false;
-
-        if (!roleErr && roleResults.length > 0) {
-            const pos = roleResults[0].position.toLowerCase();
-            if (pos === 'ceo' || pos === 'manager' || pos === 'supervisor' || pos === 'management') {
-                isManagement = true;
-            }
+        const viewer = roleResults?.[0];
+        if (roleErr || !viewer) {
+            return res.status(roleErr ? 500 : 401).json({ success: false, message: 'Unable to verify account access.' });
         }
+        const isManagement = ['ceo', 'manager', 'supervisor', 'management'].includes(
+            String(viewer.position || '').toLowerCase()
+        );
 
         let leaveQuery = `SELECT * FROM \`leave\``;
         let disQuery = `SELECT * FROM \`disbursements\``;
         let travelQuery = `SELECT * FROM \`travel\``;
         let otQuery = `SELECT * FROM \`overtime\``;
         let resignationQuery = `SELECT * FROM \`resignations\``;
-        let salaryAdjustmentQuery = `SELECT * FROM \`salary_adjustments\``;
+        // Scope salary metadata separately from the legacy management list.
+        let salaryAdjustmentQuery = 'SELECT * FROM salary_adjustments';
+        const salaryParams = [];
+        if (salaryApproval.norm(viewer.position) !== 'ceo') {
+            salaryAdjustmentQuery += ' WHERE LOWER(requested_by) = LOWER(?) OR LOWER(employee_id) = LOWER(?)';
+            salaryParams.push(req_user_id, req_user_id);
+            if (resignationApproval.isHOD(viewer) && salaryApproval.norm(viewer.department)) {
+                salaryAdjustmentQuery += ` OR LOWER(COALESCE(NULLIF(TRIM(employee_department), ''), TRIM(department))) = ?`;
+                salaryParams.push(salaryApproval.norm(viewer.department));
+            }
+        }
         let queryParams = [];
 
         if (!isManagement) {
@@ -1752,7 +1837,6 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
             travelQuery = `SELECT * FROM \`travel\` WHERE LOWER(\`employee_id\`) = LOWER(?)`;
             otQuery = `SELECT * FROM \`overtime\` WHERE LOWER(\`employee_id\`) = LOWER(?)`;
             resignationQuery = `SELECT * FROM \`resignations\`WHERE LOWER(\`requested_by\`) = LOWER(?)`;
-            salaryAdjustmentQuery = `SELECT * FROM \`salary_adjustments\` WHERE LOWER(\`requested_by\`) = LOWER(?)`;
             queryParams = [req_user_id];
         }
 
@@ -1763,7 +1847,7 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
                         db.query(resignationQuery, queryParams, (err, resignationResults) => {
                             db.query(
                                 salaryAdjustmentQuery,
-                                queryParams,
+                                salaryParams,
                                 (err, salaryAdjustmentResults) => {
 
                                     const combinedData = [];

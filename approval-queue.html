@@ -832,6 +832,7 @@
 
   </main>
 
+  <script src="/assets/js/p1-details.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       const username = sessionStorage.getItem('username');
@@ -1130,6 +1131,7 @@
         try {
           const res = await fetch(`/api/request-details?id=${encodeURIComponent(reqId)}&type=${encodeURIComponent(reqType)}`);
           const result = await res.json();
+          if (selectedRawId !== String(reqId) || selectedType !== reqType) return;
 
           if (!result.success || !result.data) {
             container.innerHTML = `<div style="padding: 12px; color: #ef4444;">Failed to load details from database.</div>`;
@@ -1150,6 +1152,11 @@
             try { formattedSubmittedDate = new Date(rawDate).toISOString().split('T')[0]; } catch(e) {}
           }
           document.getElementById('detailSubmitted').textContent = formattedSubmittedDate;
+
+          if (P1Details.kind(reqType)) {
+              P1Details.renderFields(container, reqType, data, true);
+              return;
+          }
 
           const docPath = data.supporting_document || data['Supporting Documen'];
           const docHTML = docPath 
@@ -1304,6 +1311,7 @@
           container.innerHTML = htmlFields;
 
         } catch (err) {
+          if (selectedRawId !== String(reqId) || selectedType !== reqType) return;
           console.error("Load full form details error:", err);
           container.innerHTML = `<div style="padding: 12px; color: #ef4444;">Error fetching detailed form data.</div>`;
         }

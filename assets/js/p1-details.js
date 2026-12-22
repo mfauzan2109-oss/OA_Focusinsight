@@ -1,0 +1,113 @@
+// Shared by the Approval Queue and both Request Details pages.
+window.P1Details = (() => {
+    const fields = {
+        'salary adjustment': [
+            'next_position', 'adjustment_type', 'current_basic_salary', 'proposed_basic_salary',
+            'adjustment_amount', 'adjustment_percentage', 'effective_date', 'justification'
+        ],
+        resignation: ['notice_date', 'last_working_date', 'notice_period', 'reason', 'hr_remarks'],
+        'probation confirmation': [
+            'probation_period', 'probation_end_date', 'reason_remarks', 'overall_recommendation',
+            'proposed_confirmation_date', 'extended_probation_period', 'performance_summary',
+            'total_points', 'passing_points'
+        ]
+    };
+
+    function kind(type) {
+        const key = String(type).trim().toLowerCase().replace(/[-_]/g, ' ');
+        if (key === 'probation') return 'probation confirmation';
+        return Object.hasOwn(fields, key) ? key : null;
+    }
+
+    function node(tag, className, text) {
+        const element = document.createElement(tag);
+        element.className = className;
+        if (text != null) element.textContent = text;
+        return element;
+    }
+
+    function display(key, value) {
+        if (value == null || value === '') return '—';
+        if (key.endsWith('_salary') || key === 'adjustment_amount') return 'RM ' + Number(value).toFixed(2);
+        if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
+        if (key.endsWith('_date') && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
+            return new Date(value).toLocaleDateString('en-GB');
+        }
+        return value;
+    }
+
+    function renderFields(root, type, data, queue = false) {
+        const key = kind(type);
+        const grid = queue ? node('div', 'detail-fields-grid') : root;
+        root.replaceChildren();
+        if (queue) root.append(grid);
+        function add(label, value) {
+            const group = node('div', queue ? 'detail-field' : 'form-group');
+            const box = node('div', queue ? 'field-box' : 'form-control-static', value);
+            box.style.whiteSpace = 'pre-wrap';
+            box.style.overflowWrap = 'anywhere';
+            if (String(value).length > 60) group.style.gridColumn = '1 / -1';
+            group.append(node('label', '', label), box);
+            grid.append(group);
+            return box;
+        }
+
+        add('Submitted By', data.requested_by_name || data.initiator_name || data.requested_by || '—');
+        const keys = ['request_date', 'position', 'employment_type', 'employment_date', ...fields[key]];
+        if (key === 'probation confirmation') {
+            keys.push(...Object.keys(data).filter(k => k.startsWith('assessment_')));
+        }
+        for (const field of keys) {
+            if (!queue && ['reason', 'justification'].includes(field)) continue;
+            if (key === 'probation confirmation' && data[field] == null) continue;
+            const label = field === 'hr_remarks' ? 'HR Remarks'
+                : field.replace(/^assessment_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            add(label, display(field, data[field]));
+        }
+        if (!queue) return;
+
+        const box = add('Supporting Document', 'No attachment');
+        if (data.supporting_document) {
+            const link = node('a', 'doc-link-btn', 'View Attachment');
+            link.href = '/' + data.supporting_document.replace(/^[/\\]+/, '');
+            link.target = '_blank';
+            link.rel = 'noopener';
+            box.replaceChildren(link);
+        }
+        const history = node('div', 'detail-field');
+        history.style.marginTop = '14px';
+        const timeline = node('div', 'field-box');
+        timeline.style.display = 'block';
+        history.append(node('label', '', 'Approval Timeline'), timeline);
+        root.append(history);
+        renderTimeline(timeline, data.approval_steps);
+    }
+
+    function renderTimeline(root, steps) {
+        root.replaceChildren();
+        if (!steps?.length) {
+            root.textContent = 'No approval history available.';
+            return;
+        }
+        const colors = { Approved: '#16a34a', Rejected: '#dc2626', Pending: '#d97706' };
+        for (const step of steps) {
+            const row = node('div', 'approval-step');
+            row.style.marginTop = '8px';
+            const status = node('span', '', step.status);
+            status.style.color = colors[step.status] || '#64748b';
+            row.append(node('strong', '', (step.step_label || step.approver_role) + ' · '), status);
+            const name = step.acted_by_name || step.acted_by || step.approver_name;
+            const when = step.acted_at && new Date(step.acted_at).toLocaleString('en-GB');
+            if (name || when) row.append(node('div', '', [name, when].filter(Boolean).join(' · ')));
+            if (step.remarks) {
+                const note = node('div', '', step.remarks);
+                note.style.whiteSpace = 'pre-wrap';
+                note.style.overflowWrap = 'anywhere';
+                row.append(note);
+            }
+            root.append(row);
+        }
+    }
+
+    return { kind, renderFields, renderTimeline };
+})();
