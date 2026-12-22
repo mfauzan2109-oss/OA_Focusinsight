@@ -20,6 +20,7 @@ SOURCE sql/salary_adjustments.sql;
 
 -- Dependent tables
 SOURCE sql/job_transfer_approval_steps.sql;
+SOURCE sql/job_transfer_integration.sql;
 SOURCE sql/leave_date_entries.sql;
 SOURCE sql/manpower_outsourcing_positions.sql;
 SOURCE sql/recruitment_positions.sql;

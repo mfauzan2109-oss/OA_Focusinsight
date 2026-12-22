@@ -422,7 +422,7 @@ router.post('/api/submit-job-transfer', requireLogin, upload.single('attachment'
         current_location, new_location,
         current_supervisor, new_supervisor,
         proposed_transfer_date, reason_for_transfer,
-        current_salary, proposed_salary,
+        proposed_salary,
         job_scope_change, job_description
     } = req.body;
 
@@ -444,17 +444,21 @@ router.post('/api/submit-job-transfer', requireLogin, upload.single('attachment'
     if (!current_supervisor || !new_supervisor) {
         return res.status(400).json({ success: false, message: 'Please provide Current and New Supervisor.' });
     }
-    if (!proposed_transfer_date || !reason_for_transfer) {
-        return res.status(400).json({ success: false, message: 'Please provide Proposed Transfer Date and Reason for Transfer.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(proposed_transfer_date) ||
+        !Number.isFinite(Date.parse(proposed_transfer_date)) ||
+        new Date(proposed_transfer_date).toISOString().slice(0, 10) !== proposed_transfer_date ||
+        !String(reason_for_transfer || '').trim() ||
+        !String(current_supervisor).trim() || !String(new_supervisor).trim()) {
+        return res.status(400).json({ success: false, message: 'Provide a valid transfer date, reason and supervisors.' });
     }
-    const curSalary = safeNum(current_salary);
-    if (!curSalary || curSalary <= 0) {
-        return res.status(400).json({ success: false, message: 'Current Salary (RM) must be a valid positive number.' });
+    const target = { Department: new_department, Position: new_position, Location: new_location }[transfer_type];
+    if (typeof target !== 'string' || !target.trim() || target.trim().length > (transfer_type === 'Department' ? 50 : 100)) {
+        return res.status(400).json({ success: false, message: 'Invalid transfer destination.' });
     }
     if (!job_scope_change || !['Yes', 'No'].includes(job_scope_change)) {
         return res.status(400).json({ success: false, message: 'Please select whether Job Scope will change.' });
     }
-    if (job_scope_change === 'Yes' && !job_description) {
+    if (job_scope_change === 'Yes' && !String(job_description || '').trim()) {
         return res.status(400).json({ success: false, message: 'Please provide the Job Description since Job Scope Change is Yes.' });
     }
 
@@ -492,13 +496,13 @@ router.post('/api/submit-job-transfer', requireLogin, upload.single('attachment'
                 targetDepartment,
                 safeVal(employee.position, 100),
                 safeVal(new_position, 100),
-                safeVal(current_location, 100),
-                safeVal(new_location, 100),
+                safeVal(employee.location || current_location, 100),
+                transfer_type === 'Location' ? safeVal(new_location, 100) : null,
                 safeVal(current_supervisor, 100),
                 safeVal(new_supervisor, 100),
                 safeVal(proposed_transfer_date, 20),
                 safeVal(reason_for_transfer, 0),
-                curSalary,
+                employee.basic_salary,
                 propSalary || null,
                 safeVal(job_scope_change, 10),
                 safeVal(job_description, 0),

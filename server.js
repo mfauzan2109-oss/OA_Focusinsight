@@ -62,6 +62,26 @@ app.use((req, res, next) => {
     next();
 });
 
+// Transfer documents require the same permission check as their request.
+app.use(async (req, res, next) => {
+    let file;
+    try {
+        file = path.posix.normalize('/' + decodeURIComponent(req.path).replace(/\\/g, '/'));
+    } catch {
+        return res.sendStatus(400);
+    }
+    if (!/^\/uploads\//i.test(file)) return next();
+    try {
+        const [[transfer]] = await require('./config/database').promise().query(
+            'SELECT id FROM job_transfer_requests WHERE supporting_document = ? LIMIT 1',
+            ['uploads/' + path.posix.basename(file)]);
+        if (transfer) return res.sendStatus(404);
+        next();
+    } catch {
+        res.sendStatus(503);
+    }
+});
+
 // Static files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(express.static(__dirname));

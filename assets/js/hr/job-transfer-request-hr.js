@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const statusLower = (item.status || '').toLowerCase();
                         const { cardClass, badgeBg, badgeColor } = getStatusInfo(item);
 
-                        let statusTitle = `${item.type || 'Form'} Pending Review`;
+                        let statusTitle = item.status === 'Implemented' ? 'Job Transfer Implemented' : `${item.type || 'Form'} Pending Review`;
                         if (item.is_reminder) {
                             statusTitle = item.message || `🔔 Reminder: ${item.type || 'Form'} Pending`;
                         } else if (statusLower.includes('approve') || statusLower === 'completed') {
@@ -258,6 +258,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     // ==========================================
     const empIdInput = document.getElementById('employee-id');
     const empNameInput = document.getElementById('employee-name');
+    const currentFields = {};
     const currentSalaryInput = document.getElementById('current-salary');
 
     if (empIdInput) empIdInput.value = formattedUserId;
@@ -268,6 +269,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         const result = await response.json();
 
         if (result.success && result.data) {
+            currentFields['current-department'] = result.data.department;
+            currentFields['current-position'] = result.data.position;
+            currentFields['current-location'] = result.data.location;
             const basicSalary = parseFloat(result.data.salary) || 0.00;
             if (currentSalaryInput) currentSalaryInput.value = basicSalary.toFixed(2);
         }
@@ -302,6 +306,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const el = document.getElementById(id);
                 if (!el) return;
                 if (isActive) {
+                    if (currentFields[id]) {
+                        el.value = currentFields[id];
+                        el.readOnly = true;
+                    }
                     el.setAttribute('required', 'required');
                 } else {
                     el.removeAttribute('required');

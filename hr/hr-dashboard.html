@@ -760,7 +760,9 @@
                                 : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                             const notiItem = document.createElement('a');
-                            notiItem.href = `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                            notiItem.href = item.type === 'Job Transfer' && item.kind === 'review'
+                            ? 'hr-processing.html?transfer=' + item.id
+                            : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                             notiItem.className = `noti-card ${cardClass}`;
 
                             notiItem.innerHTML = `

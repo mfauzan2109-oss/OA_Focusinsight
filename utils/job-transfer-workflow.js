@@ -1,5 +1,6 @@
 'use strict';
 
+const notifications = require('./job-transfer-notifications');
 const mysql = require('mysql2/promise');
 const db = require('../config/database');
 
@@ -51,7 +52,7 @@ async function saveJobTransferWithWorkflow({
         started = true;
 
         const [users] = await connection.query(`
-            SELECT user_id, name, department, position
+            SELECT user_id, name, department, position, location, basic_salary
             FROM users
             WHERE LOWER(TRIM(user_id)) IN (?, ?)
                OR LOWER(TRIM(position)) IN (
@@ -122,7 +123,7 @@ async function saveJobTransferWithWorkflow({
             throw problem(409, 'No VGM approver is configured.');
         }
 
-        if (!users.some(row => norm(row.position) === 'hr specialist')) {
+        if (!users.some(row => norm(row.position) === 'hr specialist' && ['hr', 'human resources'].includes(norm(row.department)))) {
             throw problem(409, 'No HR Specialist approver is configured.');
         }
 
@@ -148,9 +149,12 @@ async function saveJobTransferWithWorkflow({
             VALUES ?
         `, [steps.map(step => [result.insertId, ...step])]);
 
+        const messages = await notifications.recordEvents(connection, result.insertId, employee.user_id,
+            0, 'Pending', { step_order: 1, approver_role: steps[0][2], approver_department: currentDepartment });
         await connection.commit();
         started = false;
 
+        await notifications.deliver(messages);
         return result;
     } catch (error) {
         if (started) {

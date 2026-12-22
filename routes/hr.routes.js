@@ -17,7 +17,8 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
         (SELECT COUNT(*) FROM \`leave\` WHERE TRIM(Status) = 'Pending') +
         (SELECT COUNT(*) FROM disbursements WHERE TRIM(status) = 'Pending') +
         (SELECT COUNT(*) FROM travel WHERE TRIM(status) = 'Pending') +
-        (SELECT COUNT(*) FROM overtime WHERE TRIM(status) = 'Pending') AS total_pending
+        (SELECT COUNT(*) FROM overtime WHERE TRIM(status) = 'Pending') +
+        (SELECT COUNT(*) FROM job_transfer_requests WHERE status = 'Pending') AS total_pending
 `;
 
     const approvedMonthSql = `
@@ -25,7 +26,10 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
         (SELECT COUNT(*) FROM \`leave\` WHERE LOWER(TRIM(Status)) LIKE '%approve%' AND DATE_FORMAT(\`Created At\`, '%Y-%m') = ?) +
         (SELECT COUNT(*) FROM disbursements WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
         (SELECT COUNT(*) FROM travel WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
-        (SELECT COUNT(*) FROM overtime WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) AS approved_month
+        (SELECT COUNT(*) FROM overtime WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM job_transfer_requests jt JOIN job_transfer_approval_steps s
+         ON jt.id = s.job_transfer_id AND s.step_order = 4
+         WHERE jt.status = 'Approved' AND DATE_FORMAT(s.acted_at, '%Y-%m') = ?) AS approved_month
 `;
 
     const leaveTodaySql = `
@@ -38,8 +42,11 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
 
     db.query(usersCountSql, (err1, uRes) => {
         db.query(pendingSql, (err2, pRes) => {
-            db.query(approvedMonthSql, [currentYearMonth, currentYearMonth, currentYearMonth, currentYearMonth], (err3, aRes) => {
+            db.query(approvedMonthSql, Array(5).fill(currentYearMonth), (err3, aRes) => {
                 db.query(leaveTodaySql, [today, today], (err4, lRes) => {
+                    if (err1 || err2 || err3 || err4) {
+                        return res.status(500).json({ success: false, message: 'Unable to load dashboard counts.' });
+                    }
                     return res.json({
                         success: true,
                         data: {
@@ -61,16 +68,26 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
     const travelQuery = `SELECT id, 'Travel' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_amount, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM travel`;
     const otQuery = `SELECT id, 'Overtime' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_claim, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM overtime`;
 
+    const transferQuery = `SELECT jt.id, 'Job Transfer' AS request_type, jt.employee_name,
+        jt.current_department AS department, 'Not Applicable' AS amount, jt.status,
+        COALESCE(jt.applied_at, (SELECT MAX(s.acted_at) FROM job_transfer_approval_steps s
+            WHERE s.job_transfer_id = jt.id), jt.created_at) AS date_submitted
+        FROM job_transfer_requests jt ORDER BY date_submitted DESC LIMIT 50`;
+
     db.query(leaveQuery, (e1, lRes) => {
         db.query(disQuery, (e2, dRes) => {
             db.query(travelQuery, (e3, tRes) => {
-                db.query(otQuery, (e4, oRes) => {
+                db.query(otQuery, async (e4, oRes) => {
+                    const [transfers] = await db.promise().query(transferQuery).catch(() => [null]);
+                    if (!transfers) return res.status(500).json({ success: false, message: 'Unable to load transfers.' });
                     const allActivities = [
                         ...(lRes || []),
                         ...(dRes || []),
                         ...(tRes || []),
-                        ...(oRes || [])
+                        ...(oRes || []),
+                        ...transfers
                     ];
+                    allActivities.sort((a, b) => new Date(b.date_submitted) - new Date(a.date_submitted));
 
                     allActivities.forEach(row => {
                         if (row.date_submitted) {
@@ -82,8 +99,6 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
                         }
                     });
 
-                    allActivities.sort((a, b) => new Date(b.date_submitted) - new Date(a.date_submitted));
-
                     return res.json({
                         success: true,
                         data: allActivities.slice(0, 50)
@@ -92,6 +107,19 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
             });
         });
     });
+});
+
+router.get('/api/hr/transfers-to-apply', requireHRAccess, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const [data] = await db.promise().query(`
+            SELECT id, employee_name, transfer_type, proposed_transfer_date
+            FROM job_transfer_requests WHERE status = 'Approved' AND applied_at IS NULL
+            ORDER BY proposed_transfer_date, id`);
+        res.json({ success: true, data });
+    } catch {
+        res.status(500).json({ success: false, message: 'Unable to load approved transfers.' });
+    }
 });
 
 router.get('/api/hr/processing-lists', requireHRAccess, (req, res) => {

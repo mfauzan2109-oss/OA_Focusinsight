@@ -7,6 +7,7 @@ const { requireLogin, requireHRAccess } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { normalizeFilePath, safeVal, safeNum } = require('../utils/helpers');
 const p1Approval = require('../utils/p1-approval');
+const transferApproval = require('../utils/job-transfer-approval');
 const salaryApproval = require('../utils/salary-adjustment-approval');
 const resignationApproval = require('../utils/resignation-approval');
 const router = express.Router();
@@ -1536,8 +1537,12 @@ function sendWorkflowDetails(res, record, key) {
     });
 }
 
-router.get('/api/request-details', requireLogin, (req, res) => {
-    const { id, type } = req.query;
+router.get('/api/request-details', requireLogin, requestDetails);
+router.post('/api/job-transfers/:id/email', requireLogin, requestDetails);
+router.get('/api/job-transfers/:id/document', requireLogin, requestDetails);
+
+function requestDetails(req, res) {
+    const { id, type } = req.params.id ? { id: req.params.id, type: 'Job Transfer' } : req.query;
 
     if (!id || !type) {
         return res.status(400).json({ success: false, message: 'Both Request ID and Type parameters are required.' });
@@ -1545,6 +1550,7 @@ router.get('/api/request-details', requireLogin, (req, res) => {
 
     let query = '';
     const reqType = String(type).trim().toLowerCase();
+    const isTransfer = /^job[ _-]transfer$/.test(reqType);
     const isSalary = /^salary[ _-]adjustment$/.test(reqType);
     let isResignation = false;
 
@@ -1567,9 +1573,9 @@ router.get('/api/request-details', requireLogin, (req, res) => {
                LOWER(u.user_id COLLATE utf8mb4_general_ci)
         WHERE sa.id = ?
     `;
-    } else if (['job transfer', 'job-transfer', 'job_transfer'].includes(reqType)) {
+    } else if (isTransfer) {
         query = `
-        SELECT jt.*, u.phone_no, u.email, u.department AS department
+        SELECT jt.*, u.phone_no, u.email, jt.current_department AS department
         FROM job_transfer_requests jt
         LEFT JOIN users u
             ON LOWER(jt.employee_id) =
@@ -1604,6 +1610,48 @@ router.get('/api/request-details', requireLogin, (req, res) => {
         }
 
         const record = { ...results[0] };
+        if (isTransfer) {
+            res.set('Cache-Control', 'no-store');
+            try {
+                const conn = db.promise();
+                const actor = await transferApproval.freshUser(conn, req.session.user.user_id);
+                const [steps] = await conn.query(`
+                    SELECT s.step_order, s.step_label, s.approver_role, s.approver_department,
+                           s.status, s.acted_by, u.name AS acted_by_name, s.acted_at, s.remarks
+                    FROM job_transfer_approval_steps s
+                    LEFT JOIN users u ON u.user_id = s.acted_by
+                    WHERE s.job_transfer_id = ? ORDER BY s.step_order`, [record.id]);
+                if (!transferApproval.canRead(actor, record, steps)) {
+                    return res.status(403).json({ success: false, message: 'Access denied.' });
+                }
+                if (req.method === 'POST') {
+                    const [[recipient]] = await conn.query('SELECT email FROM users WHERE user_id = ?', [actor.user_id]);
+                    if (!recipient?.email) return res.status(409).json({ success: false, message: 'No email on this account.' });
+                    const subject = 'Job Transfer #' + record.id + ' - ' + record.status;
+                    const text = [subject, record.transfer_type, 'Proposed date: ' + record.proposed_transfer_date,
+                        ...steps.map(s => s.step_label + ': ' + s.status),
+                        record.applied_at ? 'Implemented' : 'Not implemented'].join('\n');
+                    const sent = await require('../utils/email-service').sendEmail({ to: recipient.email, subject, text });
+                    return res.status(sent.success ? 200 : 503).json({
+                        success: sent.success, message: sent.success ? 'Summary sent to your account email.' : 'Email delivery unavailable.'
+                    });
+                }
+                if (req.params.id) {
+                    if (!record.supporting_document) return res.sendStatus(404);
+                    const path = require('path');
+                    return res.download(path.join(__dirname, '..', 'uploads', path.basename(record.supporting_document)));
+                }
+                record.supporting_document = record.supporting_document ? 'api/job-transfers/' + record.id + '/document' : null;
+                record.can_apply_transfer = transferApproval.isHR(actor) &&
+                    record.status === 'Approved' && !record.applied_at;
+                record.approval_steps = steps;
+                return res.json({ success: true, data: record });
+            } catch (error) {
+                return res.status(error.status || 500).json({
+                    success: false, message: 'Unable to load transfer details.'
+                });
+            }
+        }
         if (isSalary) {
             res.set('Cache-Control', 'no-store');
             try {
@@ -1790,7 +1838,7 @@ router.get('/api/request-details', requireLogin, (req, res) => {
             attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
         }
     });
-});
+}
 
 function sameDepartmentHead(user, record) {
     const department = salaryApproval.norm(user.department);

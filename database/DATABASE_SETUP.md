@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Check the first SQL error before continuing.' 
 & $mysql -u root -p oa_fresh -e "SELECT DATABASE(), COUNT(*) AS tables_created FROM information_schema.tables WHERE table_schema=DATABASE(); SELECT COUNT(*) AS foreign_keys FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE(); SELECT workflow_type, COUNT(*) AS steps FROM workflows GROUP BY workflow_type;"
 ~~~
 
-Expect 47 tables and 12 foreign keys. The configured workflows have five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Loan tables are excluded.
+Expect 49 tables and 13 foreign keys. The configured workflows have five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Loan tables are excluded.
 
 ## Execution order
 
@@ -21,7 +21,7 @@ The authoritative list is [install.sql](install.sql). Do not run the directories
 
 1. Create shared tables and the Leave, Travel, Overtime and Disbursement parents, followed by Disbursement items.
 2. Create independent feature tables including Probation, Salary Adjustment, Resignation, Job Transfer, Hiring, Contract Renewal, Payroll, Printing, Recruitment, Manpower, Visa, leave balances and announcements.
-3. Create Job Transfer approval steps, Leave entries, Manpower positions and Recruitment positions after their parents.
+3. Create Job Transfer approval steps, then run `sql/job_transfer_integration.sql` for the employee location, HR application audit fields, CC recipients and notifications. Create Leave entries, Manpower positions and Recruitment positions after their parents.
 4. Apply the following additive migrations in order. Each script checks the selected schema for each column and adds only missing columns.
    - `sql/profile_picture.sql`
    - `sql/recruitment_positions_migration.sql`
@@ -43,6 +43,10 @@ Back up the database and test on a restored copy first. Substitute its name for 
 ~~~
 
 The installer uses the selected database throughout. It leaves existing rows, historical Loan tables and custom workflow definitions intact. It does not backfill missing values, replace existing column types, rebuild indexes on existing tables or repair partial workflow definitions. Review incompatible legacy schemas and incomplete workflows separately. The Recruitment handler expects the original position_title column and the additional legacy fields from the migration. Apply the installer before deploying that handler.
+
+## Job Transfer
+
+Run `SOURCE sql/job_transfer_integration.sql;` on existing schemas with the Job Transfer request and approval tables before deploying this change. It does not backfill past transfers. Review existing approved transfers before using the HR action. Populate `job_transfer_cc_recipients(user_id)` with the designated HR and Admin accounts only. No recipients are seeded. A CC notification does not grant request access. Configure SMTP for email delivery. In-app notifications persist independently of mail delivery.
 
 ## Optional local demo
 

@@ -1798,6 +1798,16 @@
         document.addEventListener('DOMContentLoaded', async () => {
             let userRequests = [];
 
+            if (!sessionStorage.getItem('username')) {
+                try {
+                    const { user } = await (await fetch('/api/me')).json();
+                    if (user) {
+                        sessionStorage.setItem('username', user.name);
+                        sessionStorage.setItem('userId', user.user_id);
+                        sessionStorage.setItem('department', user.department);
+                    }
+                } catch { /* Keep the existing sidebar fallback. */ }
+            }
             const username = sessionStorage.getItem('username') || 'HR User';
             const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '';
             const department = sessionStorage.getItem('department') || 'Human Resources';
@@ -1998,7 +2008,9 @@
                                 : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                             const notiItem = document.createElement('a');
-                            notiItem.href = `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                            notiItem.href = item.type === 'Job Transfer' && item.kind === 'review'
+                                ? 'hr-processing.html?transfer=' + item.id
+                                : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                             notiItem.className = `noti-card ${cardClass}`;
                             notiItem.innerHTML = `
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
@@ -2067,7 +2079,7 @@
             statusElem.className = `status-badge status-${statusRaw}`;
 
             const btnReminder = document.getElementById('btnSendReminder');
-            if (btnReminder) {
+            if (btnReminder && P1Details.kind(type) !== 'job transfer') {
                 if (statusRaw.startsWith('PENDING')) {
                     btnReminder.style.display = 'none';
 
@@ -2287,7 +2299,8 @@
             if (workflow) {
                 calcBlock.style.display = 'none';
                 // Probation has its own assessment form below.
-                if (workflow !== 'probation confirmation') P1Details.renderFields(container, type, data);
+                if (workflow === 'job transfer') container.replaceChildren();
+                else if (workflow !== 'probation confirmation') P1Details.renderFields(container, type, data);
             } else if (lowerType.includes('leave')) {
                 calcBlock.style.display = 'none';
                 fieldsHTML = `
@@ -2382,6 +2395,37 @@
 
                 document.getElementById('req-reason').textContent =
                     data.reason_for_transfer || 'No description provided.';
+                P1Details.setupTransferActions(data);
+                if (data.applied_at) {
+                    const applied = document.createElement('div');
+                    applied.className = 'form-control-static';
+                    applied.textContent = 'Applied by ' + data.applied_by + ' on ' +
+                        new Date(data.applied_at).toLocaleString('en-GB');
+                    container.appendChild(applied);
+                } else if (data.can_apply_transfer) {
+                    const button = document.createElement('button');
+                    const field = data.transfer_type.toLowerCase();
+                    const destination = data['new_' + field];
+                    button.type = 'button';
+                    button.className = 'btn btn-primary';
+                    button.textContent = 'Apply approved transfer';
+                    button.onclick = async () => {
+                        const warning = field === 'position' || field === 'department'
+                            ? ' This may change access permissions.' : '';
+                        if (!confirm(`Update ${data.employee_name}'s ${field} to ${destination} now?${warning}`)) return;
+                        button.disabled = true;
+                        try {
+                            const response = await fetch('/api/job-transfers/' + data.id + '/apply', { method: 'PUT' });
+                            const result = await response.json();
+                            if (!result.success) throw new Error(result.message);
+                            window.location.reload();
+                        } catch (err) {
+                            alert(err.message);
+                            button.disabled = false;
+                        }
+                    };
+                    container.appendChild(button);
+                }
             }
 
             // ---- Rejection UI ----

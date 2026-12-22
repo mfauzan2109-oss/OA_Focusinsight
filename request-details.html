@@ -2060,7 +2060,7 @@
             statusElem.className = `status-badge status-${statusRaw}`;
 
             const btnReminder = document.getElementById('btnSendReminder');
-            if (btnReminder) {
+            if (btnReminder && P1Details.kind(type) !== 'job transfer') {
                 if (statusRaw.startsWith('PENDING')) {
                     btnReminder.style.display = 'none';
 
@@ -2278,7 +2278,8 @@
             if (workflow) {
                 calcBlock.style.display = 'none';
                 // Probation has its own assessment form below.
-                if (workflow !== 'probation confirmation') P1Details.renderFields(container, type, data);
+                if (workflow === 'job transfer') container.replaceChildren();
+                else if (workflow !== 'probation confirmation') P1Details.renderFields(container, type, data);
             } else if (lowerType.includes('leave')) {
                 calcBlock.style.display = 'none';
                 fieldsHTML = `
@@ -2399,6 +2400,7 @@
 
                 document.getElementById('req-reason').textContent =
                     data.reason_for_transfer || 'No description provided.';
+                P1Details.setupTransferActions(data);
             }
 
             // ---- Rejection UI ----

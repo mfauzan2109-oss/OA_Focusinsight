@@ -24,11 +24,12 @@ router.get('/api/profile/:id', (req, res) => {
         join_date,
         company_name,
         basic_salary AS salary,
+        CASE WHEN user_id = ? THEN location END AS location,
         profile_picture
     FROM users
     WHERE LOWER(user_id) = LOWER(?)`;
 
-    db.query(query, [userId], (err, results) => {
+    db.query(query, [req.session?.user?.user_id || null, userId], (err, results) => {
         if (err) {
             console.error('Fetch Profile Error:', err);
             return res.status(500).json({ success: false, message: 'Database error: ' + err.message });

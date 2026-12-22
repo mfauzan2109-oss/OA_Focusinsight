@@ -1,6 +1,12 @@
 // Shared by the Approval Queue and both Request Details pages.
 window.P1Details = (() => {
     const fields = {
+        'job transfer': [
+            'transfer_type', 'proposed_transfer_date', 'current_department', 'new_department',
+            'current_position', 'new_position', 'current_location', 'new_location',
+            'current_supervisor', 'new_supervisor', 'current_salary', 'proposed_salary',
+            'job_scope_change', 'job_description', 'reason_for_transfer'
+        ],
         'salary adjustment': [
             'next_position', 'adjustment_type', 'current_basic_salary', 'proposed_basic_salary',
             'adjustment_amount', 'adjustment_percentage', 'effective_date', 'justification'
@@ -52,8 +58,12 @@ window.P1Details = (() => {
             return box;
         }
 
-        add('Submitted By', data.requested_by_name || data.initiator_name || data.requested_by || '—');
-        const keys = ['request_date', 'position', 'employment_type', 'employment_date', ...fields[key]];
+        if (key === 'job transfer') {
+            add('Submitted On', display('request_date', data.created_at));
+        } else {
+            add('Submitted By', data.requested_by_name || data.initiator_name || data.requested_by || '—');
+        }
+        const keys = key === 'job transfer' ? fields[key] : ['request_date', 'position', 'employment_type', 'employment_date', ...fields[key]];
         if (key === 'probation confirmation') {
             keys.push(...Object.keys(data).filter(k => k.startsWith('assessment_')));
         }
@@ -109,5 +119,28 @@ window.P1Details = (() => {
         }
     }
 
-    return { kind, renderFields, renderTimeline };
+    function setupTransferActions(data) {
+        const send = document.getElementById('btnSendEmail');
+        send.onclick = async () => {
+            send.disabled = true;
+            try {
+                const response = await fetch('/api/job-transfers/' + data.id + '/email', { method: 'POST' });
+                const result = await response.json();
+                alert(result.message || 'Unable to send summary.');
+            } catch {
+                alert('Unable to send summary.');
+            } finally {
+                send.disabled = false;
+            }
+        };
+        const text = document.createElement('div');
+        text.className = 'form-control-static';
+        text.id = 'transferImplementation';
+        text.textContent = data.applied_at
+            ? 'Implemented on ' + new Date(data.applied_at).toLocaleString('en-GB')
+            : 'Approved · Awaiting HR implementation';
+        if (data.status === 'Approved') document.getElementById('req-reason').after(text);
+    }
+
+    return { kind, renderFields, renderTimeline, setupTransferActions };
 })();

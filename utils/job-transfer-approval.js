@@ -1,5 +1,6 @@
 'use strict';
 
+const notifications = require('./job-transfer-notifications');
 const norm = value => String(value || '').trim().toLowerCase();
 
 function problem(status, message) {
@@ -29,6 +30,63 @@ function isHRSpecialist(user) {
     );
 }
 
+function isHR(user) {
+    return ['hr', 'human resources'].includes(norm(user.department)) ||
+        ['hr', 'human resources'].includes(norm(user.position));
+}
+
+// JTR-08: final approval authorizes a separate, explicit HR update.
+async function applyTransfer(connection, actorId, value) {
+    const id = requestId(value);
+    await connection.beginTransaction();
+    try {
+        const actor = await freshUser(connection, actorId, true);
+        if (!isHR(actor)) throw problem(403, 'Only HR can apply transfers.');
+        const [[request]] = await connection.query(
+            'SELECT * FROM job_transfer_requests WHERE id = ? FOR UPDATE', [id]);
+        if (!request) throw problem(404, 'Transfer not found.');
+        if (request.status !== 'Approved' || request.applied_at) {
+            throw problem(409, 'Transfer is not approved or was already applied.');
+        }
+        const [steps] = await connection.query(
+            'SELECT status FROM job_transfer_approval_steps WHERE job_transfer_id = ? FOR UPDATE', [id]);
+        if (steps.length !== 4 || steps.some(s => s.status !== 'Approved')) {
+            throw problem(409, 'Transfer approvals are incomplete.');
+        }
+        const [[employee]] = await connection.query(
+            'SELECT department, position, location, email FROM users WHERE user_id = ? FOR UPDATE',
+            [request.employee_id]);
+        if (!employee) throw problem(409, 'Employee no longer exists.');
+        const field = new Map([
+            ['Department', 'department'], ['Position', 'position'], ['Location', 'location']
+        ]).get(request.transfer_type);
+        if (!field) throw problem(409, 'Unknown transfer type.');
+        const target = String(request['new_' + field] || '').trim();
+        const current = norm(employee[field]);
+        if (!target || target.length > (field === 'department' ? 50 : 100)) {
+            throw problem(409, 'Invalid transfer destination.');
+        }
+        if (norm(employee.department) !== norm(request.current_department) ||
+            ((field !== 'location' || current) && current !== norm(request['current_' + field]))) {
+            throw problem(409, 'Employee information has changed. Review the transfer before proceeding.');
+        }
+        await connection.query('UPDATE users SET ?? = ? WHERE user_id = ?',
+            [field, target, request.employee_id]);
+        await connection.query(
+            'UPDATE job_transfer_requests SET applied_by = ?, applied_at = NOW() WHERE id = ?',
+            [actor.user_id, id]);
+        await connection.commit();
+        if (employee.email) {
+            const subject = 'Job Transfer #' + id + ' - Implemented';
+            await notifications.deliver([{ to: employee.email, subject, text: subject + '. Sign in to OA for details.' }]);
+        }
+        return { success: true, id, employeeId: request.employee_id };
+    } catch (error) {
+        await connection.rollback().catch(() => {});
+        throw error;
+    }
+}
+
 function canAct(user, step) {
     if (!user || !step || step.status !== 'Pending') return false;
 
@@ -52,7 +110,22 @@ function canAct(user, step) {
     return false;
 }
 
+// The destination HOD can review the transfer at their stage. Keep history
+// available to actual decision makers without exposing pay to the whole department.
+function canRead(user, record, steps) {
+    const id = norm(user && user.user_id);
+    if (!id) return false;
+    if (id === norm(record.employee_id) || isHR(user)) return true;
+    if (steps.some(step => norm(step.acted_by) === id)) return true;
+
+    const pending = steps.filter(step => step.status === 'Pending');
+    return record.status === 'Pending' && pending.length === 1 && canAct(user, pending[0]);
+}
+
 function validatePending(steps) {
+    if (steps.length !== 4 || steps.some((step, i) => Number(step.step_order) !== i + 1)) {
+        throw problem(409, 'Transfer approval steps are incomplete.');
+    }
     const pending = steps.filter(step => step.status === 'Pending');
 
     if (pending.length !== 1) {
@@ -88,7 +161,7 @@ async function freshUser(connection, userId, lock = false) {
         `
         SELECT user_id, name, position, department
         FROM users
-        WHERE LOWER(user_id) = LOWER(?)
+        WHERE user_id = ?
         LIMIT 1
         ${lock ? 'FOR SHARE' : ''}
         `,
@@ -265,8 +338,11 @@ async function decide(
             }
         }
 
+        const messages = await notifications.recordEvents(connection, id, record.employee_id,
+            current.step_order, overall, next);
         await connection.commit();
         started = false;
+        await notifications.deliver(messages);
 
         return {
             success: true,
@@ -295,6 +371,10 @@ module.exports = {
     norm,
     problem,
     canAct,
+    canRead,
+    isHR,
+    isHRSpecialist,
+    applyTransfer,
     validatePending,
     freshUser,
     queue,

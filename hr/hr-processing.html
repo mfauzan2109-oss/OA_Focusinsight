@@ -1404,6 +1404,11 @@
                 </div>
             </div>
 
+            <details id="transferInbox" class="list-card" hidden>
+                <summary style="cursor:pointer">Approved transfers awaiting application (<span id="transferCount"></span>)</summary>
+                <div id="transferLinks" class="request-item-list"></div>
+            </details>
+
             <!-- Detailed Request View Container -->
             <div class="detail-view-card" id="detailViewContainer" style="display: none; flex-direction: column; gap: 20px;">
                 <div class="rd-card">
@@ -1557,7 +1562,9 @@
                                     : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                                 const notiItem = document.createElement('a');
-                                notiItem.href = `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                                notiItem.href = item.type === 'Job Transfer' && item.kind === 'review'
+                            ? 'hr-processing.html?transfer=' + item.id
+                            : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                                 notiItem.className = `noti-card ${cardClass}`;
 
                                 notiItem.innerHTML = `
@@ -1613,7 +1620,31 @@
         });
 
         // 1. Load pending approval & booking lists
+        async function loadTransfers() {
+            const box = document.getElementById('transferInbox');
+            const links = document.getElementById('transferLinks');
+            try {
+                const result = await (await fetch('/api/hr/transfers-to-apply')).json();
+                if (!result.success) throw new Error();
+                links.replaceChildren();
+                for (const row of result.data) {
+                    const link = document.createElement('a');
+                    link.className = 'request-item';
+                    link.href = 'request-details-hr.html?type=Job%20Transfer&id=' + row.id;
+                    link.textContent = `REQ-JOB-TRANSFER-${String(row.id).padStart(3, '0')} · ${row.employee_name} · ${row.transfer_type} · ${row.proposed_transfer_date || ''}`;
+                    links.appendChild(link);
+                }
+                document.getElementById('transferCount').textContent = result.data.length;
+                box.hidden = !result.data.length;
+            } catch {
+                box.hidden = false;
+                document.getElementById('transferCount').textContent = 'unavailable';
+                links.textContent = 'Unable to load transfers. Refresh to try again.';
+            }
+        }
+
         async function loadLists() {
+            loadTransfers();
             const userId = sessionStorage.getItem('userId') || 'HR4001';
 
             try {
@@ -1682,6 +1713,11 @@
                     false
                 );
 
+                const selected = new URLSearchParams(location.search).get('transfer');
+                if (selected) {
+                    const item = approvals.find(x => x.request_type === 'Job Transfer' && String(x.id) === selected);
+                    if (item) selectRequest(item.source_table, item.request_type, item.id, null, false, true);
+                }
                 renderItems(
                     'bookingListContainer',
                     legacyData.pending_bookings || [],
@@ -2633,7 +2669,7 @@
 
         // Any other request type: show every value the initiator filled in (labels come from the field names)
         function hrpGeneric(data, root) {
-            const SKIP = /^(id|status|created_at|updated_at|approval_steps|attachments|supporting_document|attachment_path|attachment|items|employee_name|employee_id|department|position|last_reminder_sent|rejected_by|rejected_at|rejection_reason|comment|priority|table_source|source_table|request_type|type)$/i;
+            const SKIP = /^(id|can_apply_transfer|applied_at|applied_by|status|created_at|updated_at|approval_steps|attachments|supporting_document|attachment_path|attachment|items|employee_name|employee_id|department|position|last_reminder_sent|rejected_by|rejected_at|rejection_reason|comment|priority|table_source|source_table|request_type|type)$/i;
             root.replaceChildren();
             const nodes = [];
             Object.keys(data).forEach(k => {
@@ -2681,7 +2717,7 @@
                 box.innerHTML = `
                     <div class="bottom-action-buttons">
                         <button class="btn-pill btn-save-draft" onclick="submitDecision('Approved')">Approve</button>
-                        <button class="btn-pill btn-back" onclick="submitDecision('Revision')">Revision</button>
+                        ${selectedItem.type === 'Job Transfer' ? '' : `<button class="btn-pill btn-back" onclick="submitDecision('Revision')">Revision</button>`}
                         <button class="btn-pill" style="background: #ef4444; color: white;" onclick="submitDecision('Rejected')">Reject</button>
                     </div>`;
             }
@@ -2738,7 +2774,7 @@
                 field('fa-regular fa-user', 'Full name', req.employee_name || req['Employee Name']),
                 field('fa-regular fa-id-card', 'Employee ID', req.employee_id || req['Employee ID']),
                 field('fa-regular fa-building', 'Department', req.department || req.Department),
-                field('fa-solid fa-briefcase', 'Position', req.position || req.Position));
+                field('fa-solid fa-briefcase', 'Position', req.position || req.current_position || req.Position));
             const reqCard = card('fa-regular fa-file-lines', 'Request Summary');
             reqCard.append(
                 field('fa-regular fa-file', 'Request type', type),
@@ -2777,7 +2813,10 @@
             // Approval timeline (roles/thresholds only; names come from the backend's approval_steps)
             const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement' }[kind];
             const api = Array.isArray(req.approval_steps) ? req.approval_steps : [];
-            const steps = routeKey ? tvBuildTimeline(routeKey, api, req, statusRaw) : api;
+            const steps = type === 'Job Transfer'
+                ? api.map(step => ({ ...step, acted_by: step.acted_by_name || step.acted_by,
+                    _sub: step.step_label, _stateLabel: step.status }))
+                : routeKey ? tvBuildTimeline(routeKey, api, req, statusRaw) : api;
             tvRenderTimeline(document.getElementById('rdTimeline'), steps, Object.assign({}, req, kind === 'travel' ? { _bookedLabel: 'Booked' } : {}), statusRaw);
 
             hrpActions();

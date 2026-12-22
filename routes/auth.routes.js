@@ -4,13 +4,24 @@ const db = require('../config/database');
 
 const router = express.Router();
 
-router.get('/api/notifications', (req, res) => {
+router.get('/api/notifications', async (req, res) => {
     const userId = req.query.employee_id;
     const userDept = (req.query.department || '').trim();
     const userPos = (req.query.position || '').trim().toLowerCase();
 
     if (!userId) {
         return res.status(400).json({ success: false, message: 'Employee ID is required.' });
+    }
+
+    let transfers = [];
+    const actor = req.session?.user?.user_id;
+    if (actor && String(actor).toLowerCase() === String(userId).toLowerCase()) {
+        res.set('Cache-Control', 'no-store');
+        try {
+            transfers = await require('../utils/job-transfer-notifications').inbox(db.promise(), actor);
+        } catch (error) {
+            console.error('Job Transfer notification lookup failed', error.code);
+        }
     }
 
     const isApprover = userPos.includes('ceo') || userPos.includes('manager') || userPos.includes('supervisor') ||
@@ -26,7 +37,7 @@ router.get('/api/notifications', (req, res) => {
         db.query(disQuery, [userId], (err2, disResults) => {
             db.query(travelQuery, [userId], (err3, travelResults) => {
                 db.query(otQuery, [userId], (err4, otResults) => {
-                    const notifications = [];
+                    const notifications = [...transfers];
 
                     const combine = [
                         ...(leaveResults || []),

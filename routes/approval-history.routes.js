@@ -83,7 +83,8 @@ router.get(
 
             const user = users[0];
 
-            if (!isHistoryApprover(user)) {
+            const transferOnly = require('../utils/job-transfer-approval').isHRSpecialist(user);
+            if (!transferOnly && !isHistoryApprover(user)) {
                 return res.status(403).json({
                     success: false,
                     message:
@@ -286,11 +287,14 @@ router.get(
                     .trim()
                     .toLowerCase();
 
-            let filteredRows = historyRows;
+            const visibleRows = transferOnly
+                ? historyRows.filter(row => row.request_type === 'Job Transfer')
+                : historyRows;
+            let filteredRows = visibleRows;
 
             if (search) {
                 filteredRows =
-                    historyRows.filter(row => {
+                    visibleRows.filter(row => {
                         const searchable = [
                             row.request_id,
                             row.request_type,

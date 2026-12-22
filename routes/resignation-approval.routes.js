@@ -37,6 +37,25 @@ function endpoint(action) {
     };
 }
 
+router.put('/api/job-transfers/:id/apply', requireLogin, endpoint(async (connection, req) => {
+    const result = await jobTransferApproval.applyTransfer(connection, req.session.user.user_id, req.params.id);
+    // This application uses the local express-session store. Drop the affected
+    // employee's cached access rights after the transaction succeeds.
+    const store = req.sessionStore;
+    if (typeof store.all === 'function') {
+        await new Promise(resolve => store.all((error, sessions) => {
+            if (error) {
+                console.warn('Unable to refresh transfer sessions.');
+                return resolve();
+            }
+            const ids = Object.keys(sessions || {}).filter(key =>
+                jobTransferApproval.norm(sessions[key].user?.user_id) === jobTransferApproval.norm(result.employeeId));
+            Promise.all(ids.map(key => new Promise(done => store.destroy(key, done)))).then(resolve);
+        }));
+    }
+    return { success: true, id: result.id };
+}));
+
 // Mounted before the legacy approval router. Its PUT routes for other form types remain active.
 router.put('/api/approval-queue/:type/:id', requireLogin, (req, res, next) => {
     const type = approval.norm(req.params.type);
@@ -52,7 +71,7 @@ router.put('/api/approval-queue/:type/:id', requireLogin, (req, res, next) => {
                 request.session.user.user_id,
                 request.params.id,
                 request.body.status,
-                request.body.remarks || request.body.comment || null
+                request.body.remarks || request.body.comment || request.body.reason || null
             )
         )(req, res);
     }
