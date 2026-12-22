@@ -1,88 +1,55 @@
-# FocusInsight OA Database Setup
+# FocusInsight OA database installation
 
-Use this list to check dependencies before running setup scripts. Review
-existing columns before applying any migration. Some scripts add columns
-already present in the table definitions.
+Use MySQL 8 with InnoDB. Run the MySQL command-line client from the repository root. The client resolves SOURCE paths relative to that directory. Use a dedicated database account and a new schema name. Passwords are prompted interactively.
 
-**Fresh installation is incomplete.** The base schema lacks `travel`,
-`disbursements`, `disbursement_items` and `overtime`. Verify these parent
-tables and `resignations.last_reminder_sent` before testing the workflows.
-Review the remaining schema gaps separately.
+## Fresh installation in PowerShell
 
-## 1. Base schema (fresh database only)
+~~~powershell
+$mysql = 'C:\Program Files\Ampps\mysql\bin\mysql.exe'
+& $mysql -u root -p -e "CREATE DATABASE oa_fresh CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+if ($LASTEXITCODE -ne 0) { throw 'Choose a new database name or review the error.' }
+& $mysql -u root -p --default-character-set=utf8mb4 oa_fresh -e "source database/install.sql"
+if ($LASTEXITCODE -ne 0) { throw 'Check the first SQL error before continuing.' }
+& $mysql -u root -p oa_fresh -e "SELECT DATABASE(), COUNT(*) AS tables_created FROM information_schema.tables WHERE table_schema=DATABASE(); SELECT COUNT(*) AS foreign_keys FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE(); SELECT workflow_type, COUNT(*) AS steps FROM workflows GROUP BY workflow_type;"
+~~~
 
-1. `database/base_schema.sql` creates `departments`, `users`, `workflows`,
-   `system_config` and `leave`. Skip it on databases with existing data.
+Expect 47 tables and 12 foreign keys. The configured workflows have five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Loan tables are excluded.
 
-## 2. Feature tables with no dependencies
+## Execution order
 
-Run in any order:
+The authoritative list is [install.sql](install.sql). Do not run the directories alphabetically.
 
-- `sql/announcements.sql`
-- `sql/contract_renewals.sql`
-- `sql/hiring_approvals.sql`
-- `sql/india_visa_applications.sql`
-- `sql/job_transfer_requests.sql`
-- `sql/leave_balances.sql`
-- `sql/manpower_outsourcing_requests.sql`
-- `sql/payroll_payment_requests.sql`
-- `sql/printing_production_requests.sql`
-- `sql/probation_confirmations.sql`
-- `sql/recruitment_requests.sql`
-- `sql/resignations.sql`
-- `sql/salary_adjustments.sql`
+1. Create shared tables and the Leave, Travel, Overtime and Disbursement parents, followed by Disbursement items.
+2. Create independent feature tables including Probation, Salary Adjustment, Resignation, Job Transfer, Hiring, Contract Renewal, Payroll, Printing, Recruitment, Manpower, Visa, leave balances and announcements.
+3. Create Job Transfer approval steps, Leave entries, Manpower positions and Recruitment positions after their parents.
+4. Apply the following additive migrations in order. Each script checks the selected schema for each column and adds only missing columns.
+   - `sql/profile_picture.sql`
+   - `sql/recruitment_positions_migration.sql`
+   - `sql/leave_date_entries_migration.sql`
+   - `sql/hiring_approvals_migration.sql`
+   - `sql/probation_assessment_migration.sql`
+   - `sql/resignations_migration.sql`
+   - `sql/salary_adjustments_next_position.sql`
+   - `sql/overtime_break_minutes.sql`
 
-## 3. Feature tables that depend on step 2 or step 1
+5. Create approval steps, CC recipients and notifications for Disbursement, Leave and Travel, Overtime, Probation, Resignation and Salary Adjustment. Seed each configurable workflow only when that workflow type is absent.
 
-Run after their parent table exists:
+## Upgrading an existing installation
 
-- `sql/job_transfer_approval_steps.sql` — needs `job_transfer_requests`
-- `sql/manpower_outsourcing_positions.sql` — needs `manpower_outsourcing_requests`
-- `sql/recruitment_positions.sql` — needs `recruitment_requests`
-- `sql/leave_date_entries.sql` — needs `leave` (from `base_schema.sql`)
-- `sql/profile_picture.sql` — adds a column to `users` (from `base_schema.sql`)
+Back up the database and test on a restored copy first. Substitute its name for oa_upgrade_copy below. Run one installer at a time. MySQL DDL commits implicitly. If a statement fails, resolve the cause and rerun the installer without --force.
 
-## 4. Migrations on existing tables
+~~~powershell
+& $mysql -u root -p --default-character-set=utf8mb4 oa_upgrade_copy -e "source database/install.sql"
+~~~
 
-These `ALTER TABLE` a table created above. Several are **run-once**: a
-second run fails with "Duplicate column name", which just means it's
-already applied.
+The installer uses the selected database throughout. It leaves existing rows, historical Loan tables and custom workflow definitions intact. It does not backfill missing values, replace existing column types, rebuild indexes on existing tables or repair partial workflow definitions. Review incompatible legacy schemas and incomplete workflows separately. The Recruitment handler expects the original position_title column and the additional legacy fields from the migration. Apply the installer before deploying that handler.
 
-- `sql/leave_date_entries_migration.sql` — adds `Date Entries` to `leave`
-- `sql/hiring_approvals_migration.sql` — adds `employment_period` to `hiring_approvals` (run-once)
-- `sql/probation_assessment_migration.sql` — adds assessment columns to `probation_confirmations` (run-once)
-- `sql/resignations_migration.sql` — adds `requested_by_name`, `requester_position` to `resignations`
-- `sql/salary_adjustments_next_position.sql` — adds `next_position` to `salary_adjustments`
-- `sql/overtime_break_minutes.sql` requires the `overtime` table.
+## Optional local demo
 
-## 5. Workflow tables (approval/CC/notification)
+Only on an isolated test database, after installation, run these commands in the MySQL client from the repository root. The demo includes known test passwords and fixed 2026 leave balances. Never load it on shared or production systems.
 
-Each needs its base table from step 1 or step 2 to already exist:
-
-- `database/p1_leave_travel_workflow.sql` — needs `leave`, `travel`
-- `database/p1_overtime_workflow.sql` — needs `overtime`
-- `database/p1_disbursement_workflow.sql` — needs `disbursements`
-- `database/p1_probation_workflow.sql` — needs `probation_confirmations`
-- `database/p1_resignation_workflow.sql` — needs `resignations`
-- `database/p1_salary_adjustment_workflow.sql` — needs `salary_adjustments`
-
-## 6. Demo/testing data (optional)
-
-Only needed for local demo data, never on a shared or live database:
-
-1. `database/demo_seed.sql`
-2. `sql/demo_leave_balances.sql` — needs `leave_balances` (step 2)
-3. `database/demo_cc_seed.sql` — needs the workflow tables from step 5
-
-## Notes
-
-- Loan is retired. Fresh installs omit it. Keep all existing Loan tables,
-  records and historical reports intact. No database action is required for retirement.
-- Do not import a full development database dump into another developer's
-  database unless you intentionally want its test requests, approval
-  history, and notifications.
-- Demo credentials in `demo_seed.sql` are for local testing only.
-- **Keep this file in sync.** When a new `.sql` file is added under `sql/`
-  or `database/`, add it here in the right section before merging, so the
-  next person (or your own future self) doesn't hit a missing-table error
-  the way this list used to cause.
+~~~sql
+SOURCE database/demo_seed.sql;
+SOURCE sql/demo_leave_balances.sql;
+SOURCE database/demo_cc_seed.sql;
+~~~

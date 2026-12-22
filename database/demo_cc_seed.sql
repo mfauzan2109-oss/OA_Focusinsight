@@ -2,7 +2,7 @@
 -- TEST/DEMO ONLY.
 -- Run AFTER the database/p1_*_workflow.sql files so the *_cc_recipients tables exist.
 
-USE `portal_oa`;
+
 START TRANSACTION;
 
 INSERT IGNORE INTO `leave_cc_recipients` (`user_id`) VALUES ('DEMO_HR');

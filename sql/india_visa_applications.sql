@@ -1,37 +1,5 @@
--- phpMyAdmin SQL Dump
--- version 5.2.3
--- https://www.phpmyadmin.net/
---
--- Host: localhost
--- Generation Time: Sep 15, 2026
--- Server version: 8.0.46
--- PHP Version: 8.2.32
-
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
-
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-
---
--- Database: `fis_os_system`
---
-
--- --------------------------------------------------------
-
---
--- Table structure for table `india_visa_applications`
---
--- Columns mirror the INSERT in routes/legacy-forms.routes.js
--- (POST /api/submit-india-visa-application).
---
-
-CREATE TABLE `india_visa_applications` (
-  `id` int NOT NULL,
+CREATE TABLE IF NOT EXISTS `india_visa_applications` (
+  `id` int NOT NULL AUTO_INCREMENT,
   `employee_id` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
   `full_name` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `department` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -77,30 +45,6 @@ CREATE TABLE `india_visa_applications` (
   `passport_page_document` varchar(500) COLLATE utf8mb4_general_ci NOT NULL,
   `invitation_letter_document` varchar(500) COLLATE utf8mb4_general_ci NOT NULL,
   `status` varchar(50) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'Pending',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Indexes for dumped tables
---
-
---
--- Indexes for table `india_visa_applications`
---
-ALTER TABLE `india_visa_applications`
-  ADD PRIMARY KEY (`id`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `india_visa_applications`
---
-ALTER TABLE `india_visa_applications`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

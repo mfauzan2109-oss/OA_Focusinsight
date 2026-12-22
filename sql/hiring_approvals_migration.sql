@@ -1,14 +1,12 @@
--- Migration: add employment_period to hiring_approvals.
---
--- routes/p1-request.routes.js has always inserted into an `employment_period`
--- column (required whenever Employment Type is Contract/Intern/Probation),
--- but sql/hiring_approvals.sql never defined it - found while updating the
--- Hiring Approval Form layout (2026-09-23). If your live table doesn't have
--- this column yet, any submission with Employment Type set to Contract,
--- Intern, or Probation would fail with "Unknown column 'employment_period'".
---
--- Run once against the fis_os_system database. Skip if the column already
--- exists (error will say "Duplicate column name").
+-- Add only absent columns, including on partially migrated databases.
+SELECT CONCAT_WS(', ',
+    IF(COUNT(CASE WHEN column_name = 'employment_period' THEN 1 END) = 0,
+       'ADD COLUMN `employment_period` VARCHAR(50) NULL', NULL)
+) INTO @oa_columns
+FROM information_schema.columns
+WHERE table_schema = DATABASE() AND table_name = 'hiring_approvals';
 
-ALTER TABLE `hiring_approvals`
-  ADD COLUMN `employment_period` VARCHAR(50) NULL AFTER `employment_type`;
+SET @oa_sql = IF(@oa_columns = '', 'DO 0', CONCAT('ALTER TABLE `hiring_approvals` ', @oa_columns));
+PREPARE oa_migration FROM @oa_sql;
+EXECUTE oa_migration;
+DEALLOCATE PREPARE oa_migration;

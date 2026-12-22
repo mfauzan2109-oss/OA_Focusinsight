@@ -27,7 +27,7 @@ router.post('/api/submit-recruitment', (req, res) => {
         return res.status(400).json({ success: false, message: 'At least one position is required.' });
     }
 
-    const invalidPos = positions.find(p => !p.job_title || !p.department || !p.vacancies);
+    const invalidPos = positions.find(p => !(p.position_title || p.job_title) || !(p.department || requester_department) || !p.vacancies);
     if (invalidPos) {
         return res.status(400).json({ success: false, message: 'Job Title, Department, and Vacancies are required for every position.' });
     }
@@ -79,31 +79,29 @@ function submitRecruitment(req, res) {
 
         const requestId = parentResult.insertId;
 
+        // The current form uses position_title. Keep the older job_title payload compatible.
         const positionsQuery = `
-            INSERT INTO \`recruitment_positions\`
-            (\`request_id\`, \`job_title\`, \`department\`, \`employment_type\`, \`vacancies\`, \`position_type\`,
-             \`reporting_to\`, \`qualification\`, \`experience\`, \`skills\`, \`job_description\`,
-             \`salary_min\`, \`salary_max\`, \`budget\`, \`benefits\`, \`justification\`)
-            VALUES ?
+            INSERT INTO recruitment_positions (
+                request_id, position_title, department, vacancies, employment_type,
+                recruitment_type, employee_being_replaced, work_location, required_start_date,
+                reason_for_recruitment, job_description, key_responsibilities, qualification,
+                skills, experience, salary_range, budget_cost_center, hiring_priority,
+                recruitment_source, supporting_document, position_type, reporting_to,
+                salary_min, salary_max, budget, benefits, justification
+            ) VALUES ?
         `;
 
         const positionValues = positions.map(p => [
-            requestId,
-            p.job_title,
-            p.department || null,
-            p.employment_type || null,
-            parseInt(p.vacancies, 10) || 1,
-            p.position_type || null,
-            p.reporting_to || null,
-            p.qualification || null,
-            p.experience || null,
-            p.skills || null,
-            p.job_description || null,
-            p.salary_min || null,
-            p.salary_max || null,
-            p.budget || null,
-            p.benefits || null,
-            p.justification || null
+            requestId, p.position_title || p.job_title, p.department || requester_department,
+            parseInt(p.vacancies, 10) || 1, p.employment_type || null,
+            p.recruitment_type || null, p.employee_being_replaced || null,
+            p.work_location || null, p.required_start_date || null,
+            p.reason_for_recruitment || null, p.job_description || null,
+            p.key_responsibilities || null, p.qualification || null, p.skills || null,
+            p.experience || null, p.salary_range || null, p.budget_cost_center || null,
+            p.hiring_priority || null, p.recruitment_source || null, p.supporting_document || null,
+            p.position_type || null, p.reporting_to || null, p.salary_min ?? null,
+            p.salary_max ?? null, p.budget ?? null, p.benefits || null, p.justification || null
         ]);
 
         db.query(positionsQuery, [positionValues], (posErr) => {

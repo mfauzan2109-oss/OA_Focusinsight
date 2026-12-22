@@ -1,44 +1,5 @@
--- phpMyAdmin SQL Dump
--- version 5.2.3
--- https://www.phpmyadmin.net/
---
--- Host: localhost
--- Generation Time: Sep 10, 2026 at 02:53 AM
--- Server version: 8.0.46
--- PHP Version: 8.2.32
-
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
-
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-
---
--- Database: `fis_os_system`
---
-
--- --------------------------------------------------------
-
---
--- Table structure for table `probation_confirmations`
---
-
--- This file's original CREATE TABLE (assessment_job_knowledge,
--- overall_recommendation, performance_summary, etc.) did not match the
--- live table - it looks like it was written for a planned redesign that
--- was never actually migrated in. Rewritten below to match the real,
--- currently-running schema (confirmed via DESCRIBE on the live DB,
--- 2026-09-22), with the 5 old assessment columns made nullable per
--- sql/probation_confirmations_migration.sql, since the current form design
--- has the Manager fill those in later via probation-confirmation-detail.html
--- rather than HR filling them in at submission time.
-
-CREATE TABLE `probation_confirmations` (
-  `id` int NOT NULL,
+CREATE TABLE IF NOT EXISTS `probation_confirmations` (
+  `id` int NOT NULL AUTO_INCREMENT,
   `requested_by` varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `request_date` date DEFAULT NULL,
   `department` varchar(100) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -77,30 +38,6 @@ CREATE TABLE `probation_confirmations` (
   `assessed_by` varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `assessed_at` datetime DEFAULT NULL,
   `status` varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'Pending',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Indexes for dumped tables
---
-
---
--- Indexes for table `probation_confirmations`
---
-ALTER TABLE `probation_confirmations`
-  ADD PRIMARY KEY (`id`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `probation_confirmations`
---
-ALTER TABLE `probation_confirmations`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

@@ -1,0 +1,43 @@
+-- Run from the repository root using the MySQL client with a selected database.
+
+-- Core
+SOURCE database/base_schema.sql;
+
+-- Feature tables
+SOURCE sql/announcements.sql;
+SOURCE sql/contract_renewals.sql;
+SOURCE sql/hiring_approvals.sql;
+SOURCE sql/india_visa_applications.sql;
+SOURCE sql/job_transfer_requests.sql;
+SOURCE sql/leave_balances.sql;
+SOURCE sql/manpower_outsourcing_requests.sql;
+SOURCE sql/payroll_payment_requests.sql;
+SOURCE sql/printing_production_requests.sql;
+SOURCE sql/probation_confirmations.sql;
+SOURCE sql/recruitment_requests.sql;
+SOURCE sql/resignations.sql;
+SOURCE sql/salary_adjustments.sql;
+
+-- Dependent tables
+SOURCE sql/job_transfer_approval_steps.sql;
+SOURCE sql/leave_date_entries.sql;
+SOURCE sql/manpower_outsourcing_positions.sql;
+SOURCE sql/recruitment_positions.sql;
+
+-- Additive upgrades
+SOURCE sql/profile_picture.sql;
+SOURCE sql/recruitment_positions_migration.sql;
+SOURCE sql/leave_date_entries_migration.sql;
+SOURCE sql/hiring_approvals_migration.sql;
+SOURCE sql/probation_assessment_migration.sql;
+SOURCE sql/resignations_migration.sql;
+SOURCE sql/salary_adjustments_next_position.sql;
+SOURCE sql/overtime_break_minutes.sql;
+
+-- Approval workflows
+SOURCE database/p1_disbursement_workflow.sql;
+SOURCE database/p1_leave_travel_workflow.sql;
+SOURCE database/p1_overtime_workflow.sql;
+SOURCE database/p1_probation_workflow.sql;
+SOURCE database/p1_resignation_workflow.sql;
+SOURCE database/p1_salary_adjustment_workflow.sql;

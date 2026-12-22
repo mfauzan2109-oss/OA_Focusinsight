@@ -1,5 +1,3 @@
-START TRANSACTION;
-
 CREATE TABLE IF NOT EXISTS resignation_approval_steps (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     resignation_id INT NOT NULL,
@@ -69,25 +67,17 @@ CREATE TABLE IF NOT EXISTS resignation_notifications (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_general_ci;
 
-
-DELETE FROM workflows
-WHERE workflow_type = 'resignation';
-
-INSERT INTO workflows (
-    workflow_type,
-    workflow_name,
-    step_order,
-    step_label,
-    approver_role
-)
-VALUES
-    ('resignation', 'Resignation Request', 1, 'HOD Approval', 'Head of Department'),
-    ('resignation', 'Resignation Request', 2, 'VGM Approval', 'VGM'),
-    ('resignation', 'Resignation Request', 3, 'CEO Approval', 'CEO'),
-    ('resignation', 'Resignation Request', 4, 'Chairman Approval', 'Chairman'),
-    ('resignation', 'Resignation Request', 5, 'HR Specialist Approval', 'HR Specialist');
-
--- CC recipients intentionally not seeded here.
--- Configure real Relevant HR / Admin / IT user IDs separately.
-
-COMMIT;
+-- Seed only new workflow types. Preserve locally configured steps and IDs.
+INSERT INTO workflows (workflow_type, workflow_name, step_order, step_label, approver_role)
+SELECT * FROM (
+    SELECT 'resignation', 'Resignation Request', 1, 'HOD Approval', 'Head of Department'
+    UNION ALL
+    SELECT 'resignation', 'Resignation Request', 2, 'VGM Approval', 'VGM'
+    UNION ALL
+    SELECT 'resignation', 'Resignation Request', 3, 'CEO Approval', 'CEO'
+    UNION ALL
+    SELECT 'resignation', 'Resignation Request', 4, 'Chairman Approval', 'Chairman'
+    UNION ALL
+    SELECT 'resignation', 'Resignation Request', 5, 'HR Specialist Approval', 'HR Specialist'
+) AS defaults
+WHERE NOT EXISTS (SELECT 1 FROM workflows WHERE workflow_type = 'resignation');

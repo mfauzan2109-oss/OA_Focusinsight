@@ -10,7 +10,4 @@ VALUES
 ('DEMO_EMP_SW', 'Hospitalization', 2026, 60.0, 0.0, NULL),
 ('DEMO_EMP_SW', 'Maternity', 2026, 98.0, 0.0, NULL),
 ('DEMO_EMP_SW', 'Paternity', 2026, 7.0, 0.0, NULL)
-ON DUPLICATE KEY UPDATE
-    entitlement = VALUES(entitlement),
-    carried_forward = VALUES(carried_forward),
-    carried_forward_expires = VALUES(carried_forward_expires);
+ON DUPLICATE KEY UPDATE entitlement = entitlement;

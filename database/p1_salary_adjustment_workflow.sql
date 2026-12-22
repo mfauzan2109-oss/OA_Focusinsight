@@ -1,5 +1,3 @@
-START TRANSACTION;
-
 CREATE TABLE IF NOT EXISTS salary_adjustment_approval_steps (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     salary_adjustment_id INT NOT NULL,
@@ -72,24 +70,15 @@ CREATE TABLE IF NOT EXISTS salary_adjustment_notifications (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_general_ci;
 
-
-DELETE FROM workflows
-WHERE workflow_type = 'salary_adjustment';
-
-INSERT INTO workflows (
-    workflow_type,
-    workflow_name,
-    step_order,
-    step_label,
-    approver_role
-)
-VALUES
-    ('salary_adjustment', 'Salary Adjustment Approval', 1, 'VGM Approval', 'VGM'),
-    ('salary_adjustment', 'Salary Adjustment Approval', 2, 'CEO Approval', 'CEO'),
-    ('salary_adjustment', 'Salary Adjustment Approval', 3, 'Chairman Approval', 'Chairman'),
-    ('salary_adjustment', 'Salary Adjustment Approval', 4, 'HR Specialist Approval', 'HR Specialist');
-
--- CC recipients intentionally not seeded here.
--- Configure real Relevant HR user IDs separately.
-
-COMMIT;
+-- Seed only new workflow types. Preserve locally configured steps and IDs.
+INSERT INTO workflows (workflow_type, workflow_name, step_order, step_label, approver_role)
+SELECT * FROM (
+    SELECT 'salary_adjustment', 'Salary Adjustment Approval', 1, 'VGM Approval', 'VGM'
+    UNION ALL
+    SELECT 'salary_adjustment', 'Salary Adjustment Approval', 2, 'CEO Approval', 'CEO'
+    UNION ALL
+    SELECT 'salary_adjustment', 'Salary Adjustment Approval', 3, 'Chairman Approval', 'Chairman'
+    UNION ALL
+    SELECT 'salary_adjustment', 'Salary Adjustment Approval', 4, 'HR Specialist Approval', 'HR Specialist'
+) AS defaults
+WHERE NOT EXISTS (SELECT 1 FROM workflows WHERE workflow_type = 'salary_adjustment');
