@@ -570,23 +570,6 @@
 
             <form id="hrResignationForm" enctype="multipart/form-data">
 
-                <!-- 1. REQUEST INFORMATION -->
-                <div class="section-title">Request Information</div>
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label>Requested By</label>
-                        <input type="text" id="requestedBy" name="requested_by" readonly class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>Request Date</label>
-                        <input type="date" id="requestDate" name="request_date" readonly class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>Department</label>
-                        <input type="text" id="reqDept" name="request_department" readonly class="form-control">
-                    </div>
-                </div>
-
                 <!-- 2. EMPLOYEE INFORMATION -->
                 <div class="section-title">Employee Information</div>
                 <div class="form-group">
@@ -674,11 +657,6 @@
         const department = sessionStorage.getItem('department') || '';
         const position = sessionStorage.getItem('position') || sessionStorage.getItem('userPosition') || '';
 
-        // Set Request Information header
-        document.getElementById('requestedBy').value = username;
-        const todayStr = new Date().toISOString().split('T')[0];
-        document.getElementById('requestDate').value = todayStr;
-        document.getElementById('reqDept').value = department;
 
         document.getElementById('sidebarName').textContent = username;
         document.getElementById('sidebarMeta').textContent = `${userId} . ${department}`;
