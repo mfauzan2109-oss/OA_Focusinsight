@@ -44,7 +44,7 @@ scripts replace workflow settings and demo scripts update existing rows.
 - `sql/announcements.sql`
 - `sql/contract_renewals.sql`
 - `sql/hiring_approvals.sql`
-- `sql/india_visa_applications.sql`
+- `sql/visa_applications.sql`
 - `sql/job_transfer_requests.sql`
 - `sql/leave_balances.sql`
 - `sql/manpower_outsourcing_requests.sql`

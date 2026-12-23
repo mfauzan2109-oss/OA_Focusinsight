@@ -835,11 +835,20 @@
             btnSubmit.textContent = 'Submitting...';
 
             try {
-                const res = await fetch('/api/submit-india-visa-application', {
+                const res = await fetch('/api/submit-visa-application', {
                     method: 'POST',
                     body: formData
                 });
-                const result = await res.json();
+                // If the server answers with a page instead of JSON (e.g. route not found), show the status code
+                let result;
+                try {
+                    result = await res.json();
+                } catch (parseErr) {
+                    alert(`Server error (HTTP ${res.status}). The visa submit route may not be registered on the server.`);
+                    btnSubmit.disabled = false;
+                    btnSubmit.textContent = 'Submit';
+                    return;
+                }
 
                 if (result.success) {
                     alert('Visa Application submitted successfully!');

@@ -140,8 +140,10 @@ async function details(c, sessionId, idValue) {
 
     // Approval timeline data. Every name comes from the database - nothing is hardcoded.
     const [initiatorRows] = await c.query('SELECT name FROM users WHERE LOWER(user_id) = LOWER(?) LIMIT 1', [record.requested_by]);
-    const [ccRows] = await c.query(`SELECT u.user_id, u.name, u.position, u.department
-        FROM probation_cc_recipients r JOIN users u ON LOWER(u.user_id) = LOWER(r.user_id) ORDER BY r.user_id`);
+    // LEFT JOIN: a configured CC account that is missing from `users` still shows (as its user_id)
+    // instead of silently disappearing from the timeline.
+    const [ccRows] = await c.query(`SELECT r.user_id, COALESCE(u.name, r.user_id) AS name, u.position, u.department
+        FROM probation_cc_recipients r LEFT JOIN users u ON LOWER(u.user_id) = LOWER(r.user_id) ORDER BY r.user_id`);
     const approvalSteps = [];
     for (const s of steps) {
         const notActedYet = !s.acted_by && ['Pending', 'Waiting'].includes(s.status);

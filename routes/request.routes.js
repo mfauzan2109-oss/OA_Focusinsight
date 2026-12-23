@@ -715,6 +715,8 @@ router.get('/api/request-details', (req, res) => {
         query = `SELECT f.*, u.phone_no, u.email FROM \`hiring_approvals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('probation')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`probation_confirmations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
+    } else if (reqType.includes('visa')) {
+        query = `SELECT v.*, v.full_name AS employee_name, u.phone_no, u.email FROM \`visa_applications\` v LEFT JOIN users u ON LOWER(v.employee_id COLLATE utf8mb4_general_ci) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE v.id = ?`;
     } else if (reqType.includes('contract')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`contract_renewals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('resign')) {
@@ -780,6 +782,7 @@ router.get('/api/request-details', (req, res) => {
 });
 
 router.get('/api/my-requests', (req, res) => {
+    console.log('MY-REQUESTS HIT in request.routes.js, user =', req.query.employee_id);
     const req_user_id = req.query.employee_id;
 
     if (!req_user_id) {
@@ -819,7 +822,55 @@ router.get('/api/my-requests', (req, res) => {
                 db.query(travelQuery, queryParams, (err, travelResults) => {
                     db.query(otQuery, queryParams, (err, otResults) => {
                         db.query(loanQuery, queryParams, (err, loanResults) => {
+                          // Probation Confirmation: shown to the HR user who submitted it
+                          const probQuery = `SELECT p.id, p.requested_by, p.employee_id, p.employee_name, p.status, p.created_at,
+                                    u.name AS requester_name
+                             FROM probation_confirmations p
+                             LEFT JOIN users u ON LOWER(u.user_id COLLATE utf8mb4_general_ci) = LOWER(p.requested_by COLLATE utf8mb4_general_ci)` +
+                            (isManagement ? '' : ' WHERE LOWER(p.requested_by COLLATE utf8mb4_general_ci) = LOWER(? COLLATE utf8mb4_general_ci)');
+                          db.query(probQuery, queryParams, (probErr, probResults) => {
+                            if (probErr) console.error('My-requests probation query error:', probErr.message);
+                           const visaQuery = isManagement
+                             ? 'SELECT * FROM `visa_applications`'
+                             : 'SELECT * FROM `visa_applications` WHERE LOWER(`employee_id` COLLATE utf8mb4_general_ci) = LOWER(? COLLATE utf8mb4_general_ci)';
+                           db.query(visaQuery, queryParams, (visaErr, visaResults) => {
+                            if (visaErr) console.error('My-requests visa query error:', visaErr.message);
                             const combinedData = [];
+
+                            (visaResults || []).forEach(row => {
+                                let formattedDate = '—';
+                                try { formattedDate = new Date(row.created_at).toISOString().split('T')[0]; } catch (e) { }
+                                combinedData.push({
+                                    id: row.id,
+                                    employee_id: row.employee_id || '—',
+                                    employee_name: row.full_name || '—',
+                                    request_type: 'Visa Application',
+                                    details: row.port_of_arrival ? `India Visa (${row.port_of_arrival})` : 'India Visa',
+                                    date_submitted: formattedDate,
+                                    created_at: row.created_at || null,
+                                    last_reminder_sent: row.last_reminder_sent || null,
+                                    amount: '—',
+                                    status: (row.status || 'Pending').trim()
+                                });
+                            });
+
+                            (probResults || []).forEach(row => {
+                                let formattedDate = '—';
+                                try { formattedDate = new Date(row.created_at).toISOString().split('T')[0]; } catch (e) { }
+                                combinedData.push({
+                                    id: row.id,
+                                    // the page keeps rows where employee_id is the logged-in user, so show the submitter here
+                                    employee_id: row.requested_by || '—',
+                                    employee_name: row.requester_name || row.requested_by || '—',
+                                    request_type: 'Probation Confirmation',
+                                    details: `For ${row.employee_name || '—'} (${row.employee_id || '—'})`,
+                                    date_submitted: formattedDate,
+                                    created_at: row.created_at || null,
+                                    last_reminder_sent: null,
+                                    amount: '—',
+                                    status: (row.status || 'Pending').trim()
+                                });
+                            });
 
                             (leaveResults || []).forEach(row => {
                                 const rawDate = row['Created At'] || row['Start Date'] || '—';
@@ -925,6 +976,8 @@ router.get('/api/my-requests', (req, res) => {
                             });
 
                             return res.json({ success: true, data: combinedData });
+                          });
+                           });
                         });
                     });
                 });
