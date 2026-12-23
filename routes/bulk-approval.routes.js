@@ -15,6 +15,8 @@ const salaryAdjustmentApproval =
     require('../utils/salary-adjustment-approval');
 const probationService =
     require('../utils/probation-service');
+const hiringApproval =
+    require('../utils/hiring-approval');
 
 const router = express.Router();
 
@@ -103,6 +105,14 @@ function normalizeType(value) {
     ) {
         return 'probation';
     }
+    if (
+        type === 'hiring approval' ||
+        type === 'hiring-approval' ||
+        type === 'hiring_approval' ||
+        type === 'hiring approval form'
+    ) {
+        return 'hiring-approval';
+    }
 
     return null;
 }
@@ -140,6 +150,18 @@ async function processDecision(
             id,
             decision,
             remarks
+        );
+    }
+    if (type === 'hiring-approval') {
+        return hiringApproval.decide(
+            connection,
+            userId,
+            id,
+            {
+                status: decision,
+                remarks,
+                step_order: item.step_order
+            }
         );
     }
 

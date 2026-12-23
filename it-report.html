@@ -805,12 +805,18 @@
 
     const AVATAR_COLORS = ['#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#eab308', '#06b6d4', '#ef4444'];
 
+    function reportText(value) {
+        const el = document.createElement('span');
+        el.textContent = value ?? '';
+        return el.innerHTML.replace(/"/g, '&quot;');
+    }
+
     function renderEmployeeAvatar(employeeId, employeeName, profilePicture) {
         if (profilePicture) {
             const src = profilePicture.startsWith('http') ? profilePicture : `/${profilePicture}`;
             const safeId = String(employeeId || '').replace(/"/g, '&quot;');
             const safeName = String(employeeName || '').replace(/"/g, '&quot;');
-            return `<img src="${src}" class="employee-avatar-img" alt="${safeName}" data-emp-id="${safeId}" data-emp-name="${safeName}" onerror="window.handleAvatarError(this)">`;
+            return `<img src="${reportText(src)}" class="employee-avatar-img" alt="${safeName}" data-emp-id="${safeId}" data-emp-name="${safeName}" onerror="window.handleAvatarError(this)">`;
         }
         return renderInitialAvatar(employeeId, employeeName);
     }
@@ -830,7 +836,7 @@
         let hash = 0;
         for (let i = 0; i < idStr.length; i++) hash = idStr.charCodeAt(i) + ((hash << 5) - hash);
         const color = AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-        return `<span class="employee-avatar-initial" style="background-color: ${color};">${initial}</span>`;
+        return `<span class="employee-avatar-initial" style="background-color: ${color};">${reportText(initial)}</span>`;
     }
 
     const SEARCH_FIELD_LABELS = { '': 'Employee ID', 'employee_id': 'Employee ID', 'employee_name': 'Employee Name', 'department': 'Department', 'request_date': 'Request Date' };
@@ -894,11 +900,12 @@
 
         tbody.innerHTML = pageItems.length ? pageItems.map(item => `
             <tr>
-                <td><span class="req-link" onclick="openDetail('${item.id}', '${item.request_type}')">${item.request_id}</span></td>
+                <td>${item.request_type === 'Hiring Approval Form' ? item.request_id :
+                    `<span class="req-link" onclick="openDetail('${item.id}', '${item.request_type}')">${item.request_id}</span>`}</td>
                 <td>${item.request_type}</td>
-                <td><div class="employee-cell">${renderEmployeeAvatar(item.employee_id, item.employee_name, item.profile_picture)}<span>${item.employee_name}</span></div></td>
-                <td>${item.employee_id}</td>
-                <td>${item.department || 'General'}</td>
+                <td><div class="employee-cell">${renderEmployeeAvatar(item.employee_id, item.employee_name, item.profile_picture)}<span>${reportText(item.employee_name)}</span></div></td>
+                <td>${reportText(item.employee_id)}</td>
+                <td>${reportText(item.department || 'General')}</td>
                 <td>${item.formatted_date}</td>
             </tr>`).join('') : `<tr><td colspan="6">No approved forms found.</td></tr>`;
 
@@ -926,7 +933,11 @@
     function openDetail(id, type) { window.location.href = `request-details.html?id=${id}&type=${encodeURIComponent(type)}`; }
 
     function exportReport() {
-        const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const cell = v => {
+            const raw = String(v ?? '');
+            const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw;
+            return '"' + safe.replace(/"/g, '""') + '"';
+        };
         const rows = getFiltered();
         const csv = [['Request ID','Type','Employee Name','Employee ID','Department','Request Date'].map(cell).join(',')]
             .concat(rows.map(r => [r.request_id, r.request_type, r.employee_name, r.employee_id, r.department || 'General', r.formatted_date].map(cell).join(','))).join('\n');

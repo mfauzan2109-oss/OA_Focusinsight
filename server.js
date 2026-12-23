@@ -62,7 +62,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// Transfer documents require the same permission check as their request.
+// Transfer and hiring documents require the same permission check as their request.
 app.use(async (req, res, next) => {
     let file;
     try {
@@ -72,10 +72,12 @@ app.use(async (req, res, next) => {
     }
     if (!/^\/uploads\//i.test(file)) return next();
     try {
-        const [[transfer]] = await require('./config/database').promise().query(
-            'SELECT id FROM job_transfer_requests WHERE supporting_document = ? LIMIT 1',
-            ['uploads/' + path.posix.basename(file)]);
-        if (transfer) return res.sendStatus(404);
+        const [[protectedFile]] = await require('./config/database').promise().query(
+            `SELECT id FROM job_transfer_requests WHERE supporting_document = ?
+             UNION ALL SELECT id FROM hiring_approvals
+             WHERE TRIM(LEADING '/' FROM REPLACE(supporting_document, CHAR(92), '/')) = ? LIMIT 1`,
+            Array(2).fill('uploads/' + path.posix.basename(file)));
+        if (protectedFile) return res.sendStatus(404);
         next();
     } catch {
         res.sendStatus(503);

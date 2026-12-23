@@ -10,6 +10,7 @@ router.use(require('./leave.routes'));
 router.use(require('./probation.routes'));
 
 // P1 submission APIs
+router.use(require('./hiring-approval.routes'));
 router.use(require('./p1-request.routes'));
 
 // Main branch reports / existing APIs

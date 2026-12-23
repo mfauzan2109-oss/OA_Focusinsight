@@ -13,6 +13,7 @@
 
     <!-- Client-side HR Access Guard -->
     <script src="../js/auth_check.js"></script>
+    <script src="/assets/js/p1-details.js"></script>
 
     <style>
         * {
@@ -600,12 +601,14 @@
             gap: 14px;
             margin-bottom: 20px;
         }
+
         .mini-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
             padding: 14px 16px;
         }
+
         .mini-card-title {
             font-size: 11px;
             font-weight: 700;
@@ -617,6 +620,7 @@
             align-items: center;
             gap: 6px;
         }
+
         .mini-card-row-line {
             display: flex;
             justify-content: space-between;
@@ -624,7 +628,11 @@
             color: #0f172a;
             margin-bottom: 6px;
         }
-        .mini-card-row-line span:first-child { color: #64748b; }
+
+        .mini-card-row-line span:first-child {
+            color: #64748b;
+        }
+
         .table-custom th {
             background-color: #a5b4fc;
             color: #1e1b4b;
@@ -893,7 +901,7 @@
         .view-all-link:hover {
             text-decoration: underline;
         }
-    
+
         /* ---- Request view shared with request-details.html ---- */
         .edit-input {
             width: 100%;
@@ -906,17 +914,20 @@
             background-color: #eff6ff;
             box-sizing: border-box;
         }
+
         .submitted-by-note {
             text-align: right;
             font-size: 12px;
             color: #64748b;
             margin-top: -8px;
         }
+
         .travel-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
         }
+
         .travel-card-title {
             font-size: 14px;
             font-weight: 700;
@@ -926,6 +937,7 @@
             gap: 8px;
             margin-bottom: 14px;
         }
+
         .travel-subtitle {
             font-size: 13px;
             font-weight: 700;
@@ -935,6 +947,7 @@
             gap: 8px;
             margin-bottom: 10px;
         }
+
         .file-chip {
             display: flex;
             align-items: center;
@@ -948,10 +961,12 @@
             margin-bottom: 10px;
             transition: all 0.2s ease;
         }
+
         .file-chip:hover {
             border-color: #2563eb;
             background: #eff6ff;
         }
+
         .file-ext {
             font-size: 10px;
             font-weight: 700;
@@ -960,15 +975,18 @@
             min-width: 38px;
             text-align: center;
         }
+
         .file-name {
             font-size: 13px;
             font-weight: 600;
             word-break: break-all;
         }
+
         .file-size {
             font-size: 11px;
             color: #94a3b8;
         }
+
         .remarks-box {
             min-height: 150px;
             border: 1px solid #cbd5e1;
@@ -981,6 +999,7 @@
             overflow-wrap: anywhere;
             background: #ffffff;
         }
+
         .tl-list {
             position: relative;
             display: flex;
@@ -988,6 +1007,7 @@
             gap: 26px;
             padding-left: 4px;
         }
+
         .tl-list::before {
             content: '';
             position: absolute;
@@ -997,12 +1017,14 @@
             width: 2px;
             background: #cbd5e1;
         }
+
         .tl-item {
             position: relative;
             display: flex;
             align-items: flex-start;
             gap: 14px;
         }
+
         .tl-dot {
             position: relative;
             z-index: 1;
@@ -1016,29 +1038,35 @@
             justify-content: center;
             font-size: 16px;
         }
+
         .tl-main {
             flex: 1;
             min-width: 0;
         }
+
         .tl-name {
             font-size: 14px;
             font-weight: 600;
             color: #0f172a;
         }
+
         .tl-role {
             font-size: 11px;
             color: #64748b;
         }
+
         .tl-state {
             font-size: 11px;
             font-weight: 700;
         }
+
         .tl-remarks {
             font-size: 12px;
             color: #475569;
             white-space: pre-wrap;
             margin-top: 2px;
         }
+
         .tl-time {
             text-align: right;
             font-size: 11px;
@@ -1046,15 +1074,18 @@
             line-height: 1.4;
             flex-shrink: 0;
         }
+
         .tl-time-empty {
             color: #94a3b8;
             font-style: italic;
         }
+
         @media (max-width: 900px) {
             .travel-grid {
                 grid-template-columns: 1fr;
             }
         }
+
         .ot-card-head {
             display: flex;
             align-items: center;
@@ -1062,27 +1093,32 @@
             gap: 12px;
             margin-bottom: 16px;
         }
+
         .tv-two-col {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px 28px;
             margin-bottom: 16px;
         }
+
         .tv-col {
             display: flex;
             flex-direction: column;
             gap: 14px;
         }
+
         .tv-value.tall {
             min-height: 84px;
             align-items: flex-start;
         }
+
         .tv-checks {
             display: flex;
             flex-direction: column;
             gap: 14px;
             margin-top: 6px;
         }
+
         .tv-check-row {
             display: flex;
             align-items: center;
@@ -1090,16 +1126,19 @@
             gap: 16px;
             padding: 2px 4px;
         }
+
         .tv-check-title {
             font-size: 13px;
             font-weight: 600;
             color: #334155;
         }
+
         .tv-check-hint {
             font-size: 11px;
             color: #64748b;
             margin-top: 2px;
         }
+
         .tv-check-box {
             width: 22px;
             height: 22px;
@@ -1113,16 +1152,20 @@
             font-size: 13px;
             color: #ffffff;
         }
+
         .tv-check-box.on {
             background: #16a34a;
             border-color: #16a34a;
         }
+
         .tv-section {
             margin-bottom: 22px;
         }
+
         .tv-section:last-child {
             margin-bottom: 0;
         }
+
         .tv-section-title {
             font-size: 15px;
             font-weight: 800;
@@ -1133,14 +1176,17 @@
             margin-bottom: 14px;
             border-bottom: 1px solid #e2e8f0;
         }
+
         .tv-fields {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 14px 20px;
         }
+
         .tv-field.full {
             grid-column: 1 / -1;
         }
+
         .tv-label {
             display: block;
             font-size: 12px;
@@ -1148,10 +1194,12 @@
             color: #334155;
             margin-bottom: 5px;
         }
+
         .tv-label small {
             font-weight: 400;
             color: #94a3b8;
         }
+
         .tv-value {
             min-height: 38px;
             display: flex;
@@ -1165,37 +1213,45 @@
             overflow-wrap: anywhere;
             white-space: pre-wrap;
         }
+
         .tv-value.empty {
             color: #94a3b8;
         }
+
         .tv-value a {
             color: #2563eb;
             font-size: 12px;
             text-decoration: none;
             word-break: break-all;
         }
+
         .tv-value a:hover {
             text-decoration: underline;
         }
+
         .tv-pair {
             display: grid;
             grid-template-columns: 1.4fr 1fr;
             gap: 10px;
         }
+
         .tv-emp-box {
             border: 1px solid #cbd5e1;
             border-radius: 14px;
             overflow: hidden;
             background: #ffffff;
         }
+
         .tv-table-wrap {
             overflow-x: auto;
         }
+
         .tv-table {
             width: 100%;
             border-collapse: collapse;
             font-size: 12px;
         }
+
         .tv-table th {
             background: #dcf5ea;
             color: #2563eb;
@@ -1208,17 +1264,21 @@
             border-top: none;
             line-height: 1.3;
         }
+
         .tv-table th:first-child {
             border-left: none;
         }
+
         .tv-table th:last-child {
             border-right: none;
         }
+
         .tv-table th small {
             display: block;
             font-size: 10px;
             font-weight: 600;
         }
+
         .tv-table td {
             text-align: center;
             padding: 16px 10px;
@@ -1227,18 +1287,23 @@
             border-top: none;
             overflow-wrap: anywhere;
         }
+
         .tv-table td:first-child {
             border-left: none;
         }
+
         .tv-table td:last-child {
             border-right: none;
         }
+
         .tv-table tbody tr:last-child td {
             border-bottom: 1px solid #e5e7eb;
         }
+
         .tv-table tbody tr:hover td {
             background: #f8fafc;
         }
+
         .tv-table-footer {
             display: flex;
             align-items: center;
@@ -1248,11 +1313,13 @@
             font-size: 11px;
             color: #94a3b8;
         }
+
         .tv-pager {
             display: flex;
             align-items: center;
             gap: 6px;
         }
+
         .tv-page-btn {
             min-width: 24px;
             height: 24px;
@@ -1265,44 +1332,158 @@
             font-weight: 600;
             cursor: pointer;
         }
+
         .tv-page-btn:hover:not(:disabled) {
             border-color: #2563eb;
             color: #2563eb;
         }
+
         .tv-page-btn.active {
             background: #2563eb;
             border-color: #2563eb;
             color: #ffffff;
         }
+
         .tv-page-btn:disabled {
             opacity: 0.4;
             cursor: default;
         }
+
         @media (max-width: 700px) {
+
             .tv-fields,
             .tv-two-col {
                 grid-template-columns: 1fr;
             }
         }
-        .tv-table td .edit-input { min-width: 110px; }
-        .lv-total td { font-weight: 700; border-top: 2px solid #b7e4cf; }
-        .rd-card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
-        .rd-mini-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
-        .rd-mini { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(15,23,42,.05); }
-        .rd-mini-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 14px; }
-        .rd-mini-title i { font-size: 13px; color: #475569; }
-        .rd-field { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-        .rd-field:last-child { margin-bottom: 0; }
-        .rd-field-icon { width: 16px; text-align: center; color: #94a3b8; font-size: 13px; }
-        .rd-field-label { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; }
-        .rd-field-value { font-size: 14px; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
-        .rd-status-body { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-        .rd-status-art { width: 76px; height: 76px; }
-        .rd-status-word { font-size: 14px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-        .rd-status-sub { font-size: 11px; color: #94a3b8; }
-        .rd-stage-chip { font-size: 11px; font-weight: 600; color: #64748b; border: 1px solid #e5e7eb; border-radius: 20px; padding: 2px 12px; }
-        .rd-pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 20px; text-transform: uppercase; }
-        @media (max-width: 900px) { .rd-mini-row { grid-template-columns: 1fr; } }
+
+        .tv-table td .edit-input {
+            min-width: 110px;
+        }
+
+        .lv-total td {
+            font-weight: 700;
+            border-top: 2px solid #b7e4cf;
+        }
+
+        .rd-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        .rd-mini-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .rd-mini {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+        }
+
+        .rd-mini-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 14px;
+        }
+
+        .rd-mini-title i {
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .rd-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .rd-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .rd-field-icon {
+            width: 16px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .rd-field-label {
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        .rd-field-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+
+        .rd-status-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+        }
+
+        .rd-status-art {
+            width: 76px;
+            height: 76px;
+        }
+
+        .rd-status-word {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .rd-status-sub {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .rd-stage-chip {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 2px 12px;
+        }
+
+        .rd-pill {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 900px) {
+            .rd-mini-row {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -1405,12 +1586,14 @@
             </div>
 
             <details id="transferInbox" class="list-card" hidden>
-                <summary style="cursor:pointer">Approved transfers awaiting application (<span id="transferCount"></span>)</summary>
+                <summary style="cursor:pointer">Approved transfers awaiting application (<span
+                        id="transferCount"></span>)</summary>
                 <div id="transferLinks" class="request-item-list"></div>
             </details>
 
             <!-- Detailed Request View Container -->
-            <div class="detail-view-card" id="detailViewContainer" style="display: none; flex-direction: column; gap: 20px;">
+            <div class="detail-view-card" id="detailViewContainer"
+                style="display: none; flex-direction: column; gap: 20px;">
                 <div class="rd-card">
                     <div class="ot-card-head">
                         <div class="section-header-title" style="margin: 0;">REQUEST INFORMATION</div>
@@ -1440,14 +1623,17 @@
                             <div class="travel-subtitle"><i class="fa-solid fa-paperclip"></i> Upload Attachment</div>
                             <div class="dropzone-box" onclick="document.getElementById('fileUpload').click()">
                                 <i class="fa-solid fa-cloud-arrow-up" style="font-size: 16px; margin-bottom: 4px;"></i>
-                                <div>Drag &amp; Drop or <span style="color:#2563eb; text-decoration:underline;">Browse Files</span></div>
-                                <div style="font-size: 8px; color:#94a3b8; margin-top:2px;">PDF, PNG, JPG up to 10MB</div>
+                                <div>Drag &amp; Drop or <span style="color:#2563eb; text-decoration:underline;">Browse
+                                        Files</span></div>
+                                <div style="font-size: 8px; color:#94a3b8; margin-top:2px;">PDF, PNG, JPG up to 10MB
+                                </div>
                                 <input type="file" id="fileUpload" style="display:none;">
                             </div>
                         </div>
                     </div>
                     <div class="rd-card">
-                        <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline</div>
+                        <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline
+                        </div>
                         <div class="tl-list" id="rdTimeline"></div>
                     </div>
                 </div>
@@ -1562,9 +1748,11 @@
                                     : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                                 const notiItem = document.createElement('a');
-                                notiItem.href = item.type === 'Job Transfer' && item.kind === 'review'
-                            ? 'hr-processing.html?transfer=' + item.id
-                            : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                                notiItem.href = item.type === 'Hiring Approval' && item.kind === 'review' && item.step_order === 5
+                                ? 'hr-processing.html?hiring=' + item.id
+                                : item.type === 'Job Transfer' && item.kind === 'review'
+                                    ? 'hr-processing.html?transfer=' + item.id
+                                    : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                                 notiItem.className = `noti-card ${cardClass}`;
 
                                 notiItem.innerHTML = `
@@ -1667,13 +1855,13 @@
                         ? p1Data.data
                             .filter(item => {
                                 const role = String(item.approver_role || '')
-                                                .trim()
-                                                .toLowerCase();
+                                    .trim()
+                                    .toLowerCase();
                                 const isLeave = /leave/i.test(String(item.request_type || ''));
 
                                 return role === 'hr' || role === 'hr specialist' ||
-                                (isLeave && (role === 'head of department' || role === 'manager'));
-                                })
+                                    (isLeave && (role === 'head of department' || role === 'manager'));
+                            })
                             .map(item => {
                                 const type = String(item.request_type || '');
 
@@ -1704,7 +1892,7 @@
                     ...(legacyData.pending_approvals || []),
                     ...p1Items
                 ];
-            const approvals = await hrpFilterLeave(approvalsRaw);
+                const approvals = await hrpFilterLeave(approvalsRaw);
 
                 renderItems(
                     'approvalListContainer',
@@ -1713,9 +1901,10 @@
                     false
                 );
 
-                const selected = new URLSearchParams(location.search).get('transfer');
+                const query = new URLSearchParams(location.search);
+                const selected = query.get('transfer') || query.get('hiring');
                 if (selected) {
-                    const item = approvals.find(x => x.request_type === 'Job Transfer' && String(x.id) === selected);
+                    const item = approvals.find(x => x.request_type === (query.has('transfer') ? 'Job Transfer' : 'Hiring Approval') && String(x.id) === selected);
                     if (item) selectRequest(item.source_table, item.request_type, item.id, null, false, true);
                 }
                 renderItems(
@@ -2563,7 +2752,7 @@
 
         // ================= DISBURSEMENT REQUEST DETAIL VIEW =================
         const DB_COLS = [['invoice_date', 'Invoice Date', 'date'], ['invoice_no', 'Invoice No.', 'text'], ['supplier_name', 'Supplier Name', 'text'],
-                         ['description', 'Description', 'text'], ['amount', 'Amount', 'number'], ['remark', 'Reason / Remark', 'text']];
+        ['description', 'Description', 'text'], ['amount', 'Amount', 'number'], ['remark', 'Reason / Remark', 'text']];
 
         function dbParseItems(data) {
             let raw = tvPick(data, 'items', 'disbursement_items', 'expenses');
@@ -2577,8 +2766,10 @@
         function renderDisbForm(data, editing) {
             const root = document.getElementById('disb-form-content');
             if (!window._db) {
-                window._db = { proj_name: String(tvPick(data, 'proj_name', 'project_name')), model_no: String(tvPick(data, 'model_no', 'model_number')),
-                               person_in_charge: String(tvPick(data, 'person_in_charge')), items: dbParseItems(data) };
+                window._db = {
+                    proj_name: String(tvPick(data, 'proj_name', 'project_name')), model_no: String(tvPick(data, 'model_no', 'model_number')),
+                    person_in_charge: String(tvPick(data, 'person_in_charge')), items: dbParseItems(data)
+                };
             }
             const st = window._db;
             root.replaceChildren();
@@ -2706,6 +2897,13 @@
 
         function hrpActions() {
             const box = document.getElementById('rdActions');
+            if (
+                selectedItem.type === 'Hiring Approval' &&
+                window._reqData?.can_approve !== true
+            ) {
+                box.replaceChildren();
+                return;
+            }
             if (selectedItem.isTravelBooking) {
                 box.innerHTML = `
                     <div class="bottom-action-buttons">
@@ -2717,7 +2915,7 @@
                 box.innerHTML = `
                     <div class="bottom-action-buttons">
                         <button class="btn-pill btn-save-draft" onclick="submitDecision('Approved')">Approve</button>
-                        ${selectedItem.type === 'Job Transfer' ? '' : `<button class="btn-pill btn-back" onclick="submitDecision('Revision')">Revision</button>`}
+                        ${['Job Transfer', 'Hiring Approval'].includes(selectedItem.type) ? '' : `<button class="btn-pill btn-back" onclick="submitDecision('Revision')">Revision</button>`}
                         <button class="btn-pill" style="background: #ef4444; color: white;" onclick="submitDecision('Rejected')">Reject</button>
                     </div>`;
             }
@@ -2799,6 +2997,7 @@
             else if (kind === 'overtime') renderOvertimeForm(req);
             else if (kind === 'travel') renderTravelForm(req);
             else if (kind === 'disb') renderDisbForm(req, false);
+            else if (type === 'Hiring Approval') P1Details.renderFields(document.getElementById(roots.generic), type, req);
             else hrpGeneric(req, document.getElementById(roots.generic));
             if (kind === 'travel') hrpCost(req); else document.getElementById('rdCost').replaceChildren();
 
@@ -2813,9 +3012,11 @@
             // Approval timeline (roles/thresholds only; names come from the backend's approval_steps)
             const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement' }[kind];
             const api = Array.isArray(req.approval_steps) ? req.approval_steps : [];
-            const steps = type === 'Job Transfer'
-                ? api.map(step => ({ ...step, acted_by: step.acted_by_name || step.acted_by,
-                    _sub: step.step_label, _stateLabel: step.status }))
+            const steps = ['Job Transfer', 'Hiring Approval'].includes(type)
+                ? api.map(step => ({
+                    ...step, acted_by: step.acted_by_name || step.acted_by,
+                    _sub: step.step_label, _stateLabel: step.status
+                }))
                 : routeKey ? tvBuildTimeline(routeKey, api, req, statusRaw) : api;
             tvRenderTimeline(document.getElementById('rdTimeline'), steps, Object.assign({}, req, kind === 'travel' ? { _bookedLabel: 'Booked' } : {}), statusRaw);
 
@@ -2831,7 +3032,7 @@
             isBookingList = false,
             isP1 = false
         ) {
-            selectedItem = {
+            const selection = selectedItem = {
                 id,
                 table,
                 type,
@@ -2842,15 +3043,19 @@
             };
             document.querySelectorAll('.request-item').forEach(e => e.classList.remove('selected'));
             if (el) el.classList.add('selected');
+            document.getElementById('rdActions').replaceChildren();
+            document.getElementById('detailViewContainer').style.display = 'none';
 
             try {
                 const res = await fetch(`${API_BASE_URL}/request-details?id=${id}&type=${encodeURIComponent(type)}`);
                 const result = await res.json();
 
+                if (selection !== selectedItem) return;
                 if (result.success) {
                     const req = result.data;
-                renderHrpDetail(req, type);
-                document.getElementById('detailViewContainer').scrollIntoView({ behavior: 'smooth' });
+                    selectedItem.step_order = req.current_step?.step_order;
+                    renderHrpDetail(req, type);
+                    document.getElementById('detailViewContainer').scrollIntoView({ behavior: 'smooth' });
                 }
             } catch (err) {
                 console.error("Error fetching request details:", err);
@@ -2858,6 +3063,10 @@
         }
 
         async function submitDecision(action, reason) {
+            if (selectedItem.type === 'Hiring Approval' && action === 'Rejected' && !reason) {
+                reason = window.prompt('Reason for rejection');
+                if (reason === null) return;
+            }
             if (!selectedItem.id || !selectedItem.table) {
                 alert('Please select a request from the list first.');
                 return;
@@ -2883,7 +3092,8 @@
 
                     body = {
                         status: action,
-                        reason: reason || undefined
+                        reason: reason || undefined,
+                        step_order: selectedItem.step_order
                     };
                 } else {
                     // Keep existing legacy HR Processing behaviour.

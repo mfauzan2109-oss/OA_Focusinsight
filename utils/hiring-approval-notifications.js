@@ -1,0 +1,180 @@
+'use strict';
+
+const { sendEmail } = require('./email-service');
+const { canAct } = require('./hiring-approval-workflow');
+
+async function recordEvents(
+    connection, id, requesterId, order, outcome, next
+) {
+    const messages = [];
+
+    async function add(kind, step, status, recipients) {
+        for (const user of recipients) {
+            await connection.query(`
+                INSERT INTO hiring_approval_notifications
+                    (hiring_approval_id, recipient_id,
+                     step_order, kind, outcome)
+                VALUES (?, ?, ?, ?, ?)
+            `, [id, user.user_id, step, kind, status]);
+
+            if (user.email &&
+                (kind !== 'outcome' || status !== 'Pending')) {
+
+                const label = kind === 'review'
+                    ? 'Approval Required'
+                    : status;
+
+                const subject =
+                    `Hiring Approval #${id} - ${label}`;
+
+                messages.push({
+                    to: user.email.trim(),
+                    subject,
+                    text: subject +
+                        '. Please sign in to OA to view your notifications.'
+                });
+            }
+        }
+    }
+
+    const [requester] = await connection.query(`
+        SELECT user_id, email
+        FROM users
+        WHERE user_id = ?
+    `, [requesterId]);
+
+    await add('outcome', order, outcome, requester);
+
+    if (next) {
+        const [users] = await connection.query(`
+            SELECT user_id, department, position, email
+            FROM users
+            WHERE LOWER(TRIM(position)) IN (
+                'manager', 'head of department', 'hod',
+                'vgm', 'ceo', 'chairman', 'hr specialist'
+            )
+        `);
+
+        const reviewers = users.filter(user =>
+            canAct(user, {
+                ...next,
+                status: 'Pending'
+            })
+        );
+
+        if (!reviewers.length) {
+            throw Object.assign(
+                new Error('No eligible Hiring Approval reviewer.'),
+                { status: 409 }
+            );
+        }
+
+        await add(
+            'review',
+            next.step_order,
+            'Pending',
+            reviewers
+        );
+
+    } else if (outcome === 'Approved') {
+        const [cc] = await connection.query(`
+            SELECT u.user_id, u.email
+            FROM users u
+            JOIN hiring_approval_cc_recipients c
+                ON c.user_id = u.user_id
+            WHERE u.user_id <> ?
+        `, [requesterId]);
+
+        await add('cc', order, outcome, cc);
+    }
+
+    return messages;
+}
+
+async function deliver(messages) {
+    const seen = new Set();
+
+    for (const message of messages) {
+        const key = message.to.toLowerCase();
+
+        if (!key || seen.has(key)) continue;
+
+        seen.add(key);
+
+        try {
+            const result = await sendEmail(message);
+
+            if (!result.success) {
+                console.warn(
+                    'Hiring Approval email was not delivered.'
+                );
+            }
+        } catch {
+            console.warn(
+                'Hiring Approval email delivery failed.'
+            );
+        }
+    }
+}
+
+async function inbox(connection, userId) {
+    const [rows] = await connection.query(`
+        SELECT
+            n.hiring_approval_id AS id,
+            'Hiring Approval' AS type,
+            CONCAT(
+                'REQ-HIRING-APPROVAL-',
+                n.hiring_approval_id
+            ) AS form_no,
+            n.kind,
+            n.step_order,
+            n.outcome AS status,
+            DATE_FORMAT(n.created_at, '%Y-%m-%d') AS time,
+            s.approver_role,
+            s.approver_department,
+            u.department,
+            u.position
+        FROM hiring_approval_notifications n
+        JOIN users u
+            ON u.user_id = n.recipient_id
+        LEFT JOIN hiring_approval_steps s
+            ON s.hiring_approval_id = n.hiring_approval_id
+            AND s.step_order = n.step_order
+        WHERE n.recipient_id = ?
+          AND (n.kind <> 'review' OR s.status = 'Pending')
+          AND (
+              n.kind <> 'outcome'
+              OR NOT EXISTS (
+                  SELECT 1
+                  FROM hiring_approval_notifications newer
+                  WHERE newer.hiring_approval_id =
+                        n.hiring_approval_id
+                    AND newer.recipient_id = n.recipient_id
+                    AND newer.kind = 'outcome'
+                    AND newer.step_order > n.step_order
+              )
+          )
+        ORDER BY n.created_at DESC, n.id DESC
+        LIMIT 100
+    `, [userId]);
+
+    return rows
+        .filter(row =>
+            row.kind !== 'review' ||
+            canAct(row, row)
+        )
+        .map(({
+            id, type, form_no, kind,
+            step_order, status, time
+        }) => ({
+            id, type, form_no, kind,
+            step_order, status, time,
+            is_reminder: false
+        }));
+}
+
+module.exports = {
+    recordEvents,
+    deliver,
+    inbox
+};

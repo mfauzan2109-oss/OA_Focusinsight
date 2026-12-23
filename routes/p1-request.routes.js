@@ -1593,7 +1593,10 @@ function requestDetails(req, res) {
         WHERE r.id = ?
     `;
     } else if (reqType.includes('hiring')) {
-        query = `SELECT f.*, u.phone_no, u.email FROM \`hiring_approvals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
+        return res.status(410).json({
+            success: false,
+            message: 'Please use the new Hiring Approval details API.'
+        });
     } else if (reqType.includes('probation')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`probation_confirmations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('contract')) {
@@ -2058,12 +2061,42 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
     WHERE LOWER(employee_id) = LOWER(?)
 `;
 
-                                    db.query(jobTransferQuery, [req_user_id], (jobErr, jobRows) => {
+                                    db.query(jobTransferQuery, [req_user_id], async (jobErr, jobRows) => {
                                         if (jobErr) {
                                             console.error('My Requests Job Transfer error:', jobErr);
                                             return res.status(500).json({
                                                 success: false,
                                                 message: 'Failed to load Job Transfer requests.'
+                                            });
+                                        }
+
+                                        try {
+                                            const [hiringRows] = await db.promise().query(`
+        SELECT
+            h.id,
+            h.requested_by AS employee_id,
+            COALESCE(u.name, h.requested_by COLLATE utf8mb4_general_ci) AS employee_name,
+            'Hiring Approval' AS request_type,
+            'Candidate Assessment' AS details,
+            DATE_FORMAT(h.created_at, '%Y-%m-%d') AS date_submitted,
+            h.created_at,
+            h.status,
+            NULL AS amount,
+            NULL AS last_reminder_sent
+        FROM hiring_approvals h
+        LEFT JOIN users u
+            ON u.user_id = h.requested_by COLLATE utf8mb4_general_ci
+        WHERE LOWER(h.requested_by) = LOWER(?)
+    `, [req_user_id]);
+
+                                            combinedData.push(...hiringRows);
+
+                                        } catch (error) {
+                                            console.error('My Requests Hiring Approval error:', error.code);
+
+                                            return res.status(500).json({
+                                                success: false,
+                                                message: 'Failed to load Hiring Approval requests.'
                                             });
                                         }
 

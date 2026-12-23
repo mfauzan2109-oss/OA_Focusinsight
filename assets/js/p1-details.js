@@ -1,6 +1,33 @@
 // Shared by the Approval Queue and both Request Details pages.
 window.P1Details = (() => {
     const fields = {
+        'hiring approval': [
+            'hiring_department',
+            'candidate_name',
+            'applied_position',
+            'interviewer_name',
+            'interview_date',
+            'interview_time',
+            'join_date',
+            'end_date',
+            'period',
+            'ratings',
+            'total_points',
+            'passing_points',
+            'max_points',
+            'passed',
+            'overall_comment',
+            'conclusion',
+            'propose_role',
+            'recommendation',
+            'current_salary',
+            'reason_for_leaving',
+            'expected_salary',
+            'suggested_salary',
+            'overtime_concerns',
+            'business_trip_concerns',
+            'night_shift'
+        ],
         'job transfer': [
             'transfer_type', 'proposed_transfer_date', 'current_department', 'new_department',
             'current_position', 'new_position', 'current_location', 'new_location',
@@ -22,6 +49,7 @@ window.P1Details = (() => {
     function kind(type) {
         const key = String(type).trim().toLowerCase().replace(/[-_]/g, ' ');
         if (key === 'probation') return 'probation confirmation';
+        if (key === 'hiring approval form') return 'hiring approval';
         return Object.hasOwn(fields, key) ? key : null;
     }
 
@@ -33,6 +61,33 @@ window.P1Details = (() => {
     }
 
     function display(key, value) {
+        if (key === 'passed' && value != null) {
+            return Number(value) === 1 ? 'Passed' : 'Below Passing Points';
+        }
+
+        if (key === 'ratings' && value) {
+            try {
+                const ratings = typeof value === 'string'
+                    ? JSON.parse(value)
+                    : value;
+
+                const labels = {
+                    jobKnowledge: 'Job Knowledge',
+                    relevantExperience: 'Relevant Experience',
+                    verbalCommunication: 'Verbal Communication',
+                    attitude: 'Attitude',
+                    experience: 'Experience'
+                };
+
+                return Object.entries(labels)
+                    .map(([name, label]) =>
+                        `${label}: ${ratings[name] ?? '-'}/5`
+                    )
+                    .join('\n');
+            } catch {
+                return 'Ratings unavailable';
+            }
+        }
         if (value == null || value === '') return '—';
         if (key.endsWith('_salary') || key === 'adjustment_amount') return 'RM ' + Number(value).toFixed(2);
         if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
@@ -63,7 +118,12 @@ window.P1Details = (() => {
         } else {
             add('Submitted By', data.requested_by_name || data.initiator_name || data.requested_by || '—');
         }
-        const keys = key === 'job transfer' ? fields[key] : ['request_date', 'position', 'employment_type', 'employment_date', ...fields[key]];
+        const keys = key === 'job transfer'
+            ? fields[key]
+            : key === 'hiring approval'
+                ? ['request_date', ...fields[key]]
+                : ['request_date', 'position', 'employment_type',
+                    'employment_date', ...fields[key]];
         if (key === 'probation confirmation') {
             keys.push(...Object.keys(data).filter(k => k.startsWith('assessment_')));
         }

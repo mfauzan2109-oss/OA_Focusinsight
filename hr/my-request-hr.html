@@ -888,7 +888,7 @@
                 const typeKey = (req.request_type || '').toLowerCase();
                 const detailUrl = `request-details-hr.html?id=${encodeURIComponent(req.id)}&type=${encodeURIComponent(typeKey)}`;
 
-                const reminderCell = (statusClass === 'pending' && !req._fromProbationApi)
+                const reminderCell = (statusClass === 'pending' && typeKey !== 'hiring approval' && !req._fromProbationApi)
                     ? `<button class="remind-btn" data-id="${escapeHtml(req.id)}" data-type="${escapeHtml(typeKey)}">Remind</button>`
                     : '<span style="color:#cbd5e1;">—</span>';
 

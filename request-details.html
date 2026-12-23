@@ -1941,6 +1941,12 @@
                 const response = await fetch(`/api/request-details?id=${encodeURIComponent(reqId)}&type=${encodeURIComponent(reqType)}`);
                 const result = await response.json();
 
+                if (result.cc_notice && P1Details.kind(reqType) === 'hiring approval') {
+                    const notice = document.createElement('p');
+                    notice.textContent = result.message;
+                    document.querySelector('main').replaceChildren(notice);
+                    return;
+                }
                 if (result.success && result.data) {
                     populateDetails(result.data, reqType);
                 } else {
@@ -2060,7 +2066,10 @@
             statusElem.className = `status-badge status-${statusRaw}`;
 
             const btnReminder = document.getElementById('btnSendReminder');
-            if (btnReminder && P1Details.kind(type) !== 'job transfer') {
+            if (P1Details.kind(type) === 'hiring approval') {
+                if (btnReminder) btnReminder.style.display = 'none';
+                document.getElementById('btnSendEmail').style.display = 'none';
+            } else if (btnReminder && P1Details.kind(type) !== 'job transfer') {
                 if (statusRaw.startsWith('PENDING')) {
                     btnReminder.style.display = 'none';
 

@@ -28,8 +28,6 @@ function requireHRAccess(req, res, next) {
 
     const user = req.session.user;
 
-    // Temporary debug line: remove once the problem is fixed
-    console.log('SESSION USER:', user);
 
     const isHR =
         matchesHR(user.department) ||

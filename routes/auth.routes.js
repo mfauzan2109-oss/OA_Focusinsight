@@ -5,6 +5,10 @@ const db = require('../config/database');
 const router = express.Router();
 
 router.get('/api/notifications', async (req, res) => {
+    if (['employee_id', 'department', 'position'].some(key =>
+        req.query[key] != null && typeof req.query[key] !== 'string')) {
+        return res.status(400).json({ success: false, message: 'Invalid notification parameters.' });
+    }
     const userId = req.query.employee_id;
     const userDept = (req.query.department || '').trim();
     const userPos = (req.query.position || '').trim().toLowerCase();
@@ -14,6 +18,7 @@ router.get('/api/notifications', async (req, res) => {
     }
 
     let transfers = [];
+    let hiringNotifications = [];
     const actor = req.session?.user?.user_id;
     if (actor && String(actor).toLowerCase() === String(userId).toLowerCase()) {
         res.set('Cache-Control', 'no-store');
@@ -21,6 +26,16 @@ router.get('/api/notifications', async (req, res) => {
             transfers = await require('../utils/job-transfer-notifications').inbox(db.promise(), actor);
         } catch (error) {
             console.error('Job Transfer notification lookup failed', error.code);
+        }
+        try {
+            hiringNotifications = await require(
+                '../utils/hiring-approval-notifications'
+            ).inbox(db.promise(), actor);
+        } catch (error) {
+            console.error(
+                'Hiring Approval notification lookup failed',
+                error.code
+            );
         }
     }
 
@@ -37,7 +52,10 @@ router.get('/api/notifications', async (req, res) => {
         db.query(disQuery, [userId], (err2, disResults) => {
             db.query(travelQuery, [userId], (err3, travelResults) => {
                 db.query(otQuery, [userId], (err4, otResults) => {
-                    const notifications = [...transfers];
+                    const notifications = [
+                        ...transfers,
+                        ...hiringNotifications
+                    ];
 
                     const combine = [
                         ...(leaveResults || []),

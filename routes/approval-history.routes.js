@@ -83,12 +83,13 @@ router.get(
 
             const user = users[0];
 
-            const transferOnly = require('../utils/job-transfer-approval').isHRSpecialist(user);
-            if (!transferOnly && !isHistoryApprover(user)) {
+            const specialist = require('../utils/job-transfer-approval').isHRSpecialist(user);
+            const executive = ['ceo', 'chairman'].includes(norm(user.position));
+            if (!specialist && !executive && !isHistoryApprover(user)) {
                 return res.status(403).json({
                     success: false,
                     message:
-                        'Approval History is only available to Manager/HOD or VGM.'
+                        'Access denied.'
                 });
             }
 
@@ -270,11 +271,34 @@ router.get(
             ON s.probation_id = p.id
         WHERE LOWER(s.acted_by) = LOWER(?)
           AND s.status IN ('Approved', 'Rejected')
+    UNION ALL
+
+SELECT
+    CONCAT('REQ-HIRING-APPROVAL-', h.id),
+    h.id,
+    'Hiring Approval',
+    h.requested_by COLLATE utf8mb4_general_ci,
+    COALESCE(u.name, h.requested_by COLLATE utf8mb4_general_ci),
+    h.hiring_department COLLATE utf8mb4_general_ci,
+    NULL,
+    h.created_at,
+    s.status,
+    s.acted_at,
+    s.remarks,
+    s.step_order,
+    s.approver_role
+FROM hiring_approvals h
+JOIN hiring_approval_steps s
+    ON s.hiring_approval_id = h.id
+LEFT JOIN users u
+    ON u.user_id = h.requested_by COLLATE utf8mb4_general_ci
+WHERE LOWER(s.acted_by) = LOWER(?)
+  AND s.status IN ('Approved', 'Rejected')
     ) history
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(8).fill(actorUserId);
+            const params = Array(9).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(
@@ -287,8 +311,9 @@ router.get(
                     .trim()
                     .toLowerCase();
 
-            const visibleRows = transferOnly
-                ? historyRows.filter(row => row.request_type === 'Job Transfer')
+            const visibleRows = specialist || executive
+                ? historyRows.filter(row => row.request_type === 'Hiring Approval' ||
+                    (specialist && row.request_type === 'Job Transfer'))
                 : historyRows;
             let filteredRows = visibleRows;
 
@@ -328,7 +353,7 @@ router.get(
                 count: data.length,
                 data
             });
-            
+
         } catch (error) {
             console.error(
                 'Approval History Error:',

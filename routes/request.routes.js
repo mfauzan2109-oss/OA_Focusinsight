@@ -554,7 +554,10 @@ router.get('/api/request-details', (req, res) => {
     } else if (reqType.includes('job')) {
         query = `SELECT j.*, u.phone_no, u.email FROM \`job_transfer_requests\` j LEFT JOIN users u ON LOWER(j.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE j.id = ?`;
     } else if (reqType.includes('hiring')) {
-        query = `SELECT f.*, u.phone_no, u.email FROM \`hiring_approvals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
+        return res.status(410).json({
+            success: false,
+            message: 'Please use the new Hiring Approval details API.'
+        });
     } else if (reqType.includes('probation')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`probation_confirmations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('contract')) {

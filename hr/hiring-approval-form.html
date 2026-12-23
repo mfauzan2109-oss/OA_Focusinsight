@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,46 +13,179 @@
 
     <style>
         /* Extra styles for the evaluation sections (rating table, radios, yes/no table) */
-        .form-section-title { text-transform: uppercase; letter-spacing: 0.3px; }
-        .rating-note { color: #2563eb; font-weight: 600; font-size: 13px; line-height: 1.6; margin: 0 0 14px; }
-        .rating-note span { display: block; }
+        .form-section-title {
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
 
-        .eval-table { width: 100%; border-collapse: collapse; background: #fff; }
-        .eval-table th, .eval-table td { border: 1px solid #1f2937; padding: 10px 8px; font-size: 13px; text-align: center; color: #111827; }
-        .eval-table td.item-name { text-align: left; padding-left: 14px; }
-        .eval-table thead th { font-weight: 500; }
-        .eval-table input[type="radio"] { width: 16px; height: 16px; cursor: pointer; accent-color: #2563eb; }
-        .eval-table tr.row-invalid td { background: #fef2f2; }
+        .rating-note {
+            color: #2563eb;
+            font-weight: 600;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 0 0 14px;
+        }
 
-        .points-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
-        .passing-points { color: #2563eb; font-weight: 700; font-size: 12px; }
-        .total-points { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
-        .total-points input { width: 90px; text-align: center; font-weight: 700; }
-        .pass-status { font-size: 12px; font-weight: 600; margin-top: 6px; text-align: right; min-height: 16px; }
-        .pass-status.pass { color: #16a34a; }
-        .pass-status.fail { color: #dc2626; }
+        .rating-note span {
+            display: block;
+        }
 
-        .radio-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-        .radio-list label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; cursor: pointer; }
-        .radio-list input[type="radio"] { accent-color: #2563eb; width: 15px; height: 15px; }
+        .eval-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
 
-        .yn-table { width: 100%; max-width: 560px; border-collapse: collapse; background: #fff; }
-        .yn-table th, .yn-table td { border: 1px solid #1f2937; padding: 10px 12px; font-size: 13px; }
-        .yn-table th { text-align: center; font-weight: 500; width: 90px; }
-        .yn-table td.q { text-align: left; }
-        .yn-table td.c { text-align: center; }
-        .yn-table input[type="radio"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
-        .yn-table tr.row-invalid td { background: #fef2f2; }
+        .eval-table th,
+        .eval-table td {
+            border: 1px solid #1f2937;
+            padding: 10px 8px;
+            font-size: 13px;
+            text-align: center;
+            color: #111827;
+        }
 
-        .field-invalid { border-color: #ef4444 !important; }
-        .table-scroll { overflow-x: auto; }
+        .eval-table td.item-name {
+            text-align: left;
+            padding-left: 14px;
+        }
+
+        .eval-table thead th {
+            font-weight: 500;
+        }
+
+        .eval-table input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #2563eb;
+        }
+
+        .eval-table tr.row-invalid td {
+            background: #fef2f2;
+        }
+
+        .points-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        .passing-points {
+            color: #2563eb;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .total-points {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .total-points input {
+            width: 90px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .pass-status {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 6px;
+            text-align: right;
+            min-height: 16px;
+        }
+
+        .pass-status.pass {
+            color: #16a34a;
+        }
+
+        .pass-status.fail {
+            color: #dc2626;
+        }
+
+        .radio-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .radio-list label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 400;
+            cursor: pointer;
+        }
+
+        .radio-list input[type="radio"] {
+            accent-color: #2563eb;
+            width: 15px;
+            height: 15px;
+        }
+
+        .yn-table {
+            width: 100%;
+            max-width: 560px;
+            border-collapse: collapse;
+            background: #fff;
+        }
+
+        .yn-table th,
+        .yn-table td {
+            border: 1px solid #1f2937;
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+
+        .yn-table th {
+            text-align: center;
+            font-weight: 500;
+            width: 90px;
+        }
+
+        .yn-table td.q {
+            text-align: left;
+        }
+
+        .yn-table td.c {
+            text-align: center;
+        }
+
+        .yn-table input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        .yn-table tr.row-invalid td {
+            background: #fef2f2;
+        }
+
+        .field-invalid {
+            border-color: #ef4444 !important;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
     </style>
 </head>
+
 <body>
 
     <aside class="sidebar">
         <div class="sidebar-logo">
-             <img src="../images/company-logo.jpg" class="clean-logo" alt="Focusinsight Logo">
+            <img src="../images/company-logo.jpg" class="clean-logo" alt="Focusinsight Logo">
         </div>
 
         <a href="profile-hr.html" class="user-profile" style="text-decoration: none; display: flex;">
@@ -125,8 +259,17 @@
                                 <input type="text" id="requestDate" disabled>
                             </div>
                             <div class="input-group">
-                                <label for="requesterDept">Department</label>
+                                <label for="requesterDept">Requester Department</label>
                                 <input type="text" id="requesterDept" disabled>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="hiringDepartment">
+                                    Hiring Department<span class="req">*</span>
+                                </label>
+                                <select id="hiringDepartment" required disabled>
+                                    <option value="">Loading departments...</option>
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -165,7 +308,7 @@
                             </div>
                             <div class="input-group">
                                 <label for="period">Period<span class="req">*</span></label>
-                                <input type="text" id="period" placeholder="Auto-filled from Join / End Date" required>
+                                <input type="text" id="period" readonly placeholder="Auto-filled from Join / End Date" required>
                             </div>
                         </div>
                     </div>
@@ -189,7 +332,13 @@
                                         <th rowspan="2" style="width:38%;">Assessment item</th>
                                         <th colspan="5">Assessment level</th>
                                     </tr>
-                                    <tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+                                    <tr>
+                                        <th>1</th>
+                                        <th>2</th>
+                                        <th>3</th>
+                                        <th>4</th>
+                                        <th>5</th>
+                                    </tr>
                                 </thead>
                                 <tbody>
                                     <tr data-rating="jobKnowledge">
@@ -268,10 +417,13 @@
                             <div class="input-group" id="recommendationGroup">
                                 <label>Choose One<span class="req">*</span></label>
                                 <div class="radio-list">
-                                    <label><input type="radio" name="recommendation" value="Strong Hire"> Strong Hire</label>
+                                    <label><input type="radio" name="recommendation" value="Strong Hire"> Strong
+                                        Hire</label>
                                     <label><input type="radio" name="recommendation" value="Hire"> Hire</label>
-                                    <label><input type="radio" name="recommendation" value="Not Suitable, no hire"> Not Suitable, no hire</label>
-                                    <label><input type="radio" name="recommendation" value="2nd round interview required"> 2nd round interview required</label>
+                                    <label><input type="radio" name="recommendation" value="Not Suitable, no hire"> Not
+                                        Suitable, no hire</label>
+                                    <label><input type="radio" name="recommendation"
+                                            value="2nd round interview required"> 2nd round interview required</label>
                                 </div>
                             </div>
                         </div>
@@ -287,7 +439,8 @@
                             </div>
                             <div class="input-group">
                                 <label for="reasonForLeaving">Reason for Leaving Previous Company</label>
-                                <textarea id="reasonForLeaving" rows="3" placeholder="e.g. Career growth, relocation, contract ended"></textarea>
+                                <textarea id="reasonForLeaving" rows="3"
+                                    placeholder="e.g. Career growth, relocation, contract ended"></textarea>
                             </div>
                             <div class="input-group">
                                 <label for="expectedSalary">Expected Salary<span class="req">*</span></label>
@@ -306,7 +459,11 @@
                         <div class="table-scroll">
                             <table class="yn-table" id="remarksTable">
                                 <thead>
-                                    <tr><th style="width:auto;"></th><th>Yes</th><th>No</th></tr>
+                                    <tr>
+                                        <th style="width:auto;"></th>
+                                        <th>Yes</th>
+                                        <th>No</th>
+                                    </tr>
                                 </thead>
                                 <tbody>
                                     <tr data-yn="overtimeConcerns">
@@ -342,260 +499,314 @@
     </main>
 
     <script>
-// Hiring Approval Form (candidate evaluation).
-// Replaces the old hiring-approval-form.js for this page.
-(function () {
-    'use strict';
+        // Hiring Approval Form (candidate evaluation).
+        // Replaces the old hiring-approval-form.js for this page.
+        (function () {
+            'use strict';
 
-    // >>> Set this to the route that saves the form on your server. <<<
-    const SUBMIT_URL = '/api/hiring-approval';
-    const PASSING_POINTS = 15;
-    const MAX_POINTS = 25;
+            const submissionKey = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                byte => byte.toString(16).padStart(2, '0')).join('');
+            const SUBMIT_URL = '/api/hiring-approval';
+            const PASSING_POINTS = 15;
+            const MAX_POINTS = 25;
 
-    const RATING_ITEMS = [
-        ['jobKnowledge', 'Job Knowledge'],
-        ['relevantExperience', 'Relevant Experience'],
-        ['verbalCommunication', 'Verbal Communication'],
-        ['attitude', 'Attitude'],
-        ['experience', 'Experience']
-    ];
-    const YES_NO_ITEMS = [
-        ['overtimeConcerns', 'Overtime concerns?'],
-        ['businessTripConcerns', 'Business Trips / Overseas Travel Concerns?'],
-        ['nightShift', 'Night Shift?']
-    ];
+            const RATING_ITEMS = [
+                ['jobKnowledge', 'Job Knowledge'],
+                ['relevantExperience', 'Relevant Experience'],
+                ['verbalCommunication', 'Verbal Communication'],
+                ['attitude', 'Attitude'],
+                ['experience', 'Experience']
+            ];
+            const YES_NO_ITEMS = [
+                ['overtimeConcerns', 'Overtime concerns?'],
+                ['businessTripConcerns', 'Business Trips / Overseas Travel Concerns?'],
+                ['nightShift', 'Night Shift?']
+            ];
 
-    const $ = id => document.getElementById(id);
-    const val = id => ($(id).value || '').trim();
-    const checked = name => {
-        const el = document.querySelector(`input[name="${name}"]:checked`);
-        return el ? el.value : '';
-    };
-
-    document.addEventListener('DOMContentLoaded', function () {
-        const username = sessionStorage.getItem('username');
-        const userId = sessionStorage.getItem('userId');
-        const department = sessionStorage.getItem('department');
-
-        if (!username || !userId) {
-            window.location.href = 'index.html';
-            return;
-        }
-
-        // ---- Header / sidebar -------------------------------------------------
-        const formattedUserId = userId.toUpperCase();
-        $('sidebarName').textContent = username;
-        $('sidebarMeta').textContent = `${formattedUserId} • ${department || 'General'}`;
-        $('topAvatar').textContent = username.split(' ').map(n => n.charAt(0)).join('').substring(0, 2).toUpperCase();
-
-        const savedAvatar = localStorage.getItem(`userAvatar_${formattedUserId}`);
-        if (savedAvatar) {
-            const img = `<img src="${savedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-            $('sidebarAvatarContainer').innerHTML = img;
-            $('topAvatar').innerHTML = img;
-        }
-
-        // ---- Request information ---------------------------------------------
-        $('requestedBy').value = username;
-        $('requesterDept').value = department || '';
-        $('requestDate').value = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-
-        // ---- Ratings total ----------------------------------------------------
-        function updateTotal() {
-            let total = 0;
-            let answered = 0;
-            RATING_ITEMS.forEach(([name]) => {
-                const v = parseInt(checked(name), 10);
-                if (!isNaN(v)) { total += v; answered++; }
-            });
-            $('totalPoints').value = total;
-
-            const status = $('passStatus');
-            if (answered < RATING_ITEMS.length) {
-                status.textContent = '';
-                status.className = 'pass-status';
-            } else if (total >= PASSING_POINTS) {
-                status.textContent = 'Passed the passing points';
-                status.className = 'pass-status pass';
-            } else {
-                status.textContent = 'Below passing points';
-                status.className = 'pass-status fail';
-            }
-            return total;
-        }
-        document.querySelectorAll('#ratingTable input[type="radio"]').forEach(r => {
-            r.addEventListener('change', () => {
-                r.closest('tr').classList.remove('row-invalid');
-                updateTotal();
-            });
-        });
-        document.querySelectorAll('#remarksTable input[type="radio"]').forEach(r => {
-            r.addEventListener('change', () => r.closest('tr').classList.remove('row-invalid'));
-        });
-        updateTotal();
-
-        // ---- Period from Join / End date -------------------------------------
-        function updatePeriod() {
-            const j = $('joinDate').value;
-            const e = $('endDate').value;
-            if (!j || !e) return;
-            const start = new Date(j);
-            const end = new Date(e);
-            if (end < start) { $('period').value = ''; return; }
-
-            // Both dates count, so measure up to the day AFTER the end date.
-            const endExclusive = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
-            let months = (endExclusive.getFullYear() - start.getFullYear()) * 12 + (endExclusive.getMonth() - start.getMonth());
-            let anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
-            if (anchor > endExclusive) {
-                months--;
-                anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
-            }
-            const days = Math.round((endExclusive - anchor) / 86400000);
-
-            const parts = [];
-            if (months > 0) parts.push(`${months} Month${months > 1 ? 's' : ''}`);
-            if (days > 0) parts.push(`${days} Day${days > 1 ? 's' : ''}`);
-            $('period').value = parts.join(' ') || '1 Day';
-        }
-        $('joinDate').addEventListener('change', updatePeriod);
-        $('endDate').addEventListener('change', updatePeriod);
-
-        // ---- Clear red borders when typing -----------------------------------
-        document.querySelectorAll('#hiringForm input, #hiringForm textarea').forEach(el => {
-            el.addEventListener('input', () => el.classList.remove('field-invalid'));
-        });
-        document.querySelectorAll('input[name="recommendation"]').forEach(r => {
-            r.addEventListener('change', () => $('recommendationGroup').classList.remove('field-invalid'));
-        });
-
-        // ---- Cancel -----------------------------------------------------------
-        $('btnCancel').addEventListener('click', function () {
-            if (confirm('Discard this form and go back?')) {
-                window.location.href = 'hr-operation.html';
-            }
-        });
-
-        // ---- Submit -----------------------------------------------------------
-        $('hiringForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
-
-            const problems = [];
-            let firstBad = null;
-            const mark = (el, msg) => {
-                problems.push(msg);
-                if (el) { el.classList.add('field-invalid'); if (!firstBad) firstBad = el; }
+            const $ = id => document.getElementById(id);
+            const val = id => ($(id).value || '').trim();
+            const checked = name => {
+                const el = document.querySelector(`input[name="${name}"]:checked`);
+                return el ? el.value : '';
             };
 
-            [
-                ['candidateName', 'Candidate Name'], ['appliedPosition', 'Applied Position'],
-                ['interviewerName', 'Interviewer Name'], ['interviewDate', 'Interview Date'],
-                ['interviewTime', 'Interview Time'], ['joinDate', 'Join Date'], ['endDate', 'End Date'],
-                ['period', 'Period'], ['overallComment', 'Overall Comment'], ['conclusion', 'Conclusion'],
-                ['proposeRole', 'Propose Role'], ['expectedSalary', 'Expected Salary'],
-                ['suggestedSalary', 'Suggested Salary']
-            ].forEach(([id, label]) => { if (!val(id)) mark($(id), label); });
+            document.addEventListener('DOMContentLoaded', function () {
+                const username = sessionStorage.getItem('username');
+                const userId = sessionStorage.getItem('userId');
+                const department = sessionStorage.getItem('department');
 
-            if (val('joinDate') && val('endDate') && val('endDate') < val('joinDate')) {
-                mark($('endDate'), 'End Date must be on or after Join Date');
-            }
-
-            RATING_ITEMS.forEach(([name, label]) => {
-                if (!checked(name)) {
-                    const row = document.querySelector(`tr[data-rating="${name}"]`);
-                    row.classList.add('row-invalid');
-                    problems.push(`Rating: ${label}`);
-                    if (!firstBad) firstBad = row;
+                if (!username || !userId) {
+                    window.location.href = '../index.html';
+                    return;
                 }
-            });
 
-            if (!checked('recommendation')) mark($('recommendationGroup'), 'Choose One (recommendation)');
+                // ---- Header / sidebar -------------------------------------------------
+                const formattedUserId = userId.toUpperCase();
+                $('sidebarName').textContent = username;
+                $('sidebarMeta').textContent = `${formattedUserId} • ${department || 'General'}`;
+                $('topAvatar').textContent = username.split(' ').map(n => n.charAt(0)).join('').substring(0, 2).toUpperCase();
 
-            YES_NO_ITEMS.forEach(([name, label]) => {
-                if (!checked(name)) {
-                    const row = document.querySelector(`tr[data-yn="${name}"]`);
-                    row.classList.add('row-invalid');
-                    problems.push(`Extra / Remarks: ${label}`);
-                    if (!firstBad) firstBad = row;
+                const savedAvatar = localStorage.getItem(`userAvatar_${formattedUserId}`);
+                if (savedAvatar) {
+                    const img = `<img src="${savedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+                    $('sidebarAvatarContainer').innerHTML = img;
+                    $('topAvatar').innerHTML = img;
                 }
-            });
 
-            if (problems.length) {
-                alert('Please complete the following:\n\n- ' + problems.join('\n- '));
-                if (firstBad && firstBad.scrollIntoView) firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return;
-            }
+                // ---- Request information ---------------------------------------------
+                $('requestedBy').value = username;
+                $('requesterDept').value = department || '';
+                async function loadHiringDepartments() {
+                    const select = $('hiringDepartment');
 
-            const ratings = {};
-            RATING_ITEMS.forEach(([name]) => { ratings[name] = parseInt(checked(name), 10); });
-            const total = updateTotal();
+                    try {
+                        const response = await fetch(
+                            '/api/hiring-approval/departments',
+                            { cache: 'no-store' }
+                        );
 
-            const payload = {
-                requested_by: userId,
-                requested_by_name: username,
-                department: department || '',
+                        const result = await response.json();
 
-                candidate_name: val('candidateName'),
-                applied_position: val('appliedPosition'),
-                interviewer_name: val('interviewerName'),
-                interview_date: val('interviewDate'),
-                interview_time: val('interviewTime'),
-                join_date: val('joinDate'),
-                end_date: val('endDate'),
-                period: val('period'),
+                        if (!response.ok || !result.success) {
+                            throw new Error(
+                                result.message || 'Unable to load departments.'
+                            );
+                        }
 
-                ratings: ratings,
-                total_points: total,
-                passing_points: PASSING_POINTS,
-                max_points: MAX_POINTS,
-                passed: total >= PASSING_POINTS,
+                        select.replaceChildren(
+                            new Option('Select Hiring Department', '')
+                        );
 
-                overall_comment: val('overallComment'),
-                conclusion: val('conclusion'),
-                propose_role: val('proposeRole'),
-                recommendation: checked('recommendation'),
+                        for (const department of result.data) {
+                            select.add(new Option(department, department));
+                        }
 
-                current_salary: val('currentSalary'),
-                reason_for_leaving: val('reasonForLeaving'),
-                expected_salary: val('expectedSalary'),
-                suggested_salary: val('suggestedSalary'),
+                        if (!result.data.length) {
+                            throw new Error('No eligible hiring departments found.');
+                        }
 
-                overtime_concerns: checked('overtimeConcerns'),
-                business_trip_concerns: checked('businessTripConcerns'),
-                night_shift: checked('nightShift')
-            };
+                        select.disabled = false;
 
-            const btn = $('btnSubmit');
-            btn.disabled = true;
-            const original = btn.textContent;
-            btn.textContent = 'Submitting...';
+                    } catch (error) {
+                        select.replaceChildren(
+                            new Option('Departments unavailable', '')
+                        );
 
-            try {
-                const res = await fetch(SUBMIT_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                        select.disabled = true;
+                        console.error(error);
+                        alert(error.message);
+                    }
+                }
+
+                loadHiringDepartments();
+                $('requestDate').value = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                // ---- Ratings total ----------------------------------------------------
+                function updateTotal() {
+                    let total = 0;
+                    let answered = 0;
+                    RATING_ITEMS.forEach(([name]) => {
+                        const v = parseInt(checked(name), 10);
+                        if (!isNaN(v)) { total += v; answered++; }
+                    });
+                    $('totalPoints').value = total;
+
+                    const status = $('passStatus');
+                    if (answered < RATING_ITEMS.length) {
+                        status.textContent = '';
+                        status.className = 'pass-status';
+                    } else if (total >= PASSING_POINTS) {
+                        status.textContent = 'Passed the passing points';
+                        status.className = 'pass-status pass';
+                    } else {
+                        status.textContent = 'Below passing points';
+                        status.className = 'pass-status fail';
+                    }
+                    return total;
+                }
+                document.querySelectorAll('#ratingTable input[type="radio"]').forEach(r => {
+                    r.addEventListener('change', () => {
+                        r.closest('tr').classList.remove('row-invalid');
+                        updateTotal();
+                    });
                 });
-                const result = await res.json().catch(() => ({}));
+                document.querySelectorAll('#remarksTable input[type="radio"]').forEach(r => {
+                    r.addEventListener('change', () => r.closest('tr').classList.remove('row-invalid'));
+                });
+                updateTotal();
 
-                if (res.ok && result.success !== false) {
-                    alert(result.message || 'Hiring approval form submitted successfully!');
-                    window.location.href = 'my-request.html';
-                } else {
-                    alert('Submission error: ' + (result.message || 'Failed to submit the form.'));
+                // ---- Period from Join / End date -------------------------------------
+                function updatePeriod() {
+                    const j = $('joinDate').value;
+                    const e = $('endDate').value;
+                    if (!j || !e) { $('period').value = ''; return; }
+                    const start = new Date(j + 'T00:00:00');
+                    const end = new Date(e + 'T00:00:00');
+                    if (end < start) { $('period').value = ''; return; }
+
+                    // Both dates count, so measure up to the day AFTER the end date.
+                    const endExclusive = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+                    let months = (endExclusive.getFullYear() - start.getFullYear()) * 12 + (endExclusive.getMonth() - start.getMonth());
+                    let anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
+                    if (anchor > endExclusive) {
+                        months--;
+                        anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
+                    }
+                    const days = Math.round((endExclusive - anchor) / 86400000);
+
+                    const parts = [];
+                    if (months > 0) parts.push(`${months} Month${months > 1 ? 's' : ''}`);
+                    if (days > 0) parts.push(`${days} Day${days > 1 ? 's' : ''}`);
+                    $('period').value = parts.join(' ') || '1 Day';
                 }
-            } catch (err) {
-                console.error('Hiring form submit failed:', err);
-                alert('Submission failed. Please check your network connection.');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = original;
-            }
-        });
-    });
-})();
+                $('joinDate').addEventListener('change', updatePeriod);
+                $('endDate').addEventListener('change', updatePeriod);
+
+                // ---- Clear red borders when typing -----------------------------------
+                document.querySelectorAll('#hiringForm input, #hiringForm textarea').forEach(el => {
+                    el.addEventListener('input', () => el.classList.remove('field-invalid'));
+                });
+                document.querySelectorAll('input[name="recommendation"]').forEach(r => {
+                    r.addEventListener('change', () => $('recommendationGroup').classList.remove('field-invalid'));
+                });
+
+                // ---- Cancel -----------------------------------------------------------
+                $('btnCancel').addEventListener('click', function () {
+                    if (confirm('Discard this form and go back?')) {
+                        window.location.href = 'hr-operation.html';
+                    }
+                });
+
+                // ---- Submit -----------------------------------------------------------
+                $('hiringForm').addEventListener('submit', async function (e) {
+                    e.preventDefault();
+
+                    if (!$('hiringDepartment').value) {
+                        alert('Please select the Hiring Department.');
+                        $('hiringDepartment').focus();
+                        return;
+                    }
+
+                    const problems = [];
+                    let firstBad = null;
+                    const mark = (el, msg) => {
+                        problems.push(msg);
+                        if (el) { el.classList.add('field-invalid'); if (!firstBad) firstBad = el; }
+                    };
+
+                    [
+                        ['candidateName', 'Candidate Name'], ['appliedPosition', 'Applied Position'],
+                        ['interviewerName', 'Interviewer Name'], ['interviewDate', 'Interview Date'],
+                        ['interviewTime', 'Interview Time'], ['joinDate', 'Join Date'], ['endDate', 'End Date'],
+                        ['period', 'Period'], ['overallComment', 'Overall Comment'], ['conclusion', 'Conclusion'],
+                        ['proposeRole', 'Propose Role'], ['expectedSalary', 'Expected Salary'],
+                        ['suggestedSalary', 'Suggested Salary']
+                    ].forEach(([id, label]) => { if (!val(id)) mark($(id), label); });
+
+                    if (val('joinDate') && val('endDate') && val('endDate') < val('joinDate')) {
+                        mark($('endDate'), 'End Date must be on or after Join Date');
+                    }
+
+                    RATING_ITEMS.forEach(([name, label]) => {
+                        if (!checked(name)) {
+                            const row = document.querySelector(`tr[data-rating="${name}"]`);
+                            row.classList.add('row-invalid');
+                            problems.push(`Rating: ${label}`);
+                            if (!firstBad) firstBad = row;
+                        }
+                    });
+
+                    if (!checked('recommendation')) mark($('recommendationGroup'), 'Choose One (recommendation)');
+
+                    YES_NO_ITEMS.forEach(([name, label]) => {
+                        if (!checked(name)) {
+                            const row = document.querySelector(`tr[data-yn="${name}"]`);
+                            row.classList.add('row-invalid');
+                            problems.push(`Extra / Remarks: ${label}`);
+                            if (!firstBad) firstBad = row;
+                        }
+                    });
+
+                    if (problems.length) {
+                        alert('Please complete the following:\n\n- ' + problems.join('\n- '));
+                        if (firstBad && firstBad.scrollIntoView) firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+
+                    const ratings = {};
+                    RATING_ITEMS.forEach(([name]) => { ratings[name] = parseInt(checked(name), 10); });
+                    const total = updateTotal();
+
+                    const payload = {
+                        submission_key: submissionKey,
+                        requested_by: userId,
+                        requested_by_name: username,
+                        department: department || '',
+                        hiring_department: val('hiringDepartment'),
+
+                        candidate_name: val('candidateName'),
+                        applied_position: val('appliedPosition'),
+                        interviewer_name: val('interviewerName'),
+                        interview_date: val('interviewDate'),
+                        interview_time: val('interviewTime'),
+                        join_date: val('joinDate'),
+                        end_date: val('endDate'),
+                        period: val('period'),
+
+                        ratings: ratings,
+                        total_points: total,
+                        passing_points: PASSING_POINTS,
+                        max_points: MAX_POINTS,
+                        passed: total >= PASSING_POINTS,
+
+                        overall_comment: val('overallComment'),
+                        conclusion: val('conclusion'),
+                        propose_role: val('proposeRole'),
+                        recommendation: checked('recommendation'),
+
+                        current_salary: val('currentSalary'),
+                        reason_for_leaving: val('reasonForLeaving'),
+                        expected_salary: val('expectedSalary'),
+                        suggested_salary: val('suggestedSalary'),
+
+                        overtime_concerns: checked('overtimeConcerns'),
+                        business_trip_concerns: checked('businessTripConcerns'),
+                        night_shift: checked('nightShift')
+                    };
+
+                    const btn = $('btnSubmit');
+                    if (btn.disabled) return;
+                    btn.disabled = true;
+                    const original = btn.textContent;
+                    btn.textContent = 'Submitting...';
+
+                    try {
+                        const res = await fetch(SUBMIT_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const result = await res.json().catch(() => ({}));
+
+                        if (res.ok && result.success !== false) {
+                            alert(result.message || 'Hiring approval form submitted successfully!');
+                            window.location.href = 'my-request-hr.html';
+                        } else {
+                            alert('Submission error: ' + (result.message || 'Failed to submit the form.'));
+                        }
+                    } catch (err) {
+                        console.error('Hiring form submit failed:', err);
+                        alert('Submission failed. Please check your network connection.');
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = original;
+                    }
+                });
+            });
+        })();
     </script>
 
-<script src="/assets/js/session-guard.js"></script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
+
 </html>

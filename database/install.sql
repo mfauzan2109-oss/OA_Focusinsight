@@ -30,6 +30,7 @@ SOURCE sql/profile_picture.sql;
 SOURCE sql/recruitment_positions_migration.sql;
 SOURCE sql/leave_date_entries_migration.sql;
 SOURCE sql/hiring_approvals_migration.sql;
+SOURCE sql/hiring_approval_integration.sql;
 SOURCE sql/probation_assessment_migration.sql;
 SOURCE sql/resignations_migration.sql;
 SOURCE sql/salary_adjustments_next_position.sql;

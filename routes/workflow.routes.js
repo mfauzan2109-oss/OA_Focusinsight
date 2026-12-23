@@ -69,6 +69,10 @@ router.post('/api/workflows', (req, res) => {
 
     const cleanType = workflow_type.trim().toLowerCase().replace(/\s+/g, '-');
 
+    if (/^hiring[-_]approval$/.test(cleanType)) {
+        return res.status(403).json({ success: false, message: 'Hiring Approval has a fixed workflow.' });
+    }
+
     const checkQuery = `SELECT id FROM workflows WHERE LOWER(workflow_type) = LOWER(?) LIMIT 1`;
     db.query(checkQuery, [cleanType], (checkErr, checkResults) => {
         if (checkErr) {
@@ -105,6 +109,10 @@ router.put('/api/workflows/:type', (req, res) => {
 
     if (!workflowType || !Array.isArray(steps) || steps.length === 0) {
         return res.status(400).json({ success: false, message: 'Workflow type and at least one step are required.' });
+    }
+
+    if (/^hiring[-_ ]approval$/.test(workflowType)) {
+        return res.status(403).json({ success: false, message: 'Hiring Approval has a fixed workflow.' });
     }
 
     const deleteQuery = `DELETE FROM workflows WHERE LOWER(workflow_type) = LOWER(?)`;

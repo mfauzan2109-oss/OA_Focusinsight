@@ -9,6 +9,7 @@ const probationService = require('../utils/probation-service');
 const salaryAdjustmentApproval = require('../utils/salary-adjustment-approval');
 const p1Approval = require('../utils/p1-approval');
 const jobTransferApproval = require('../utils/job-transfer-approval');
+const hiringApproval = require('../utils/hiring-approval');
 
 const router = express.Router();
 async function openConnection() {
@@ -26,7 +27,7 @@ function endpoint(action) {
             res.json(result);
         } catch (error) {
             const status = error.status || 500;
-            if (status === 500) console.error('Resignation approval error:', error);
+            if (status === 500) console.error('Approval error:', error.code);
             res.status(status).json({
                 success: false, message: status === 500
                     ? 'Unable to process approval. Check the server log.' : error.message
@@ -72,6 +73,21 @@ router.put('/api/approval-queue/:type/:id', requireLogin, (req, res, next) => {
                 request.params.id,
                 request.body.status,
                 request.body.remarks || request.body.comment || request.body.reason || null
+            )
+        )(req, res);
+    }
+
+    if (
+        type === 'hiring approval' ||
+        type === 'hiring-approval' ||
+        type === 'hiring_approval'
+    ) {
+        return endpoint((connection, request) =>
+            hiringApproval.decide(
+                connection,
+                request.session.user.user_id,
+                request.params.id,
+                request.body
             )
         )(req, res);
     }
@@ -182,6 +198,13 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
     );
 
     combined.push(...jobTransferRequests);
+
+    const hiringApprovalRequests = await hiringApproval.queue(
+        connection,
+        req.session.user.user_id
+    );
+
+    combined.push(...hiringApprovalRequests);
 
     const [leaveRequests] = await connection.query(`
     SELECT

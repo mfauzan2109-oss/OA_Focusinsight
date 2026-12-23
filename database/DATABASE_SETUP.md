@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Check the first SQL error before continuing.' 
 & $mysql -u root -p oa_fresh -e "SELECT DATABASE(), COUNT(*) AS tables_created FROM information_schema.tables WHERE table_schema=DATABASE(); SELECT COUNT(*) AS foreign_keys FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE(); SELECT workflow_type, COUNT(*) AS steps FROM workflows GROUP BY workflow_type;"
 ~~~
 
-Expect 49 tables and 13 foreign keys. The configured workflows have five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Loan tables are excluded.
+Expect 52 tables and 15 foreign keys. The configured workflows have five Hiring Approval steps, five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Loan tables are excluded.
 
 ## Execution order
 
@@ -27,6 +27,7 @@ The authoritative list is [install.sql](install.sql). Do not run the directories
    - `sql/recruitment_positions_migration.sql`
    - `sql/leave_date_entries_migration.sql`
    - `sql/hiring_approvals_migration.sql`
+   - `sql/hiring_approval_integration.sql`
    - `sql/probation_assessment_migration.sql`
    - `sql/resignations_migration.sql`
    - `sql/salary_adjustments_next_position.sql`
@@ -42,7 +43,21 @@ Back up the database and test on a restored copy first. Substitute its name for 
 & $mysql -u root -p --default-character-set=utf8mb4 oa_upgrade_copy -e "source database/install.sql"
 ~~~
 
-The installer uses the selected database throughout. It leaves existing rows, historical Loan tables and custom workflow definitions intact. It does not backfill missing values, replace existing column types, rebuild indexes on existing tables or repair partial workflow definitions. Review incompatible legacy schemas and incomplete workflows separately. The Recruitment handler expects the original position_title column and the additional legacy fields from the migration. Apply the installer before deploying that handler.
+The installer uses the selected database throughout. It leaves existing rows, historical Loan tables and custom workflow definitions intact. It does not backfill missing values, replace existing column types, rebuild indexes on existing tables or repair partial workflow definitions outside Hiring Approval. Review incompatible legacy schemas and incomplete workflows separately. The Recruitment handler expects the original position_title column and the additional legacy fields from the migration. Apply the installer before deploying that handler.
+
+## Hiring Approval
+
+Run the installer before starting the updated server. On an otherwise current installation with the parent tables in place, source `sql/hiring_approvals_migration.sql` followed by `sql/hiring_approval_integration.sql`. Rerun the latter even if the original candidate columns already exist. It adds a nullable form submission key with a unique index per requester, fills absent steps and leaves existing decisions and legacy requests intact. Verify five steps in order for the hiring department HOD, VGM, CEO, Chairman and HR Specialist. An incompatible existing role needs manual review.
+
+Populate `hiring_approval_cc_recipients(user_id)` with confirmed account IDs only. No default recipients are included. CC grants no assessment access. The form supplies one submission key per page load. API clients should reuse the same 32-character lowercase hex key when retrying a submission. A duplicate returns HTTP 409.
+
+### Hiring decisions before deployment
+
+- Confirm whether an initiating HR Specialist may also give final approval. This is currently allowed. If separation is required, designate another eligible final reviewer.
+- Confirm whether all HR and Human Resources department members should retain submission and assessment access. CC membership alone grants neither permission.
+- Confirm duplicate handling across reloads and independent API submissions. Requests without a key or with different keys remain separate.
+- Confirm the designated HR and Admin account IDs and the IT recipient before populating the CC table.
+- Verify live SMTP configuration and delivery with approved recipients. Testing used local capture only. Delivery failures are logged after commit without automatic retries.
 
 ## Job Transfer
 
