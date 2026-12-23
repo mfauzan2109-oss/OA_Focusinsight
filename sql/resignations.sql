@@ -47,15 +47,9 @@ CREATE TABLE `resignations` (
   `hr_remarks` text COLLATE utf8mb4_general_ci,
   `supporting_document` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `status` varchar(50) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'Pending',
+  `last_reminder_sent` timestamp NULL DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `resignations`
---
-
-INSERT INTO `resignations` (`id`, `requested_by`, `request_date`, `request_department`, `employee_id`, `employee_name`, `department`, `position`, `employment_type`, `employment_date`, `last_working_date`, `notice_date`, `notice_period`, `reason`, `hr_remarks`, `supporting_document`, `status`, `created_at`) VALUES
-(1, 'Fauzan kedah', '2026-08-28', 'Human Resources', 'mgr002', 'Puan Noraini', 'Human Resources', 'Manager', 'Full Time', '2024-01-01', '2026-08-28', '2026-08-28', '1 month', 'fdf', 'dsfsd', NULL, 'Pending', '2026-08-28 16:07:55');
 
 --
 -- Indexes for dumped tables
@@ -75,7 +69,7 @@ ALTER TABLE `resignations`
 -- AUTO_INCREMENT for table `resignations`
 --
 ALTER TABLE `resignations`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

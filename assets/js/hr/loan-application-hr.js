@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
                 if (result.success) {
                     alert('Loan Application submitted successfully!');
-                    window.location.href = 'my-request.html';
+                    window.location.href = 'my-request-hr.html';
                 } else {
                     errorBanner.textContent = 'Submission error: ' + (result.message || 'Server error.');
                     errorBanner.style.display = 'block';

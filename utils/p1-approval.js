@@ -218,7 +218,7 @@ async function freshUser(connection, userId, lock = false) {
         FROM users
         WHERE LOWER(user_id) = LOWER(?)
         LIMIT 1
-        ${lock ? 'FOR SHARE' : ''}
+        ${lock ? 'LOCK IN SHARE MODE' : ''}
         `,
         [userId]
     );

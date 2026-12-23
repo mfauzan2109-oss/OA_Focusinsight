@@ -509,7 +509,7 @@
             <a href="hr-dashboard.html" class="nav-item"><i class='bx bx-grid-alt'></i> Dashboard</a>
 
             <div class="sidebar-section-title">HR Management</div>
-            <a href="administration.html" class="nav-item"><i class='bx bx-user-check'></i> Administration</a>
+            <a href="user-management.html" class="nav-item"><i class='bx bx-user-check'></i> Administration</a>
             <a href="hr-processing.html" class="nav-item"><i class='bx bx-time-five'></i> HR Processing</a>
             <a href="reports.html" class="nav-item"><i class='bx bx-briefcase'></i> Reports</a>
             <a href="hr-operation.html" class="nav-item "><i class='bx bx-briefcase'></i> HR Operations</a>
@@ -562,7 +562,7 @@
                 </div>
 
                 <!-- User Avatar -->
-                <a href="profile.html" class="user-profile-menu">
+                <a href="profile-hr.html" class="user-profile-menu">
                     <div class="user-avatar-circle" id="topAvatar">--</div>
                     <i class="fa-solid fa-chevron-down dropdown-chevron"></i>
                 </a>
@@ -713,7 +713,7 @@
         const position = sessionStorage.getItem('position');
 
         if (!username || !userId) {
-            window.location.href = "index.html";
+            window.location.href = "../index.html";
             return;
         }
 
@@ -1050,7 +1050,7 @@
 
         document.getElementById('cancelBtn').addEventListener('click', () => {
             localStorage.removeItem(`draft_${formattedUserId}_leaveForm`);
-            window.location.href = 'dashboard.html';
+            window.location.href = 'hr-dashboard.html';
         });
 
         const leaveTypeSelect = document.getElementById('leave-type');

@@ -238,7 +238,7 @@
             <a href="hr-dashboard.html" class="nav-item"><i class='bx bx-grid-alt'></i> Dashboard</a>
 
             <div class="sidebar-section-title">HR Management</div>
-            <a href="administration.html" class="nav-item"><i class='bx bx-user-check'></i> Administration</a>
+            <a href="user-management.html" class="nav-item"><i class='bx bx-user-check'></i> Administration</a>
             <a href="hr-processing.html" class="nav-item"><i class='bx bx-time-five'></i> HR Processing</a>
             <a href="reports.html" class="nav-item"><i class='bx bx-briefcase'></i> Reports</a>
             <a href="hr-operation.html" class="nav-item "><i class='bx bx-briefcase'></i> HR Operations</a>
@@ -279,14 +279,14 @@
                             <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">Loading notifications...</div>
                         </div>
                         <div class="noti-footer">
-                            <a href="my-request.html" class="view-all-link">View All Requests</a>
+                            <a href="my-request-hr.html" class="view-all-link">View All Requests</a>
                         </div>
                     </div>
                 </div>
 
                 <div class="top-bar-divider"></div>
 
-                <a href="profile.html" style="text-decoration: none;">
+                <a href="profile-hr.html" style="text-decoration: none;">
                     <div class="avatar-circle" id="topAvatar">--</div>
                 </a>
             </div>
@@ -603,7 +603,7 @@
 
         if (!username || !userId) {
             alert("Access Denied! Please log in first.");
-            window.location.href = "index.html";
+            window.location.href = "../index.html";
             return;
         }
 
@@ -901,7 +901,7 @@
 
                 if (result.success) {
                     alert('Indian E-Business Visa Application submitted successfully!');
-                    window.location.href = 'my-request.html';
+                    window.location.href = 'my-request-hr.html';
                 } else {
                     alert(result.message || 'Failed to submit form. Please try again.');
                     btnSubmit.disabled = false;
