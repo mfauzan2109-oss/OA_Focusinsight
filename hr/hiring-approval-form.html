@@ -73,11 +73,11 @@
 
             <div class="sidebar-section-title">My Workspace</div>
             <a href="leave-application-hr.html" class="nav-item"><i class='bx bx-file'></i> Application Form</a>
-            <a href="my-request.html" class="nav-item"><i class='bx bx-list-ul'></i> My Request</a>
+            <a href="my-request-hr.html" class="nav-item"><i class='bx bx-list-ul'></i> My Request</a>
         </nav>
 
         <div class="sidebar-footer">
-            <a href="index.html" class="nav-item logout-item"><i class='bx bx-log-out'></i> Sign Out</a>
+            <a href="../index.html" class="nav-item logout-item"><i class='bx bx-log-out'></i> Sign Out</a>
         </div>
     </aside>
 
@@ -378,7 +378,7 @@
         const department = sessionStorage.getItem('department');
 
         if (!username || !userId) {
-            window.location.href = 'index.html';
+            window.location.href = '../index.html';
             return;
         }
 
@@ -580,7 +580,7 @@
 
                 if (res.ok && result.success !== false) {
                     alert(result.message || 'Hiring approval form submitted successfully!');
-                    window.location.href = 'my-request.html';
+                    window.location.href = 'my-request-hr.html';
                 } else {
                     alert('Submission error: ' + (result.message || 'Failed to submit the form.'));
                 }

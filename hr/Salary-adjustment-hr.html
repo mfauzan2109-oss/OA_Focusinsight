@@ -159,7 +159,7 @@
              <img src="../images/company-logo.jpg" class="clean-logo" alt="Focusinsight Logo">
         </div>
 
-        <a href="profile.html" class="user-profile" style="text-decoration: none; display: flex;">
+        <a href="profile-hr.html" class="user-profile" style="text-decoration: none; display: flex;">
             <div class="profile-avatar" id="sidebarAvatarContainer"><i class='bx bx-user'></i></div>
             <div class="profile-info">
                 <h4 id="sidebarName">Loading...</h4>
@@ -168,9 +168,9 @@
         </a>
 
         <nav class="nav-menu">
-            <a href="dashboard.html" class="nav-item"><i class='bx bx-grid-alt'></i> Dashboard</a>
+            <a href="hr-dashboard.html" class="nav-item"><i class='bx bx-grid-alt'></i> Dashboard</a>
 
-            <a href="approval-queue.html" class="nav-item" id="approvalQueueItem" style="display: none;">
+            <a href="../approval-queue.html" class="nav-item" id="approvalQueueItem" style="display: none;">
                 <i class='bx bx-check-shield'></i>
                 <span>Approval Queue</span>
                 <span class="nav-badge" id="approvalQueueBadge" style="display: none;">0</span>
@@ -187,7 +187,7 @@
             <a href="my-request-hr.html" class="nav-item"><i class='bx bx-list-ul'></i> My Request</a>
 
             <div class="sidebar-section-title" id="managementSectionTitle" style="display: none;">Management</div>
-            <a href="salary-adjustment.html" class="nav-item active" id="salaryAdjustmentItem" style="display: none;">
+            <a href="Salary-adjustment-hr.html" class="nav-item active" id="salaryAdjustmentItem" style="display: none;">
                 <i class='bx bx-trending-up'></i> Salary Adjustment
             </a>
         </nav>
@@ -218,7 +218,7 @@
 
                 <div class="top-bar-divider"></div>
 
-                <a href="profile.html" style="text-decoration: none;">
+                <a href="profile-hr.html" style="text-decoration: none;">
                     <div class="avatar-circle" id="topAvatar">--</div>
                 </a>
             </div>
@@ -383,7 +383,7 @@
 
         if (!username || !position) {
             alert("Access Denied! Please log in first.");
-            window.location.href = "index.html";
+            window.location.href = "../index.html";
             return;
         }
 
@@ -649,7 +649,7 @@
         document.getElementById('adjustmentAmount').addEventListener('input', recalcAdjustment);
         setupAdjustmentTypeOthers();
         document.getElementById('salaryAdjustmentForm').addEventListener('submit', handleSubmit);
-        document.getElementById('btnCancel').addEventListener('click', () => { window.location.href = 'dashboard.html'; });
+        document.getElementById('btnCancel').addEventListener('click', () => { window.location.href = 'hr-dashboard.html'; });
     });
     </script>
 

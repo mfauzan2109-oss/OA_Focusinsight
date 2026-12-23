@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (result.success) {
                     alert('Disbursement Form submitted successfully!');
-                    window.location.href = 'my-request.html';
+                    window.location.href = 'my-request-hr.html';
                 } else {
                     errorBanner.textContent = 'Submission error: ' + (result.message || 'Server error.');
                     errorBanner.style.display = 'block';
