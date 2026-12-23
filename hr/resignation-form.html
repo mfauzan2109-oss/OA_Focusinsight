@@ -567,7 +567,7 @@
                 <div class="section-title">Employee Information</div>
                 <div class="form-group">
                     <label>Employee ID <span class="required">*</span></label>
-                    <input type="text" id="empId" name="employee_id" required class="form-control" placeholder="Enter Employee ID">
+                    <input type="text" id="empId" name="employee_id" required readonly class="form-control">
                 </div>
                 <div class="form-group">
                     <label>Employee Name</label>
@@ -616,13 +616,6 @@
                     <textarea id="reason" name="reason" rows="4" required class="form-control" placeholder="Please provide reason for resignation."></textarea>
                 </div>
 
-                <!-- 4. HR REMARKS/ JUSTIFICATION -->
-                <div class="section-title">HR Remarks/ Justification</div>
-                <div class="form-group">
-                    <label>HR Remarks / Justification</label>
-                    <textarea id="hrRemarks" name="hr_remarks" rows="4" class="form-control" placeholder="Please provide comments supporting the recommendation"></textarea>
-                </div>
-
                 <!-- 5. SUPPORTING DOCUMENT -->
                 <div class="form-group">
                     <label>Supporting Document (if applicable)</label>
@@ -652,8 +645,8 @@
     document.addEventListener('DOMContentLoaded', function() {
         const API_BASE = (window.location.port === '3000') ? '' : '';
 
-        const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || 'HR4001';
-        const username = sessionStorage.getItem('username') || 'Chen Jun';
+        const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '';
+        const username = sessionStorage.getItem('username') || '';
         const department = sessionStorage.getItem('department') || 'Human Resources';
         const position = sessionStorage.getItem('position') || sessionStorage.getItem('userPosition') || 'HR Executive';
 
@@ -848,6 +841,10 @@
             clearTimeout(empLookupTimer);
             lookupEmployeeById(empIdInput.value);
         });
+
+        // Everyone files their own resignation.
+        empIdInput.value = userId;
+        lookupEmployeeById(userId);
 
         /* ==============================================================
            FORM LOGIC
