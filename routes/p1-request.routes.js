@@ -3,7 +3,7 @@ const { saveResignationWithWorkflow } = require('../utils/resignation-workflow')
 const { saveSalaryAdjustmentWithWorkflow } = require('../utils/salary-adjustment-workflow');
 const { saveWithApprovalSteps } = require('../utils/p1-workflow');
 const db = require('../config/database');
-const { requireLogin, requireHRAccess } = require('../middleware/auth');
+const { requireLogin, requireHRAccess, isHRUser } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { normalizeFilePath, safeVal, safeNum } = require('../utils/helpers');
 const router = express.Router();
@@ -1453,7 +1453,7 @@ router.post(
 
 router.post(
     '/api/submit-resignation',
-    requireHRAccess,
+    requireLogin,
     upload.single('attachment'),
     (req, res) => {
 
@@ -1462,7 +1462,11 @@ router.post(
         const requesterPosition = req.session.user.position;
         const requesterDepartment = req.session.user.department;
 
-        const employeeId = safeVal(req.body.employee_id, 20);
+        // Only HR may file on behalf of someone else.
+        const isHR = isHRUser(req.session.user);
+        const employeeId = isHR
+            ? safeVal(req.body.employee_id, 20)
+            : requesterId;
 
         const lastWorkingDate =
             safeVal(req.body.last_working_date, 20);
@@ -1476,8 +1480,9 @@ router.post(
         const reason =
             safeVal(req.body.reason, 0);
 
-        const hrRemarks =
-            safeVal(req.body.hr_remarks, 0);
+        const hrRemarks = isHR
+            ? safeVal(req.body.hr_remarks, 0)
+            : null;
 
         const supportingDocument =
             req.file

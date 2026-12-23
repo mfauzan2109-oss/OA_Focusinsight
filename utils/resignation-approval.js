@@ -71,7 +71,7 @@ function validatePending(record, steps) {
 async function freshUser(connection, sessionUserId, lock = false) {
     const [rows] = await connection.query(
         'SELECT user_id, name, position, department FROM users WHERE LOWER(user_id) = LOWER(?) LIMIT 1' +
-        (lock ? ' FOR SHARE' : ''), [sessionUserId]);
+        (lock ? ' LOCK IN SHARE MODE' : ''), [sessionUserId]);
     if (!rows.length) throw problem(401, 'Account not found. Please sign in again.');
     return rows[0];
 }

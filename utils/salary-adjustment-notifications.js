@@ -21,7 +21,7 @@ async function enqueueOutcome(
             SELECT user_id
             FROM users
             WHERE LOWER(user_id) = LOWER(?)
-            FOR SHARE
+            LOCK IN SHARE MODE
             `,
             [record.requested_by]
         );
@@ -54,7 +54,7 @@ async function enqueueOutcome(
                 LEFT JOIN users u
                     ON u.user_id = c.user_id
                 ORDER BY c.user_id
-                FOR SHARE
+                LOCK IN SHARE MODE
             `);
 
         for (const recipient of cc) {

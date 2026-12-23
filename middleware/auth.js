@@ -51,7 +51,12 @@ function requireHRAccess(req, res, next) {
     next();
 }
 
+function isHRUser(user) {
+    return [user.department, user.position, user.role].some(matchesHR);
+}
+
 module.exports = {
+    isHRUser,
     requireLogin,
     requireHRAccess
 };

@@ -36,7 +36,7 @@ async function submit(c, sessionId, body, attachment) {
         await c.beginTransaction(); started = true;
         const requester = await freshUser(c, sessionId, true);
         if (!isHR(requester)) throw problem(403, 'Only HR can initiate probation confirmation.');
-        const [users] = await c.query('SELECT user_id, name, department, position, employment_type, join_date FROM users WHERE LOWER(user_id) = LOWER(?) FOR SHARE', [b.employee_id]);
+        const [users] = await c.query('SELECT user_id, name, department, position, employment_type, join_date FROM users WHERE LOWER(user_id) = LOWER(?) LOCK IN SHARE MODE', [b.employee_id]);
         if (users.length !== 1) throw problem(404, 'Employee not found.');
         const e = users[0];
         if (!norm(e.department)) throw problem(400, 'Employee department is required for HOD approval.');
@@ -318,7 +318,7 @@ async function decide(connection, sessionUserId, idValue, body) {
                 `SELECT user_id
          FROM users
          WHERE LOWER(user_id) = LOWER(?)
-         FOR SHARE`,
+         LOCK IN SHARE MODE`,
                 [record.requested_by]
             );
 
@@ -345,7 +345,7 @@ async function decide(connection, sessionUserId, idValue, body) {
             LEFT JOIN users u
                 ON LOWER(u.user_id) = LOWER(c.user_id)
             ORDER BY c.user_id
-            FOR SHARE
+            LOCK IN SHARE MODE
         `);
 
                 for (const recipient of ccRows) {
