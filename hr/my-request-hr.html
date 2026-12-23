@@ -914,6 +914,28 @@
 
         // Probation confirmations submitted by this HR user.
         // A failure here must never break the rest of the page.
+function requestTimestamp(row) {
+            // Newest-first sorting key: created_at (has the time of day), then date_submitted, then claim_month.
+            const candidates = [row.created_at, row.date_submitted, row.claim_month];
+            for (const value of candidates) {
+                if (value === null || value === undefined || value === '') continue;
+                const text = String(value).trim();
+                const dmy = text.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/);
+                const time = dmy
+                    ? new Date(+dmy[3], +dmy[2] - 1, +dmy[1], +(dmy[4] || 0), +(dmy[5] || 0)).getTime()
+                    : Date.parse(text);
+                if (!Number.isNaN(time)) return time;
+            }
+            return 0;
+        }
+
+        // Latest request first. Same timestamp: higher id first. Rows with no usable date go last.
+        function sortLatestFirst(rows) {
+            return rows.sort((a, b) =>
+                (requestTimestamp(b) - requestTimestamp(a)) ||
+                ((Number(b.id) || 0) - (Number(a.id) || 0)));
+        }
+
         function loadProbationRequests() {
             return fetch(`${API_BASE}/api/probation-confirmations/my-requests`)
                 .then(r => r.json())
@@ -943,6 +965,7 @@
                         request_type: p.request_type,
                         status: p.status,
                         date_submitted: formatProbationDate(p.created_at || p.request_date),
+                        created_at: p.created_at,
                         amount: '-',
                         details: p.employee_name || '',
                         _fromProbationApi: true
@@ -954,6 +977,8 @@
                         // so a notification and its table row match by eye.
                         form_no: `REQ-${(row.request_type || '').toUpperCase()}-${row.id}`
                     }));
+
+                    sortLatestFirst(allRequests);
 
                     updateStats(allRequests);
                     applySearch();
