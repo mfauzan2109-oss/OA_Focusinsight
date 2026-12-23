@@ -24,13 +24,13 @@ SET time_zone = "+00:00";
 -- --------------------------------------------------------
 
 --
--- Table structure for table `india_visa_applications`
+-- Table structure for table `visa_applications`
 --
 -- Columns mirror the INSERT in routes/legacy-forms.routes.js
--- (POST /api/submit-india-visa-application).
+-- (POST /api/submit-visa_applications-application).
 --
 
-CREATE TABLE `india_visa_applications` (
+CREATE TABLE `visa_applications` (
   `id` int NOT NULL,
   `employee_id` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
   `full_name` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -85,9 +85,9 @@ CREATE TABLE `india_visa_applications` (
 --
 
 --
--- Indexes for table `india_visa_applications`
+-- Indexes for table `visa_applications`
 --
-ALTER TABLE `india_visa_applications`
+ALTER TABLE `visa_applications`
   ADD PRIMARY KEY (`id`);
 
 --
@@ -95,9 +95,9 @@ ALTER TABLE `india_visa_applications`
 --
 
 --
--- AUTO_INCREMENT for table `india_visa_applications`
+-- AUTO_INCREMENT for table `visa_applications`
 --
-ALTER TABLE `india_visa_applications`
+ALTER TABLE `visa_applications`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 COMMIT;
 

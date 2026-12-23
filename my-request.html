@@ -947,7 +947,29 @@
                 return `RM ${num.toFixed(2)}`;
             }
 
-            async function fetchUserRequests() {
+            function requestTimestamp(row) {
+                // Newest-first sorting key: created_at (has the time of day), then date_submitted, then claim_month.
+                const candidates = [row.created_at, row.date_submitted, row.claim_month];
+                for (const value of candidates) {
+                    if (value === null || value === undefined || value === '') continue;
+                    const text = String(value).trim();
+                    const dmy = text.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/);
+                    const time = dmy
+                        ? new Date(+dmy[3], +dmy[2] - 1, +dmy[1], +(dmy[4] || 0), +(dmy[5] || 0)).getTime()
+                        : Date.parse(text);
+                    if (!Number.isNaN(time)) return time;
+                }
+                return 0;
+            }
+
+            // Latest request first. Same timestamp: higher id first. Rows with no usable date go last.
+            function sortLatestFirst(rows) {
+                return rows.sort((a, b) =>
+                    (requestTimestamp(b) - requestTimestamp(a)) ||
+                    ((Number(b.id) || 0) - (Number(a.id) || 0)));
+            }
+
+                        async function fetchUserRequests() {
                 try {
                     const response = await fetch(`/api/my-requests?employee_id=${encodeURIComponent(userId)}`);
                     const result = await response.json();
@@ -959,6 +981,8 @@
                         const userOnlyRequests = result.data.filter(row =>
                             row.employee_id && row.employee_id.toString().trim().toLowerCase() === userId.toString().trim().toLowerCase()
                         );
+
+                        sortLatestFirst(userOnlyRequests);
 
                         let pending = 0, approved = 0, rejected = 0;
 

@@ -1723,6 +1723,8 @@ router.get('/api/request-details', requireLogin, (req, res) => {
     `;
     } else if (reqType.includes('loan')) {
         query = `SELECT ln.*, u.phone_no, u.email FROM \`loans\` ln LEFT JOIN users u ON LOWER(ln.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE ln.id = ?`;
+    } else if (reqType.includes('visa')) {
+        query = `SELECT v.*, v.full_name AS employee_name, u.phone_no, u.email FROM \`visa_applications\` v LEFT JOIN users u ON LOWER(v.employee_id COLLATE utf8mb4_general_ci) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE v.id = ?`;
     } else if (reqType.includes('hiring')) {
         query = `SELECT f.*, u.phone_no, u.email FROM \`hiring_approvals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('probation')) {
@@ -2179,12 +2181,62 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
                                                 });
                                             });
 
-                                            combinedData.sort((a, b) =>
-                                                (Date.parse(b.date_submitted) || 0) -
-                                                (Date.parse(a.date_submitted) || 0)
-                                            );
+                                            // India Visa Application
+                                            const visaSql = isManagement
+                                                ? 'SELECT * FROM `visa_applications`'
+                                                : 'SELECT * FROM `visa_applications` WHERE LOWER(`employee_id` COLLATE utf8mb4_general_ci) = LOWER(? COLLATE utf8mb4_general_ci)';
+                                            db.query(visaSql, queryParams, (visaErr, visaRows) => {
+                                                if (visaErr) console.error('My-requests visa query error:', visaErr.message);
+                                                (visaRows || []).forEach(row => {
+                                                    let formattedDate = '—';
+                                                    try { formattedDate = new Date(row.created_at).toISOString().split('T')[0]; } catch (e) { }
+                                                    combinedData.push({
+                                                        id: row.id,
+                                                        employee_id: row.employee_id || '—',
+                                                        employee_name: row.full_name || '—',
+                                                        request_type: 'Visa Application',
+                                                        details: row.port_of_arrival ? `India Visa (${row.port_of_arrival})` : 'India Visa',
+                                                        date_submitted: formattedDate,
+                                                        created_at: row.created_at || null,
+                                                        last_reminder_sent: row.last_reminder_sent || null,
+                                                        amount: '—',
+                                                        status: (row.status || 'Pending').trim()
+                                                    });
+                                                });
 
-                                            return res.json({ success: true, data: combinedData });
+                                                // Probation Confirmation: shown to the HR user who submitted it
+                                                const probSql = `SELECT p.id, p.requested_by, p.employee_id, p.employee_name, p.status, p.created_at,
+                                                        u.name AS requester_name
+                                                    FROM probation_confirmations p
+                                                    LEFT JOIN users u ON LOWER(u.user_id COLLATE utf8mb4_general_ci) = LOWER(p.requested_by COLLATE utf8mb4_general_ci)` +
+                                                    (isManagement ? '' : ' WHERE LOWER(p.requested_by COLLATE utf8mb4_general_ci) = LOWER(? COLLATE utf8mb4_general_ci)');
+                                                db.query(probSql, queryParams, (probErr, probRows) => {
+                                                    if (probErr) console.error('My-requests probation query error:', probErr.message);
+                                                    (probRows || []).forEach(row => {
+                                                        let formattedDate = '—';
+                                                        try { formattedDate = new Date(row.created_at).toISOString().split('T')[0]; } catch (e) { }
+                                                        combinedData.push({
+                                                            id: row.id,
+                                                            employee_id: row.requested_by || '—',
+                                                            employee_name: row.requester_name || row.requested_by || '—',
+                                                            request_type: 'Probation Confirmation',
+                                                            details: `For ${row.employee_name || '—'} (${row.employee_id || '—'})`,
+                                                            date_submitted: formattedDate,
+                                                            created_at: row.created_at || null,
+                                                            last_reminder_sent: null,
+                                                            amount: '—',
+                                                            status: (row.status || 'Pending').trim()
+                                                        });
+                                                    });
+
+                                                    combinedData.sort((a, b) =>
+                                                        (Date.parse(b.date_submitted) || 0) -
+                                                        (Date.parse(a.date_submitted) || 0)
+                                                    );
+
+                                                    return res.json({ success: true, data: combinedData });
+                                                });
+                                            });
                                         });
                                     });
                             });

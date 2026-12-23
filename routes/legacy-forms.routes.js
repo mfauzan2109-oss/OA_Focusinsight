@@ -279,7 +279,7 @@ router.post('/api/submit-resignation', upload.single('attachment'), (req, res) =
 // ==========================================================================
 // API ROUTE: SUBMIT INDIAN E-BUSINESS VISA APPLICATION
 // ==========================================================================
-router.post('/api/submit-india-visa-application',
+router.post('/api/submit-visa-application',
     upload.fields([
         { name: 'photo', maxCount: 1 },
         { name: 'passport_page', maxCount: 1 },
@@ -321,7 +321,7 @@ router.post('/api/submit-india-visa-application',
         const invitationPath = `uploads/${files.invitation_letter[0].filename}`;
 
         const query = `
-            INSERT INTO \`india_visa_applications\`
+            INSERT INTO \`visa_applications\`
             (\`employee_id\`, \`full_name\`, \`department\`, \`position\`, \`ic_passport_no\`, \`phone_no\`,
              \`company_email\`, \`religion\`, \`edu_qualification\`, \`course_qualification\`,
              \`port_of_arrival\`, \`present_address\`, \`permanent_address\`,
