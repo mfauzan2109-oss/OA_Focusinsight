@@ -497,10 +497,10 @@
                 <div class="employee-toolbar">
                     <div class="employee-search">
                         <i class='bx bx-search'></i>
-                        <input type="text" id="employeeSearch" placeholder="Search employee list...">
+                        <input type="text" id="employeeSearch" placeholder="Search by name or staff ID..." autocomplete="off">
                     </div>
                     <button type="button" class="btn-add-employee" id="addEmployeeBtn">
-                        <i class='bx bx-plus'></i> Add Employee
+                        <i class='bx bx-plus'></i> Add Member
                     </button>
                 </div>
 
@@ -520,7 +520,8 @@
                             <!-- Rows added dynamically -->
                         </tbody>
                     </table>
-                    <div class="empty-table-hint" id="employeeEmptyHint">No employee added yet. Click "Add Employee" to add the traveller (one person per travel group).</div>
+                    <div class="empty-table-hint" id="employeeNoMatch" style="display: none;">No member matches your search.</div>
+                    <div class="empty-table-hint" id="employeeEmptyHint">No member added yet. Click "Add Member" to add each traveller in this trip.</div>
                 </div>
             </section>
 
@@ -949,7 +950,7 @@
             // Company rules
             const TRAVEL_ALLOWANCE_PER_DAY = 150;   // RM per day
             const HOTEL_BUDGET_PER_NIGHT = 300;     // RM per room per night
-            const MAX_TRAVELLERS = 1;               // one person per travel group
+            const MAX_TRAVELLERS = 10;              // maximum members in one travel group
 
             // AUTO-SAVE DRAFT LOGIC
             const AUTOSAVE_KEY = `travel_request_draft_${currentEmployeeId}`;
@@ -975,6 +976,9 @@
                             field.dispatchEvent(new Event('input'));
                         }
                     }
+                    if (Array.isArray(draftData.__members)) {
+                        draftData.__members.forEach(m => addEmployeeRow(m));
+                    }
                     calculateAllowance();
                 } catch (err) {
                     console.error('Gagal memuatkan draft:', err);
@@ -991,6 +995,7 @@
                     formDataObj[key] = value;
                 });
 
+                formDataObj.__members = getMemberRows();
                 localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(formDataObj));
             }
 
@@ -1035,53 +1040,111 @@
                 addEmployeeBtn.disabled = full;
                 addEmployeeBtn.style.opacity = full ? '0.5' : '';
                 addEmployeeBtn.style.cursor = full ? 'not-allowed' : '';
-                addEmployeeBtn.title = full ? 'Only one person is allowed per travel group.' : '';
+                addEmployeeBtn.title = full ? `Maximum ${MAX_TRAVELLERS} members per travel group.` : '';
+            }
+
+            // ---- Search above the member table: filter rows by staff ID or name ----
+            const employeeSearchInput = document.getElementById('employeeSearch');
+            const employeeNoMatch = document.getElementById('employeeNoMatch');
+
+            function filterMembers() {
+                if (!employeeTableBody) return;
+                const q = (employeeSearchInput ? employeeSearchInput.value : '').trim().toLowerCase();
+                const rows = Array.from(employeeTableBody.children);
+                let visible = 0;
+                rows.forEach(tr => {
+                    const id = (tr.querySelector('.emp-id')?.value || '').toLowerCase();
+                    const name = (tr.querySelector('.emp-name')?.value || '').toLowerCase();
+                    const match = !q || id.includes(q) || name.includes(q);
+                    tr.style.display = match ? '' : 'none';
+                    if (match) visible++;
+                });
+                if (employeeNoMatch) {
+                    employeeNoMatch.style.display = (q && rows.length > 0 && visible === 0) ? 'block' : 'none';
+                }
+            }
+
+            function clearMemberSearch() {
+                if (employeeSearchInput && employeeSearchInput.value) {
+                    employeeSearchInput.value = '';
+                    filterMembers();
+                }
+            }
+
+            if (employeeSearchInput) {
+                employeeSearchInput.addEventListener('input', filterMembers);
+                // Never leave rows hidden when the form is validated and submitted
+                const submitButton = document.getElementById('submitBtn');
+                if (submitButton) submitButton.addEventListener('click', clearMemberSearch);
+            }
+
+            // Adds one member row. `data` is optional (used when a saved draft is restored).
+            function addEmployeeRow(data) {
+                if (!employeeTableBody) return;
+                if (employeeTableBody.children.length >= MAX_TRAVELLERS) {
+                    alert(`Maximum ${MAX_TRAVELLERS} members per travel group.`);
+                    return;
+                }
+                clearMemberSearch();
+                if (employeeEmptyHint) {
+                    employeeEmptyHint.style.display = 'none';
+                }
+
+                const d = data || {};
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="text" class="table-input emp-id" name="emp_id[]" placeholder="Employee ID" required></td>
+                    <td><input type="text" class="table-input emp-name" name="emp_name[]" placeholder="Full Name" required></td>
+                    <td><input type="tel" class="table-input emp-phone" name="emp_phone[]" placeholder="Phone Number" required></td>
+                    <td><input type="email" class="table-input emp-email" name="emp_email[]" placeholder="Email Address" required></td>
+                    <td>
+                        <select class="table-input emp-purpose" name="emp_purpose[]" required>
+                            <option value="" selected disabled>Select Purpose</option>
+                            <option value="Business">Business</option>
+                            <option value="Training">Training</option>
+                            <option value="Event">Event</option>
+                        </select>
+                    </td>
+                    <td style="text-align: center;">
+                        <button type="button" class="btn-remove-row" aria-label="Remove Row">
+                            <i class='bx bx-trash'></i>
+                        </button>
+                    </td>
+                `;
+                tr.querySelector('.emp-id').value = d.id || '';
+                tr.querySelector('.emp-name').value = d.name || '';
+                tr.querySelector('.emp-phone').value = d.phone || '';
+                tr.querySelector('.emp-email').value = d.email || '';
+                if (d.purpose) tr.querySelector('.emp-purpose').value = d.purpose;
+
+                tr.querySelector('.btn-remove-row').addEventListener('click', () => {
+                    tr.remove();
+                    if (employeeTableBody.children.length === 0 && employeeEmptyHint) {
+                        employeeEmptyHint.style.display = 'block';
+                    }
+                    updateAddEmployeeState();
+                    calculateAllowance();
+                    filterMembers();
+                    saveCurrentFormDraft();
+                });
+
+                employeeTableBody.appendChild(tr);
+                updateAddEmployeeState();
+                calculateAllowance();
             }
 
             if (addEmployeeBtn && employeeTableBody) {
-                addEmployeeBtn.addEventListener('click', () => {
-                    if (employeeTableBody.children.length >= MAX_TRAVELLERS) {
-                        alert('Only one person is allowed per travel group.');
-                        return;
-                    }
-                    if (employeeEmptyHint) {
-                        employeeEmptyHint.style.display = 'none';
-                    }
+                addEmployeeBtn.addEventListener('click', () => addEmployeeRow());
+            }
 
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td><input type="text" class="table-input emp-id" name="emp_id[]" placeholder="Employee ID" required></td>
-                        <td><input type="text" class="table-input emp-name" name="emp_name[]" placeholder="Full Name" required></td>
-                        <td><input type="tel" class="table-input emp-phone" name="emp_phone[]" placeholder="Phone Number" required></td>
-                        <td><input type="email" class="table-input emp-email" name="emp_email[]" placeholder="Email Address" required></td>
-                        <td>
-                            <select class="table-input emp-purpose" name="emp_purpose[]" required>
-                                <option value="" selected disabled>Select Purpose</option>
-                                <option value="Business">Business</option>
-                                <option value="Training">Training</option>
-                                <option value="Event">Event</option>
-                            </select>
-                        </td>
-                        <td style="text-align: center;">
-                            <button type="button" class="btn-remove-row" aria-label="Remove Row">
-                                <i class='bx bx-trash'></i>
-                            </button>
-                        </td>
-                    `;
-
-                    tr.querySelector('.btn-remove-row').addEventListener('click', () => {
-                        tr.remove();
-                        if (employeeTableBody.children.length === 0 && employeeEmptyHint) {
-                            employeeEmptyHint.style.display = 'block';
-                        }
-                        updateAddEmployeeState();
-                        calculateAllowance();
-                    });
-
-                    employeeTableBody.appendChild(tr);
-                    updateAddEmployeeState();
-                    calculateAllowance();
-                });
+            function getMemberRows() {
+                return Array.from(document.querySelectorAll('#employeeTableBody tr')).map(tr => ({
+                    id: tr.querySelector('.emp-id')?.value || '',
+                    name: tr.querySelector('.emp-name')?.value || '',
+                    phone: tr.querySelector('.emp-phone')?.value || '',
+                    email: tr.querySelector('.emp-email')?.value || '',
+                    purpose: tr.querySelector('.emp-purpose')?.value || ''
+                }));
             }
 
             const travelModeSelect = document.getElementById('travel-mode');
@@ -1162,7 +1225,9 @@
                     }
                 }
 
-                currentGrandTotalAllowance = diffDays * TRAVEL_ALLOWANCE_PER_DAY;
+                // RM per person per day, so multiply by the number of members (the applicant counts as 1 when none are added)
+                const memberCount = Math.max(1, document.querySelectorAll('#employeeTableBody tr').length);
+                currentGrandTotalAllowance = diffDays * TRAVEL_ALLOWANCE_PER_DAY * memberCount;
             }
 
             // Hotel budget: estimated price must not exceed RM300 x total nights (one room).
@@ -1252,6 +1317,23 @@
                                 });
                             }
                         });
+
+                        const seenIds = new Set();
+                        for (const m of accompanyingEmployees) {
+                            const idKey = String(m.employee_id).trim().toLowerCase();
+                            if (seenIds.has(idKey)) {
+                                const dupMsg = `Employee ID "${m.employee_id}" is added more than once.`;
+                                if (errorBanner) {
+                                    errorBanner.textContent = dupMsg;
+                                    errorBanner.style.display = 'block';
+                                    errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                } else {
+                                    alert(dupMsg);
+                                }
+                                return;   // the finally block re-enables the Submit button
+                            }
+                            seenIds.add(idKey);
+                        }
 
                         if (accompanyingEmployees.length === 0) {
                             accompanyingEmployees.push({

@@ -1228,9 +1228,16 @@
 
         function isSickSelected() { return leaveTypeSelect.value === 'sick'; }
 
+        // Sick, Hospitalization & Compassionate: can be applied for today and up to 2 days back
+        function backdateDays() { return 2; }
+        function isBackdateType() { return ['sick', 'hospitalization', 'compassionate'].includes(leaveTypeSelect.value); }
+
         function minStartDateStr() {
-            if (isSickSelected()) return dateStr(new Date());
             const d = new Date();
+            if (isBackdateType()) {
+                d.setDate(d.getDate() - backdateDays());
+                return dateStr(d);
+            }
             d.setDate(d.getDate() + 3);
             return dateStr(d);
         }
@@ -1315,8 +1322,10 @@
         function applyLeaveTypeRules() {
             if (startDateHint) {
                 startDateHint.textContent = isSickSelected()
-                    ? '📌 Sick Leave/MC can be requested immediately (same day), including 24/48 hour MC.'
-                    : '📌 Leave must be submitted at least 3 days in advance.';
+                    ? '📌 Sick Leave/MC can be applied for today or up to 2 days back, including 24/48 hour MC.'
+                    : isBackdateType()
+                        ? '📌 This leave can be applied for today or up to 2 days back.'
+                        : '📌 Leave must be submitted at least 3 days in advance.';
             }
             entryRows().forEach(tr => { applyRuleToRow(tr); refreshRow(tr); });
             refreshTotals();
@@ -1483,6 +1492,16 @@
             return diffDays >= 3;
         }
 
+        function isWithinBackdateWindow(startDateValue) {
+            if (!startDateValue) return false;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const start = new Date(startDateValue);
+            start.setHours(0, 0, 0, 0);
+            const diffDays = Math.round((start - today) / (1000 * 60 * 60 * 24));
+            return diffDays >= -backdateDays();
+        }
+
         async function hasOverlappingLeave(startVal, endVal) {
             try {
                 const response = await fetch(`/api/my-requests?employee_id=${encodeURIComponent(userId)}`);
@@ -1531,7 +1550,12 @@
             const earliestStart = leaveEntries.reduce((min, e) => e.start < min ? e.start : min, leaveEntries[0].start);
             const latestEnd = leaveEntries.reduce((max, e) => e.end > max ? e.end : max, leaveEntries[0].end);
 
-            if (leaveTypeSelect.value !== 'sick' && !isAtLeast3DaysAdvance(earliestStart)) {
+            if (isBackdateType()) {
+                if (!isWithinBackdateWindow(earliestStart)) {
+                    alert('This leave can only be applied for today or up to 2 days back. Sila pilih Start Date dari 2 hari lepas sehingga hari ini atau selepasnya.');
+                    return;
+                }
+            } else if (!isAtLeast3DaysAdvance(earliestStart)) {
                 alert('Leave must be submitted at least 3 days in advance. Sila pilih Start Date yang sekurang-kurangnya 3 hari dari hari ini.');
                 return;
             }
