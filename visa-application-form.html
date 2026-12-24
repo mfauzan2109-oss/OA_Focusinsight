@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <style>
         .main-content { padding: 0 !important; }
-        .form-body { padding: 0 24px 40px 24px; max-width: 900px; margin: 0 auto; }
+        .form-body { padding: 0 32px 48px 32px; max-width: 1280px; width: 100%; box-sizing: border-box; margin: 0 auto; }
 
         .profile-avatar img, .avatar-circle img {
             width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
@@ -30,9 +30,9 @@
         .form-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 22px 24px;
-            margin-bottom: 20px;
+            border-radius: 16px;
+            padding: 32px 40px;
+            margin-bottom: 26px;
         }
 
         .form-card-title {
@@ -41,7 +41,7 @@
             color: #030c1b;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            margin-bottom: 16px;
+            margin-bottom: 22px;
         }
 
         .sub-block-title {
@@ -96,6 +96,8 @@
         }
         @media (max-width: 760px) {
             .doc-card-grid { grid-template-columns: 1fr; }
+            .form-body { padding: 0 14px 32px 14px; }
+            .form-card { padding: 22px 18px; }
         }
         .doc-card {
             border: 1px solid #e2e8f0;
@@ -295,7 +297,14 @@
                 <div class="form-grid form-grid-2">
                     <div class="input-group">
                         <label>Educational Qualification<span class="required">*</span></label>
-                        <input type="text" id="eduQualification">
+                        <select id="eduQualification">
+                            <option value="">-- Select --</option>
+                            <option value="SPM">SPM</option>
+                            <option value="Diploma">Diploma</option>
+                            <option value="Degree">Degree</option>
+                            <option value="Master">Master</option>
+                            <option value="PhD">PhD</option>
+                        </select>
                     </div>
                     <div class="input-group">
                         <label>Course / Qualification<span class="required">*</span></label>
