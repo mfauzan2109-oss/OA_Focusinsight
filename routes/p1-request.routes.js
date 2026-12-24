@@ -281,233 +281,212 @@ router.post(
     handleTravelSubmission
 );
 
+// ==========================================================================
+// OVERTIME: one claim per submit. The monthly sheet can contain many dates; they are saved as
+//   - one row in `overtime`        (the claim itself: totals, goes through the approval steps)
+//   - N rows in `overtime_items`   (one per date)
+// All calculations are done here so the numbers cannot be edited from the browser.
+// The old single-day payload (ot_date, start_time, end_time ...) is still accepted.
+// ==========================================================================
+const OT_MEAL_ALLOWANCE = 5.00;        // OT allowance, automatic for 3 hrs or more of payable OT
+const OT_NIGHT_ALLOWANCE = 50.00;      // per ticked day
+const OT_AFTERNOON_ALLOWANCE = 25.00;  // per ticked day
+const OT_MAX_DAYS = 40;
+
 router.post(
     '/api/submit-overtime',
     requireLogin,
     upload.none(),
     async (req, res) => {
 
-        const {
-            ot_date,
-            day_type,
-            start_time,
-            end_time,
-            reason,
-            night_allowance_check,
-            meal_allowance_check
-        } = req.body;
-
         const employee_id = req.session.user.user_id;
         const employee_name = req.session.user.name;
         const department = req.session.user.department;
+        const body = req.body || {};
 
-        if (!ot_date || !start_time || !end_time || !reason) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'OT Date, Start Time, End Time and Reason are required.'
-            });
+        const truthy = v =>
+            ['1', 'true', 'on', 'yes'].includes(String(v === undefined || v === null ? '' : v).trim().toLowerCase());
+
+        // ---- 1. Normalise the request into a list of daily rows ----
+        let rawItems = body.items;
+        if (typeof rawItems === 'string') {
+            try { rawItems = JSON.parse(rawItems); } catch (e) { rawItems = null; }
+        }
+        if (!Array.isArray(rawItems)) {
+            rawItems = [{
+                ot_date: body.ot_date,
+                start_time: body.start_time,
+                end_time: body.end_time,
+                is_holiday: /holiday|sunday/i.test(String(body.day_type || '')),
+                break_minutes: body.break_minutes,
+                night_allowance_check: body.night_allowance_check,
+                afternoon_allowance_check: body.afternoon_allowance_check,
+                reason: body.reason
+            }];
+        }
+
+        if (rawItems.length === 0) {
+            return res.status(400).json({ success: false, message: 'Please enter overtime for at least one date.' });
+        }
+        if (rawItems.length > OT_MAX_DAYS) {
+            return res.status(400).json({ success: false, message: `A claim can contain at most ${OT_MAX_DAYS} dates.` });
         }
 
         function timeToMinutes(time) {
-            const parts = String(time).split(':');
-
-            if (parts.length < 2) {
-                return null;
-            }
-
+            const parts = String(time === undefined || time === null ? '' : time).split(':');
+            if (parts.length < 2) return null;
             const hours = parseInt(parts[0], 10);
             const minutes = parseInt(parts[1], 10);
-
-            if (
-                Number.isNaN(hours) ||
-                Number.isNaN(minutes) ||
-                hours < 0 ||
-                hours > 23 ||
-                minutes < 0 ||
-                minutes > 59
-            ) {
+            if (Number.isNaN(hours) || Number.isNaN(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
                 return null;
             }
-
             return (hours * 60) + minutes;
         }
 
-        const startMinutes =
-            timeToMinutes(start_time);
+        const pad = n => String(n).padStart(2, '0');
+        const fmtTime = mins => `${pad(Math.floor(mins / 60) % 24)}:${pad(mins % 60)}:00`;
 
-        let endMinutes =
-            timeToMinutes(end_time);
+        // ---- 2. Validate every row ----
+        const problems = [];
+        const seenDates = new Set();
+        const parsed = [];
 
-        if (
-            startMinutes === null ||
-            endMinutes === null
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid overtime time.'
+        rawItems.forEach((it, idx) => {
+            const row = it || {};
+            const date = String(row.ot_date || '').trim();
+            const label = date || `Row ${idx + 1}`;
+
+            const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
+            if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== date) {
+                problems.push(`${label}: invalid date.`);
+                return;
+            }
+            if (seenDates.has(date)) {
+                problems.push(`${label}: the same date appears more than once.`);
+                return;
+            }
+            seenDates.add(date);
+
+            const startMinutes = timeToMinutes(row.start_time);
+            let endMinutes = timeToMinutes(row.end_time);
+            if (startMinutes === null || endMinutes === null) {
+                problems.push(`${label}: invalid overtime time.`);
+                return;
+            }
+            if (endMinutes < startMinutes) endMinutes += 24 * 60;      // crosses midnight
+            const totalMinutes = endMinutes - startMinutes;
+            if (totalMinutes <= 0) {
+                problems.push(`${label}: End Time must be after Start Time.`);
+                return;
+            }
+
+            const reason = String(row.reason || '').trim();
+            if (!reason) {
+                problems.push(`${label}: Reason for overtime is required.`);
+                return;
+            }
+
+            // 1 hour of break for every 5 hours worked, unless the employee entered another value
+            let breakMinutes = Math.floor(totalMinutes / 300) * 60;
+            const typedBreak = row.break_minutes;
+            if (typedBreak !== undefined && typedBreak !== null && String(typedBreak).trim() !== '') {
+                const b = Math.round(Number(typedBreak));
+                if (!Number.isFinite(b) || b < 0 || b >= totalMinutes) {
+                    problems.push(`${label}: OT break must be 0 or more and shorter than the overtime hours.`);
+                    return;
+                }
+                breakMinutes = b;
+            }
+
+            // Sunday is always the 2.0 rate. Public holidays are marked by the employee on the sheet.
+            const isHoliday = d.getUTCDay() === 0 || truthy(row.is_holiday);
+
+            parsed.push({
+                date,
+                startMinutes,
+                totalMinutes,
+                breakMinutes,
+                isHoliday,
+                night: truthy(row.night_allowance_check),
+                afternoon: truthy(row.afternoon_allowance_check),
+                reason
             });
+        });
+
+        if (problems.length) {
+            return res.status(400).json({ success: false, message: problems.join(' ') });
         }
 
-        if (endMinutes < startMinutes) {
-            endMinutes += 24 * 60;
-        }
-
-        const totalMinutes =
-            endMinutes - startMinutes;
-
-        if (totalMinutes <= 0) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'End Time must be after Start Time.'
-            });
-        }
-
-        const totalHours =
-            totalMinutes / 60;
-
-        const cleanDayType =
-            String(day_type || '')
-                .trim()
-                .toLowerCase();
-
-        const isHoliday =
-            cleanDayType === 'holiday';
-
-        const nightRequested =
-            ['1', 'true', 'on'].includes(
-                String(
-                    night_allowance_check || ''
-                ).toLowerCase()
-            );
-
-        const mealRequested =
-            ['1', 'true', 'on'].includes(
-                String(
-                    meal_allowance_check || ''
-                ).toLowerCase()
-            );
+        parsed.sort((x, y) => x.date.localeCompare(y.date));
 
         try {
-            const salaryQuery = `
-                SELECT basic_salary
-                FROM users
-                WHERE LOWER(user_id) = LOWER(?)
-                LIMIT 1
-            `;
+            // ---- 3. Salary -> hourly rate ----
+            const salaryResults = await new Promise((resolve, reject) => {
+                db.query(
+                    `SELECT basic_salary FROM users WHERE LOWER(user_id) = LOWER(?) LIMIT 1`,
+                    [employee_id],
+                    (err, rows) => (err ? reject(err) : resolve(rows))
+                );
+            });
 
-            const salaryResults =
-                await new Promise(
-                    (resolve, reject) => {
-                        db.query(
-                            salaryQuery,
-                            [employee_id],
-                            (err, rows) => {
-                                if (err) {
-                                    return reject(err);
-                                }
+            if (!salaryResults || salaryResults.length === 0) {
+                return res.status(404).json({ success: false, message: 'Employee record not found.' });
+            }
 
-                                resolve(rows);
-                            }
-                        );
+            const basicSalary = parseFloat(salaryResults[0].basic_salary) || 0;
+
+            const rateFor = isHoliday => {
+                if (basicSalary > 0) {
+                    if (basicSalary <= 3999.99) {
+                        const multiplier = isHoliday ? 2.0 : 1.5;
+                        return { hourly: (basicSalary / 26 / 8) * multiplier, code: `${multiplier.toFixed(1)}x` };
                     }
-                );
-
-            if (
-                !salaryResults ||
-                salaryResults.length === 0
-            ) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        'Employee record not found.'
-                });
-            }
-
-            const basicSalary =
-                parseFloat(
-                    salaryResults[0].basic_salary
-                ) || 0;
-
-            let hourlyRate = 0;
-            let otRateCode = '';
-
-            if (basicSalary > 0) {
-                if (basicSalary <= 3999.99) {
-                    const ORP =
-                        basicSalary / 26 / 8;
-
-                    const multiplier =
-                        isHoliday
-                            ? 2.0
-                            : 1.5;
-
-                    hourlyRate =
-                        ORP * multiplier;
-
-                    otRateCode =
-                        `${multiplier.toFixed(1)}x`;
-
-                } else {
-                    hourlyRate =
-                        isHoliday
-                            ? 20.00
-                            : 15.00;
-
-                    otRateCode =
-                        isHoliday
-                            ? 'Fixed RM20'
-                            : 'Fixed RM15';
+                    return { hourly: isHoliday ? 20.00 : 15.00, code: isHoliday ? 'Fixed RM20' : 'Fixed RM15' };
                 }
+                return { hourly: 0, code: `${(isHoliday ? 2.0 : 1.5).toFixed(1)}x` };
+            };
 
-            } else {
-                const multiplier =
-                    isHoliday
-                        ? 2.0
-                        : 1.5;
+            // ---- 4. Calculate each row ----
+            const round2 = n => Number(n.toFixed(2));
+            const items = parsed.map(p => {
+                const payableHours = (p.totalMinutes - p.breakMinutes) / 60;
+                const rate = rateFor(p.isHoliday);
+                const otPay = round2(payableHours * rate.hourly);
+                const meal = payableHours >= 3 ? OT_MEAL_ALLOWANCE : 0;
+                const night = p.night ? OT_NIGHT_ALLOWANCE : 0;
+                const afternoon = p.afternoon ? OT_AFTERNOON_ALLOWANCE : 0;
+                return {
+                    date: p.date,
+                    start: fmtTime(p.startMinutes),
+                    end: fmtTime(p.startMinutes + p.totalMinutes),
+                    dayType: p.isHoliday ? 'holiday' : 'weekdays',
+                    rateCode: rate.code,
+                    breakMinutes: p.breakMinutes,
+                    payableHours: round2(payableHours),
+                    otPay,
+                    meal,
+                    night,
+                    afternoon,
+                    reason: p.reason,
+                    total: round2(otPay + meal + night + afternoon)
+                };
+            });
 
-                otRateCode =
-                    `${multiplier.toFixed(1)}x`;
-            }
+            const sum = fn => items.reduce((acc, i) => acc + fn(i), 0);
+            const totalClaim = round2(sum(i => i.total));
+            const totalOtPay = round2(sum(i => i.otPay));
+            const totalPayableHours = sum(i => i.payableHours);
+            const totalBreakMinutes = sum(i => i.breakMinutes);
 
-            const otPayment =
-                totalHours * hourlyRate;
+            const first = items[0];
+            const last = items[items.length - 1];
+            const single = items.length === 1;
 
-            const mealAllowance =
-                mealRequested &&
-                    totalHours >= 3
-                    ? 5.00
-                    : 0.00;
+            const headerReason = single
+                ? first.reason
+                : `Overtime claim: ${items.length} days (${first.date} to ${last.date})`;
 
-            const nightAllowance =
-                nightRequested
-                    ? 20.00
-                    : 0.00;
-
-            const totalClaim =
-                otPayment +
-                mealAllowance +
-                nightAllowance;
-
-            const period =
-                `${totalHours.toFixed(1)} hrs`;
-
-            // 30 minutes break for every 5 consecutive hours (Employment Act 1955).
-            // Calculated here so the stored value cannot be edited from the browser.
-            const breakMinutes =
-                Math.floor(totalHours / 5) * 30;
-
-            const cleanOtPayment =
-                Number(
-                    otPayment.toFixed(2)
-                );
-
-            const cleanTotalClaim =
-                Number(
-                    totalClaim.toFixed(2)
-                );
-
+            // ---- 5. Save the claim + its rows in one transaction ----
             const query = `
                 INSERT INTO overtime
                 (
@@ -523,6 +502,7 @@ router.post(
                     ot_rate,
                     night_allowance,
                     meal_allowance,
+                    afternoon_allowance,
                     break_minutes,
                     reason,
                     total_claim,
@@ -530,7 +510,7 @@ router.post(
                     created_at
                 )
                 VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     'Pending',
                     NOW()
                 )
@@ -542,64 +522,94 @@ router.post(
                 'VGM'
             ];
 
-            if (cleanTotalClaim > 3000) {
-                roles.push(
-                    'CEO',
-                    'Chairman'
-                );
+            if (totalClaim > 3000) {
+                roles.push('CEO', 'Chairman');
             }
 
-            const result =
-                await saveWithApprovalSteps({
-                    type: 'overtime',
+            const result = await saveWithApprovalSteps({
+                type: 'overtime',
 
-                    insertQuery: query,
+                insertQuery: query,
 
-                    values: [
-                        employee_id,
-                        employee_name,
-                        department,
-                        ot_date,
-                        start_time,
-                        end_time,
-                        period,
-                        isHoliday
-                            ? 'holiday'
-                            : 'weekdays',
-                        cleanOtPayment,
-                        otRateCode,
-                        nightRequested ? 1 : 0,
-                        mealRequested &&
-                            totalHours >= 3
-                            ? 1
-                            : 0,
-                        breakMinutes,
-                        reason,
-                        cleanTotalClaim
-                    ],
+                values: [
+                    employee_id,
+                    employee_name,
+                    department,
+                    first.date,
+                    first.start,
+                    first.end,
+                    `${totalPayableHours.toFixed(1)} hrs`,
+                    single ? first.dayType : 'monthly',
+                    totalOtPay,
+                    single ? first.rateCode : 'Monthly',
+                    items.some(i => i.night > 0) ? 1 : 0,
+                    items.some(i => i.meal > 0) ? 1 : 0,
+                    items.some(i => i.afternoon > 0) ? 1 : 0,
+                    totalBreakMinutes,
+                    headerReason,
+                    totalClaim
+                ],
 
-                    roles,
+                roles,
 
-                    department
-                });
+                department,
+
+                afterInsert: async (connection, headerResult) => {
+                    const rows = items.map(i => [
+                        headerResult.insertId,
+                        i.date,
+                        i.start,
+                        i.end,
+                        i.dayType,
+                        i.breakMinutes,
+                        i.payableHours,
+                        i.otPay,
+                        i.meal,
+                        i.night,
+                        i.afternoon,
+                        i.reason,
+                        i.total
+                    ]);
+
+                    await connection.query(
+                        `
+                        INSERT INTO overtime_items
+                        (
+                            overtime_id,
+                            ot_date,
+                            start_time,
+                            end_time,
+                            day_type,
+                            break_minutes,
+                            payable_hours,
+                            ot_pay,
+                            meal_allowance,
+                            night_allowance,
+                            afternoon_allowance,
+                            reason,
+                            item_total
+                        )
+                        VALUES ?
+                        `,
+                        [rows]
+                    );
+                }
+            });
 
             return res.json({
                 success: true,
-                message:
-                    'Overtime claim submitted successfully!',
-                id: result.insertId
+                message: 'Overtime claim submitted successfully!',
+                id: result.insertId,
+                days: items.length,
+                total_claim: totalClaim
             });
 
         } catch (err) {
-            console.error(
-                'Overtime workflow error:',
-                err
-            );
+            console.error('Overtime workflow error:', err);
 
             return res.status(500).json({
                 success: false,
-                message:
-                    'Failed to submit overtime claim.'
+                message: 'Failed to submit overtime claim.'
             });
         }
     }
@@ -1924,7 +1934,24 @@ router.get('/api/request-details', requireLogin, (req, res) => {
             });
         }
 
-        // 5. Leave and Overtime: attach approval history; other types return as before
+        // 4c. Overtime: attach the daily rows of the claim (older single-day claims have none)
+        else if (reqType.includes('overtime')) {
+            return db.query(
+                'SELECT * FROM `overtime_items` WHERE overtime_id = ? ORDER BY ot_date ASC, start_time ASC',
+                [record.id],
+                (itemErr, itemRows) => {
+                    if (itemErr) {
+                        console.error('[overtime_items] id ' + record.id + ':', itemErr.code || itemErr.message);
+                        record.ot_items = [];
+                    } else {
+                        record.ot_items = itemRows || [];
+                    }
+                    return attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
+                }
+            );
+        }
+
+        // 5. Leave: attach approval history; other types return as before
         else {
             return attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
         }

@@ -596,22 +596,6 @@
 
             <form id="hrOvertimeForm">
 
-                <div class="section-title">Project Details (optional)</div>
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label>Project Name</label>
-                        <input type="text" id="projName" name="proj_name" class="form-control" placeholder="e.g. System Upgrade Phase 2">
-                    </div>
-                    <div class="form-group">
-                        <label>Model Number</label>
-                        <input type="text" id="modelNo" name="model_no" class="form-control" placeholder="e.g. MX-2200">
-                    </div>
-                    <div class="form-group">
-                        <label>Person in Charge</label>
-                        <input type="text" id="pic" name="person_in_charge" class="form-control" placeholder="e.g. John Tan">
-                    </div>
-                </div>
-
                 <div class="ot-sheet">
                     <div class="ot-sheet-top">
                         <h2 class="ot-sheet-title">OVERTIME CLAIM FORM</h2>
@@ -648,7 +632,6 @@
                                     <th rowspan="2" style="width:58px;">NIGHT S.<br>ALLOW.</th>
                                     <th rowspan="2" style="width:68px;">AFTERNOON S.<br>ALLOW.</th>
                                     <th rowspan="2">REASON FOR OVERTIME</th>
-                                    <th rowspan="2" style="width:70px;">SIGN</th>
                                 </tr>
                                 <tr>
                                     <th style="width:84px;">FROM</th>
@@ -668,23 +651,12 @@
                                     <td id="totMeal">RM 0.00</td>
                                     <td id="totNight">RM 0.00</td>
                                     <td id="totAft">RM 0.00</td>
-                                    <td colspan="2"></td>
+                                    <td></td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
 
-                    <div class="ot-rules" id="phNote"></div>
-
-                    <div class="ot-rules">
-                        <b>Rates:</b> Monday to Saturday = 1.5, Sunday and public holiday = 2.0. Public holidays are marked <b>PH</b> automatically; tick or untick PH under the date to correct a day.
-                        <b>OT ALLOW.</b> (OT refreshment, RM 5) is applied automatically for 3 hrs or more of OT.
-                        <b>NIGHT S. ALLOW.</b> (FI, RM 50 per day) is added when ticked for that date.
-                        <b>AFTERNOON S. ALLOW.</b> (RM 25 per day) is added when ticked for that date.
-                        <b>OT BREAK DURATION:</b> filled in automatically, 1 hour for every 5 hours worked (5 hrs = 1, 10 hrs = 2). You can type another value if your break was different; clear the box to go back to the automatic value. The break is unpaid and is deducted from the OT hours.
-                        <b>TOTAL</b> row shows hours for the 1.5, 2.0 and break columns, and RM for the three allowance columns.
-                        Each date with overtime is submitted as its own claim for approval.
-                    </div>
                 </div>
 
                 <div class="form-actions">
@@ -1056,20 +1028,16 @@
             let html = '';
             let separatorDone = false;
             const holidayMap = buildHolidayMap();
-            const periodHolidays = [];
-            let missingYear = false;
 
             for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
                 if (!separatorDone && d.getDate() === 1) {
-                    html += '<tr class="sep"><td colspan="11"></td></tr>';
+                    html += '<tr class="sep"><td colspan="10"></td></tr>';
                     separatorDone = true;
                 }
                 const key = ymd(d);
                 const dow = d.getDay();
                 const isSun = dow === 0;
                 const holName = holidayMap.get(key) || '';
-                if (holName) periodHolidays.push(`${d.getDate()} ${MON_SHORT[d.getMonth()]} - ${holName}`);
-                if (!HOLIDAY_YEARS.includes(d.getFullYear())) missingYear = true;
                 html += `
                 <tr data-date="${key}" data-sun="${isSun ? 1 : 0}" class="${isSun ? 'is-sun' : ''}">
                     <td class="c-date" ${holName ? `title="${holName.replace(/"/g, '&quot;')}"` : ''}>
@@ -1086,22 +1054,10 @@
                     <td><input type="checkbox" id="night_${key}" title="Tick if the night allowance applies"></td>
                     <td><input type="checkbox" id="aft_${key}"></td>
                     <td><input type="text" class="reason-in" id="reason_${key}" aria-label="Reason ${key}"></td>
-                    <td class="c-sign"></td>
                 </tr>`;
             }
             sheetBody.innerHTML = html;
             recalcAll();
-
-            const note = document.getElementById('phNote');
-            if (note) {
-                const where = HOLIDAY_STATE.trim() ? `${HOLIDAY_STATE.trim()} and nationwide` : 'nationwide';
-                let text = periodHolidays.length
-                    ? `<b>Public holidays in this period (marked PH automatically, ${where}):</b> ${periodHolidays.join('; ')}.`
-                    : `<b>No public holidays in this period</b> (${where}).`;
-                if (!HOLIDAY_STATE.trim()) text += ' State holidays are not included.';
-                if (missingYear) text += ' <b>Holiday data is missing for part of this period, so tick PH yourself where needed.</b>';
-                note.innerHTML = text;
-            }
         }
 
         // True when OT crosses midnight and ends at 1:00 AM or later (e.g. 18:00 -> 01:30)
@@ -1331,77 +1287,53 @@
             if (problems.length) { showError(problems); return; }
             if (!entries.length) { showError(['Please enter overtime From / To times for at least one date.']); return; }
 
-            if (entries.length > 1 &&
-                !confirm(`Submit ${entries.length} overtime claims? Each date is sent as a separate claim for approval.`)) {
-                return;
-            }
 
             submitBtn.disabled = true;
             submitBtn.textContent = 'Submitting...';
 
-            const failed = [];
-            let okCount = 0;
-
-            for (const r of entries) {
-                const payload = {
-                    employee_id: userId,
-                    employee_name: username,
-                    department: department,
-                    proj_name: document.getElementById('projName')?.value?.trim() || '',
-                    model_no: document.getElementById('modelNo')?.value?.trim() || '',
-                    person_in_charge: document.getElementById('pic')?.value?.trim() || '',
+            // ONE claim for the whole month: all dates travel together
+            const payload = {
+                employee_id: userId,
+                employee_name: username,
+                department: department,
+                claim_period: document.getElementById('otPeriod').value,
+                items: entries.map(r => ({
                     ot_date: r.key,
                     start_time: r.start,
                     end_time: r.end,
-                    period: `${r.totalHours.toFixed(1)} hrs`,
-                    day_type: r.isHoliday ? 'Sunday & Public Holiday' : 'Weekdays & Saturday',
-                    ot_allowance: r.otPayment.toFixed(2),
-                    ot_rate: r.otMultiplier,
-                    night_allowance_check: r.nightEligible ? 1 : 0,
-                    night_allowance_amount: r.nightEligible ? '50.00' : '0.00',
-                    meal_allowance_check: r.mealEligible ? 1 : 0,
-                    afternoon_allowance_check: r.afternoon ? 1 : 0,
-                    afternoon_allowance_amount: r.afternoon ? '25.00' : '0.00',
+                    is_holiday: r.isHoliday ? 1 : 0,
                     break_minutes: r.breakMinutes,
-                    total_claim: r.totalClaim.toFixed(2),
+                    night_allowance_check: r.nightEligible ? 1 : 0,
+                    afternoon_allowance_check: r.afternoon ? 1 : 0,
                     reason: r.reason
-                };
+                }))
+            };
 
-                try {
-                    const response = await fetch('/api/submit-overtime', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    const result = await response.json();
+            try {
+                const response = await fetch('/api/submit-overtime', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
 
-                    if (result.success) {
-                        okCount++;
-                        resetRow(r.key);          // so a retry never sends it twice
-                    } else {
-                        failed.push(`${rowLabel(r.key)}: ${result.message || 'Server error.'}`);
-                    }
-                } catch (err) {
-                    console.error('Error submitting overtime claim:', err);
-                    failed.push(`${rowLabel(r.key)}: could not reach the server.`);
+                if (result.success) {
+                    clearFormDraft();
+                    alert(entries.length > 1 ? `Overtime claim for ${entries.length} days submitted successfully!` : 'Overtime Claim submitted successfully!');
+                    const newId = result.id || '';
+                    window.location.href = '/hr/my-request-hr.html';
+                    return;
                 }
+                saveFormDraft();
+                showError([result.message || 'Server error. Your sheet is kept - please fix and resubmit.']);
+            } catch (err) {
+                console.error('Error submitting overtime claim:', err);
+                saveFormDraft();
+                showError(['Could not reach the server. Your sheet is kept - please try again.']);
             }
 
-            recalcAll();
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
-
-            if (!failed.length) {
-                clearFormDraft();
-                alert(okCount > 1 ? `${okCount} overtime claims submitted successfully!` : 'Overtime Claim submitted successfully!');
-                window.location.href = '/hr/my-request-hr.html';
-            } else {
-                saveFormDraft();
-                showError([
-                    `${okCount} claim(s) submitted, ${failed.length} failed. The failed dates are still on the sheet so you can fix and resubmit:`,
-                    ...failed
-                ]);
-            }
         });
     });
     </script>
