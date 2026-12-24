@@ -364,6 +364,48 @@
         .noti-badge.noti-badge-pop {
             animation: notiBadgePop 0.4s ease-out;
         }
+
+        /* --- OVERTIME CLAIM SHEET (paper form layout) --- */
+        .ot-sheet { background:#fff; color:#111827; font-size:12px; }
+        .ot-sheet-top { display:flex; justify-content:flex-end; align-items:center; margin-bottom:10px; gap:12px; }
+        .ot-sheet-title { font-size:18px; font-weight:800; letter-spacing:.3px; margin:0; text-align:right; }
+        .ot-bar { background:#bcd7ee; border:1px solid #1f2937; border-bottom:0; padding:3px 6px; font-weight:700; font-size:11px; text-transform:uppercase; }
+        .ot-info { width:100%; border-collapse:collapse; margin-bottom:12px; }
+        .ot-info td { border:1px solid #1f2937; padding:0; height:24px; font-size:11px; }
+        .ot-info td.k { width:15%; padding:2px 6px; background:#fff; white-space:nowrap; }
+        .ot-info td.v { width:35%; }
+        .ot-info input, .ot-info select { width:100%; height:24px; border:0; background:transparent; padding:2px 6px; font:inherit; font-size:11px; box-sizing:border-box; outline:none; }
+        .ot-info input:read-only { color:#111827; }
+        .ot-info input:focus, .ot-info select:focus { background:#eff6ff; }
+
+        .ot-scroll { overflow-x:auto; }
+        .ot-table { width:100%; min-width:900px; border-collapse:collapse; }
+        .ot-table th { background:#bcd7ee; border:1px solid #1f2937; padding:4px 3px; font-size:10px; font-weight:700; text-align:center; line-height:1.25; }
+        .ot-table td { border:1px solid #1f2937; padding:0; height:26px; text-align:center; font-size:11px; }
+        .ot-table td.c-date { width:62px; background:#f1f5f9; font-weight:700; position:relative; }
+        .ot-table td.c-date .d-num { font-size:12px; line-height:1.1; }
+        .ot-table td.c-date .d-dow { font-size:9px; font-weight:500; color:#64748b; line-height:1; }
+        .ot-table td.c-date .ph-chip { display:inline-flex; align-items:center; gap:2px; font-size:8px; font-weight:700; color:#64748b; cursor:pointer; margin-top:1px; }
+        .ot-table td.c-date .ph-chip input { width:10px; height:10px; margin:0; accent-color:#dc2626; }
+        .ot-table tr.is-sun td.c-date, .ot-table tr.is-ph td.c-date { background:#fee2e2; }
+        .ot-table tr.is-ph td.c-date .ph-chip { color:#b91c1c; }
+        .ot-table input[type="time"] { width:100%; height:26px; border:0; background:transparent; font:inherit; font-size:11px; text-align:center; padding:0 2px; box-sizing:border-box; outline:none; }
+        .ot-table input.reason-in { width:100%; height:26px; border:0; background:transparent; font:inherit; font-size:11px; padding:0 6px; box-sizing:border-box; outline:none; text-align:left; }
+        .ot-table input[type="time"]:focus, .ot-table input.reason-in:focus { background:#eff6ff; }
+        .ot-table input.brk-in { width:100%; height:26px; border:0; background:transparent; font:inherit; font-size:11px; text-align:center; padding:0 2px; box-sizing:border-box; outline:none; color:#1d4ed8; font-weight:600; -moz-appearance:textfield; appearance:textfield; }
+        .ot-table input.brk-in::-webkit-outer-spin-button, .ot-table input.brk-in::-webkit-inner-spin-button { -webkit-appearance:none; appearance:none; margin:0; }
+        .ot-table input.brk-in:focus { background:#eff6ff; }
+        .ot-table input[type="checkbox"] { width:14px; height:14px; accent-color:#2563eb; cursor:pointer; vertical-align:middle; }
+        .ot-table input[type="checkbox"]:disabled { cursor:not-allowed; opacity:.55; }
+        .ot-table td.c-h15, .ot-table td.c-h20, .ot-table td.c-brk { color:#1d4ed8; font-weight:600; }
+        .ot-table tr.sep td { background:#000; height:12px; padding:0; border-color:#000; }
+        .ot-table tr.row-invalid td { background:#fef2f2; }
+        .ot-table tfoot td { background:#bcd7ee; font-weight:700; height:28px; color:#1d4ed8; }
+        .ot-table tfoot td.lbl { color:#111827; }
+        .ot-table tfoot td.claim { color:#111827; text-align:right; padding-right:10px; white-space:nowrap; }
+        .ot-rules { font-size:10.5px; color:#64748b; line-height:1.55; margin:8px 0 14px; }
+        .ot-rules b { color:#475569; }
+
     </style>
 </head>
 <body>
@@ -454,105 +496,80 @@
             </div>
 
             <form id="overtimeForm">
-                
-                <div class="section-title">EMPLOYEE INFORMATION</div>
-                <div class="emp-grid">
-                    <div class="form-group">
-                        <label for="empId">Employee ID</label>
-                        <input type="text" id="empId" name="employee_id" readonly class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label for="empName">Employee Name</label>
-                        <input type="text" id="empName" name="employee_name" readonly class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label for="empDept">Department</label>
-                        <input type="text" id="empDept" name="department" readonly class="form-control">
-                    </div>
-                    <div class="form-group" style="display: none;">
-                        <label for="basicSalary">Basic Salary (Auto)</label>
-                        <input type="text" id="basicSalary" name="basic_salary" readonly placeholder="Fetching..." class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label for="otProjName">Project Name</label>
-                        <input type="text" id="otProjName" name="proj_name" class="form-control" placeholder="e.g. System Upgrade Phase 2">
-                    </div>
-                    <div class="form-group">
-                        <label for="otModelNo">Model Number</label>
-                        <input type="text" id="otModelNo" name="model_no" class="form-control" placeholder="e.g. MX-2200">
-                    </div>
-                    <div class="form-group">
-                        <label for="otPic">Person in Charge</label>
-                        <input type="text" id="otPic" name="person_in_charge" class="form-control" placeholder="e.g. John Tan">
-                    </div>
-                </div>
 
-                <div class="section-title">OVERTIME DETAILS</div>
-                <div class="details-grid">
-                    
-                    <div>
-                        <div class="form-group">
-                            <label for="otDate">Date *</label>
-                            <input type="date" id="otDate" name="ot_date" required class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label for="endTime">End Time *</label>
-                            <input type="time" id="endTime" name="end_time" required class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label for="dayType">Day Type :</label>
-                            <select id="dayType" name="day_type" class="form-control">
-                                <option value="weekdays">Weekdays & Saturday</option>
-                                <option value="holiday">Sunday & Public Holiday</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="otAllowance">OT Allowance:</label>
-                            <input type="text" id="otAllowance" name="ot_allowance" readonly value="RM 0.00" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label for="otRate">OT rate:</label>
-                            <input type="text" id="otRate" name="ot_rate" readonly value="-" class="form-control">
-                        </div>
+                <div class="ot-sheet">
+                    <div class="ot-sheet-top">
+                        <h2 class="ot-sheet-title">OVERTIME CLAIM FORM</h2>
                     </div>
 
-                    <div>
-                        <div class="form-group">
-                            <label for="startTime">Start Time *</label>
-                            <input type="time" id="startTime" name="start_time" required class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label for="period">Period *</label>
-                            <input type="text" id="period" name="period" readonly placeholder="0.0 hrs" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label for="otBreak">OT Break Duration</label>
-                            <input type="text" id="otBreak" name="ot_break_display" readonly value="None" class="form-control">
-                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">30 minutes break for every 5 consecutive hours of work (Employment Act 1955)</div>
-                        </div>
-                        
-                        <div class="checkbox-group">
-                            <div>
-                                <label for="nightAllowanceCheck" style="font-size: 13px; font-weight: 600; color: #475569; cursor: pointer;">Night Allowance (FI) (RM 20)</label>
-                                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">FI: OT from 6:00 PM, continuing until 1:00 AM</div>
-                                <div class="rule-warning" id="nightWarning" style="display: none;">Only when OT starts at 6:00 PM or later and continues until 1:00 AM or later</div>
-                            </div>
-                            <input type="checkbox" id="nightAllowanceCheck" name="night_allowance_check">
-                        </div>
-                        <div class="checkbox-group">
-                            <div>
-                                <label for="mealAllowanceCheck" style="font-size: 13px; font-weight: 600; color: #475569;">OT Refreshment (RM 5)</label>
-                                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Applied automatically for 3 hrs or more of OT</div>
-                            </div>
-                            <input type="checkbox" id="mealAllowanceCheck" name="meal_allowance_check" disabled>
-                        </div>
+                    <div class="ot-bar">Employee Information</div>
+                    <table class="ot-info">
+                        <tr>
+                            <td class="k">Employee Name</td>
+                            <td class="v"><input type="text" id="empName" name="employee_name" readonly></td>
+                            <td class="k">Period</td>
+                            <td class="v">
+                                <select id="otPeriod" name="ot_period" aria-label="Claim period"></select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="k">Employee No.</td>
+                            <td class="v"><input type="text" id="empId" name="employee_id" readonly></td>
+                            <td class="k">Department</td>
+                            <td class="v"><input type="text" id="empDept" name="department" readonly></td>
+                        </tr>
+                    </table>
+                    <input type="hidden" id="basicSalary" name="basic_salary">
 
-                        <div class="form-group" style="margin-top: 14px;">
-                            <label for="reason">Reason / Description *</label>
-                            <textarea id="reason" name="reason" rows="7" required placeholder="Provide a brief description of your overtime reason..." class="form-control" style="resize: vertical;"></textarea>
-                        </div>
+                    <div class="ot-scroll">
+                        <table class="ot-table" id="otTable">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" style="width:62px;">DATE</th>
+                                    <th colspan="2">OVERTIME</th>
+                                    <th colspan="2">OT RATE (Hours)</th>
+                                    <th rowspan="2" style="width:66px;">OT Break<br>Duration</th>
+                                    <th rowspan="2" style="width:52px;">OT<br>ALLOW.</th>
+                                    <th rowspan="2" style="width:58px;">NIGHT S.<br>ALLOW.</th>
+                                    <th rowspan="2" style="width:68px;">AFTERNOON S.<br>ALLOW.</th>
+                                    <th rowspan="2">REASON FOR OVERTIME</th>
+                                    <th rowspan="2" style="width:70px;">SIGN</th>
+                                </tr>
+                                <tr>
+                                    <th style="width:84px;">FROM</th>
+                                    <th style="width:84px;">TO</th>
+                                    <th style="width:52px;">1.5</th>
+                                    <th style="width:52px;">2.0</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sheetBody"></tbody>
+                            <tfoot>
+                                <tr>
+                                    <td></td>
+                                    <td colspan="2" class="lbl">TOTAL</td>
+                                    <td id="tot15">0.00</td>
+                                    <td id="tot20">0.00</td>
+                                    <td id="totBrk">0.00</td>
+                                    <td id="totMeal">RM 0.00</td>
+                                    <td id="totNight">RM 0.00</td>
+                                    <td id="totAft">RM 0.00</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
 
+                    <div class="ot-rules" id="phNote"></div>
+
+                    <div class="ot-rules">
+                        <b>Rates:</b> Monday to Saturday = 1.5, Sunday and public holiday = 2.0. Public holidays are marked <b>PH</b> automatically; tick or untick PH under the date to correct a day.
+                        <b>OT ALLOW.</b> (OT refreshment, RM 5) is applied automatically for 3 hrs or more of OT.
+                        <b>NIGHT S. ALLOW.</b> (FI, RM 50 per day) is added when ticked for that date.
+                        <b>AFTERNOON S. ALLOW.</b> (RM 25 per day) is added when ticked for that date.
+                        <b>OT BREAK DURATION:</b> filled in automatically, 1 hour for every 5 hours worked (5 hrs = 1, 10 hrs = 2). You can type another value if your break was different; clear the box to go back to the automatic value. The break is unpaid and is deducted from the OT hours.
+                        <b>TOTAL</b> row shows hours for the 1.5, 2.0 and break columns, and RM for the three allowance columns.
+                        Each date with overtime is submitted as its own claim for approval.
+                    </div>
                 </div>
 
                 <div class="form-actions">
@@ -889,19 +906,6 @@
         }
 
         let userBasicSalary = 0.00;
-        let shortOtRateCode = "1.5x";
-
-        const startTimeInput = document.getElementById('startTime');
-        const endTimeInput = document.getElementById('endTime');
-        const dayTypeSelect = document.getElementById('dayType');
-        const nightCheck = document.getElementById('nightAllowanceCheck');
-        const mealCheck = document.getElementById('mealAllowanceCheck');
-        const nightWarning = document.getElementById('nightWarning');
-
-        const periodInput = document.getElementById('period');
-        const otBreakInput = document.getElementById('otBreak');
-        const otRateInput = document.getElementById('otRate');
-        const otAllowanceInput = document.getElementById('otAllowance');
 
         const form = document.getElementById('overtimeForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -939,9 +943,174 @@
             }
         });
 
-        const otDateInput = document.getElementById('otDate');
-        if (otDateInput && !otDateInput.value) {
-            otDateInput.value = new Date().toISOString().split('T')[0];
+        // ---------------------------------------------------------------
+        // Monthly overtime sheet: claim period runs from the 21st of the
+        // previous month to the 20th of the selected month.
+        // ---------------------------------------------------------------
+        const MONTH_NAMES = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+        const MON_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const DOW_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+        // ---------------------------------------------------------------
+        // PUBLIC HOLIDAYS (marked "PH" automatically = 2.0 rate)
+        // Sources: Malaysian federal gazette lists - 2026 (Government of Malaysia list) and
+        // 2027 (Prime Minister's Department list, announced 27 Aug 2026).
+        // Dates marked * by the government are "subject to change": update this list when they are gazetted.
+        // Add holidays declared later, state holidays and company holidays in EXTRA_HOLIDAYS.
+        // ---------------------------------------------------------------
+        const HOLIDAY_STATE = '';   // e.g. 'Penang', 'Johor', 'Selangor'. Leave empty = nationwide holidays only.
+        const HOLIDAY_YEARS = [2026, 2027];   // years that have data below
+        const NO_NEW_YEAR = ['Johor', 'Kedah', 'Kelantan', 'Perlis', 'Terengganu'];
+        const REST_DAY_BY_STATE = { kedah: 5, kelantan: 5, terengganu: 5 };   // Friday rest day; all others Sunday (0)
+
+        const HOLIDAYS = [
+            // 2026
+            { date: '2026-01-01', name: "New Year's Day", excludeStates: NO_NEW_YEAR },
+            { date: '2026-02-17', name: 'Chinese New Year' },
+            { date: '2026-02-18', name: 'Chinese New Year (2nd day)' },
+            { date: '2026-03-21', name: 'Hari Raya Aidilfitri *' },
+            { date: '2026-03-22', name: 'Hari Raya Aidilfitri (2nd day) *' },
+            { date: '2026-05-01', name: 'Labour Day' },
+            { date: '2026-05-27', name: 'Hari Raya Aidiladha *' },
+            { date: '2026-05-31', name: 'Wesak Day' },
+            { date: '2026-06-01', name: "Agong's Birthday" },
+            { date: '2026-06-17', name: 'Awal Muharam' },
+            { date: '2026-08-25', name: 'Maulidur Rasul' },
+            { date: '2026-08-31', name: 'Merdeka Day' },
+            { date: '2026-09-16', name: 'Malaysia Day' },
+            { date: '2026-11-08', name: 'Deepavali *', excludeStates: ['Sarawak'] },
+            { date: '2026-12-25', name: 'Christmas Day' },
+            // 2027
+            { date: '2027-01-01', name: "New Year's Day", excludeStates: NO_NEW_YEAR },
+            { date: '2027-02-06', name: 'Chinese New Year' },
+            { date: '2027-02-07', name: 'Chinese New Year (2nd day)' },
+            { date: '2027-03-10', name: 'Hari Raya Puasa *' },
+            { date: '2027-03-11', name: 'Hari Raya Puasa (2nd day) *' },
+            { date: '2027-05-01', name: "Workers' Day" },
+            { date: '2027-05-17', name: 'Hari Raya Qurban *' },
+            { date: '2027-05-20', name: 'Wesak Day' },
+            { date: '2027-06-06', name: 'Awal Muharam' },
+            { date: '2027-06-07', name: "Agong's Birthday" },
+            { date: '2027-08-15', name: "Prophet Muhammad's Birthday" },
+            { date: '2027-08-31', name: 'National Day' },
+            { date: '2027-09-16', name: 'Malaysia Day' },
+            { date: '2027-10-28', name: 'Deepavali *', excludeStates: ['Sarawak'] },
+            { date: '2027-12-25', name: 'Christmas Day' }
+        ];
+
+        // State holidays, extra gazetted days and company holidays. Examples:
+        //   { date: '2027-01-22', name: 'Thaipusam', states: ['Penang', 'Selangor'] },
+        //   { date: '2027-07-07', name: 'George Town World Heritage City Day', states: ['Penang'] },
+        //   { date: '2027-03-15', name: 'Company holiday' }
+        const EXTRA_HOLIDAYS = [];
+
+        function parseYmd(str) {
+            const [y, m, d] = str.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function holidayApplies(hol) {
+            const st = HOLIDAY_STATE.trim().toLowerCase();
+            if (hol.states && hol.states.length) {
+                return !!st && hol.states.some(x => x.toLowerCase() === st);
+            }
+            if (hol.excludeStates && st) {
+                return !hol.excludeStates.some(x => x.toLowerCase() === st);
+            }
+            return true;
+        }
+
+        // date -> holiday name. A holiday on the weekly rest day is replaced by the next day that is
+        // not already a holiday (Holidays Act 1951 rule).
+        function buildHolidayMap() {
+            const list = [...HOLIDAYS, ...EXTRA_HOLIDAYS].filter(holidayApplies).sort((a, b) => a.date.localeCompare(b.date));
+            const map = new Map();
+            list.forEach(hol => map.set(hol.date, hol.name));
+
+            const rest = REST_DAY_BY_STATE[HOLIDAY_STATE.trim().toLowerCase()] ?? 0;
+            list.forEach(hol => {
+                const d = parseYmd(hol.date);
+                if (d.getDay() !== rest) return;
+                const n = new Date(d);
+                do { n.setDate(n.getDate() + 1); } while (map.has(ymd(n)) || n.getDay() === rest);
+                map.set(ymd(n), `${hol.name} (replacement day)`);
+            });
+            return map;
+        }
+
+        const sheetBody = document.getElementById('sheetBody');
+        const periodSelect = document.getElementById('otPeriod');
+
+        const pad2 = n => String(n).padStart(2, '0');
+        const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+        function populatePeriods() {
+            const now = new Date();
+            // From the 21st onwards we are already in next month's claim period
+            const cur = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= 21 ? 1 : 0), 1);
+            for (let i = -3; i <= 2; i++) {
+                const d = new Date(cur.getFullYear(), cur.getMonth() + i, 1);
+                const opt = document.createElement('option');
+                opt.value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+                opt.textContent = `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+                periodSelect.appendChild(opt);
+            }
+            periodSelect.value = `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}`;
+        }
+
+        function buildSheet() {
+            const [py, pm] = periodSelect.value.split('-').map(Number);
+            const start = new Date(py, pm - 2, 21);   // 21st of the previous month
+            const end = new Date(py, pm - 1, 20);     // 20th of the selected month
+            let html = '';
+            let separatorDone = false;
+            const holidayMap = buildHolidayMap();
+            const periodHolidays = [];
+            let missingYear = false;
+
+            for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                if (!separatorDone && d.getDate() === 1) {
+                    html += '<tr class="sep"><td colspan="11"></td></tr>';
+                    separatorDone = true;
+                }
+                const key = ymd(d);
+                const dow = d.getDay();
+                const isSun = dow === 0;
+                const holName = holidayMap.get(key) || '';
+                if (holName) periodHolidays.push(`${d.getDate()} ${MON_SHORT[d.getMonth()]} - ${holName}`);
+                if (!HOLIDAY_YEARS.includes(d.getFullYear())) missingYear = true;
+                html += `
+                <tr data-date="${key}" data-sun="${isSun ? 1 : 0}" class="${isSun ? 'is-sun' : ''}">
+                    <td class="c-date" ${holName ? `title="${holName.replace(/"/g, '&quot;')}"` : ''}>
+                        <div class="d-num">${d.getDate()}</div>
+                        <div class="d-dow">${DOW_SHORT[dow]}</div>
+                        ${isSun ? '' : `<label class="ph-chip" title="${holName ? holName.replace(/"/g, '&quot;') : 'Tick if this is a public holiday (2.0 rate)'}"><input type="checkbox" id="ph_${key}" ${holName ? 'checked' : ''}> PH</label>`}
+                    </td>
+                    <td><input type="time" id="from_${key}" aria-label="From ${key}"></td>
+                    <td><input type="time" id="to_${key}" aria-label="To ${key}"></td>
+                    <td class="c-h15" id="h15_${key}"></td>
+                    <td class="c-h20" id="h20_${key}"></td>
+                    <td><input type="number" class="brk-in" id="brk_${key}" min="0" step="any" inputmode="decimal" placeholder="0.00" title="Break duration in hours, e.g. 1 or 0.5" aria-label="Break ${key}"></td>
+                    <td><input type="checkbox" id="meal_${key}" disabled title="Applied automatically for 3 hrs or more of OT"></td>
+                    <td><input type="checkbox" id="night_${key}" title="Tick if the night allowance applies"></td>
+                    <td><input type="checkbox" id="aft_${key}"></td>
+                    <td><input type="text" class="reason-in" id="reason_${key}" aria-label="Reason ${key}"></td>
+                    <td class="c-sign"></td>
+                </tr>`;
+            }
+            sheetBody.innerHTML = html;
+            recalcAll();
+
+            const note = document.getElementById('phNote');
+            if (note) {
+                const where = HOLIDAY_STATE.trim() ? `${HOLIDAY_STATE.trim()} and nationwide` : 'nationwide';
+                let text = periodHolidays.length
+                    ? `<b>Public holidays in this period (marked PH automatically, ${where}):</b> ${periodHolidays.join('; ')}.`
+                    : `<b>No public holidays in this period</b> (${where}).`;
+                if (!HOLIDAY_STATE.trim()) text += ' State holidays are not included.';
+                if (missingYear) text += ' <b>Holiday data is missing for part of this period, so tick PH yourself where needed.</b>';
+                note.innerHTML = text;
+            }
         }
 
         // True when OT crosses midnight and ends at 1:00 AM or later (e.g. 18:00 -> 01:30)
@@ -950,73 +1119,120 @@
             return end < start && end >= '01:00';
         }
 
-        function calculateOvertime() {
-            const start = startTimeInput.value;
-            const end = endTimeInput.value;
+        // 1 hour of break for every full 5 hours worked (5h -> 1, 10h -> 2)
+        function autoBreakHours(totalHours) { return Math.floor(totalHours / 5); }
+
+        // OT break is unpaid: payable OT hours = total hours - break. Set to false to pay break time as well.
+        function breakIsDeducted() { return true; }
+
+        // Same rules as the old single-date form, applied to one row of the sheet.
+        function calcRow(tr) {
+            const key = tr.dataset.date;
+            const $r = id => document.getElementById(`${id}_${key}`);
+            const start = $r('from').value;
+            const end = $r('to').value;
             let totalHours = 0;
 
             if (start && end) {
-                const startTime = new Date(`1970-01-01T${start}:00`);
-                let endTime = new Date(`1970-01-01T${end}:00`);
-                if (endTime < startTime) endTime.setDate(endTime.getDate() + 1);
-                
-                totalHours = (endTime - startTime) / (1000 * 60 * 60);
+                const s = new Date(`1970-01-01T${start}:00`);
+                const e = new Date(`1970-01-01T${end}:00`);
+                if (e < s) e.setDate(e.getDate() + 1);
+                totalHours = (e - s) / (1000 * 60 * 60);
             }
 
-            const isHoliday = dayTypeSelect.value === 'holiday';
-            let hourlyRate = 0;
+            // OT break: automatic 1 hour for every 5 hours worked. The employee can still type
+            // another value in the box; clearing the box goes back to the automatic value.
+            const brkInput = $r('brk');
+            let breakHours;
+            if (brkInput.dataset.manual === '1' && brkInput.value !== '') {
+                const typedBreak = parseFloat(brkInput.value);
+                breakHours = (totalHours > 0 && typedBreak > 0) ? Math.min(typedBreak, totalHours) : 0;
+            } else {
+                brkInput.dataset.manual = '';
+                breakHours = autoBreakHours(totalHours);
+                brkInput.value = breakHours > 0 ? String(breakHours) : '';
+            }
+            const payableHours = breakIsDeducted() ? Math.max(0, totalHours - breakHours) : totalHours;
 
+            const phBox = $r('ph');
+            const isHoliday = tr.dataset.sun === '1' || (phBox && phBox.checked);
+            tr.classList.toggle('is-ph', !!(phBox && phBox.checked));
+
+            let hourlyRate = 0;
+            let rateCode;
             if (userBasicSalary > 0) {
                 if (userBasicSalary < 4000) {
                     const ORP = userBasicSalary / 26 / 8;
                     const multiplier = isHoliday ? 2.0 : 1.5;
                     hourlyRate = ORP * multiplier;
-                    otRateInput.value = `${multiplier.toFixed(1)}x ORP (ORP: RM ${ORP.toFixed(2)})`;
-                    shortOtRateCode = `${multiplier.toFixed(1)}x`;
+                    rateCode = `${multiplier.toFixed(1)}x`;
                 } else {
                     hourlyRate = isHoliday ? 20.00 : 15.00;
-                    otRateInput.value = isHoliday ? "Fixed RM 20.00/hr" : "Fixed RM 15.00/hr";
-                    shortOtRateCode = isHoliday ? "Fixed RM20" : "Fixed RM15";
+                    rateCode = isHoliday ? 'Fixed RM20' : 'Fixed RM15';
                 }
             } else {
-                const multiplier = isHoliday ? 2.0 : 1.5;
-                shortOtRateCode = `${multiplier.toFixed(1)}x`;
-                otRateInput.value = isHoliday ? "2.0x Rate" : "1.5x Rate";
+                rateCode = `${(isHoliday ? 2.0 : 1.5).toFixed(1)}x`;
             }
+            const otPayment = payableHours * hourlyRate;
 
-            const otPayment = totalHours * hourlyRate;
-
-                        // OT refreshment (stored in the meal_allowance column): applied automatically when OT is 3 hours or more
-            const mealEligible = totalHours >= 3.0;
-            mealCheck.checked = mealEligible;
+            // OT refreshment (RM 5): automatic for 3 hours or more of payable OT (after the break)
+            const mealEligible = payableHours >= 3.0;
+            const mealBox = $r('meal');
+            mealBox.checked = mealEligible;
             const mealAllowance = mealEligible ? 5.00 : 0.00;
 
-            // Night allowance (FI, RM 20): OT starts at 6:00 PM or later AND continues past midnight until 1:00 AM or later.
-            // The box stays disabled until the times qualify (same as the HR page).
-            const fiEligible = start >= '18:00' && qualifiesOneAm(start, end);
-            if (nightCheck.checked && !fiEligible) {
-                nightCheck.checked = false;
-            }
-            nightCheck.disabled = !fiEligible;
-            nightWarning.style.display = (totalHours > 0 && !fiEligible) ? 'block' : 'none';
-            const nightAllowance = nightCheck.checked ? 20.00 : 0.00;
+            // Night allowance (FI, RM 50 per day): manual tick, no time restriction
+            const nightBox = $r('night');
+            const nightAllowance = nightBox.checked ? 50.00 : 0.00;
 
-            const totalClaim = otPayment + mealAllowance + nightAllowance;
+            // Afternoon allowance (RM 25 per day): added when ticked
+            const afternoonChecked = $r('aft').checked;
+            const afternoonAllowance = afternoonChecked ? 25.00 : 0.00;
 
-            periodInput.value = `${totalHours.toFixed(1)} hrs`;
-            const breakMinutes = Math.floor(totalHours / 5) * 30;
-            otBreakInput.value = breakMinutes > 0 ? `${breakMinutes} min` : 'None';
-            otAllowanceInput.value = `RM ${otPayment.toFixed(2)}`;
+            const breakMinutes = Math.round(breakHours * 60);
+
+            $r('h15').textContent = (payableHours > 0 && !isHoliday) ? payableHours.toFixed(2) : '';
+            $r('h20').textContent = (payableHours > 0 && isHoliday) ? payableHours.toFixed(2) : '';
 
             return {
-                totalHours,
-                otPayment,
-                mealAllowance,
-                nightAllowance,
-                totalClaim,
-                breakMinutes
+                key, start, end, isHoliday, rateCode,
+                totalHours, payableHours, otPayment, mealAllowance, nightAllowance,
+                nightEligible: nightBox.checked,
+                mealEligible,
+                afternoon: afternoonChecked,
+                afternoonAllowance,
+                breakMinutes,
+                breakHours,
+                totalClaim: otPayment + mealAllowance + nightAllowance + afternoonAllowance,
+                reason: $r('reason').value.trim()
             };
         }
+
+        function recalcAll() {
+            let t15 = 0, t20 = 0, pay15 = 0, pay20 = 0, brk = 0;
+            let meal = 0, night = 0, aft = 0, mealAmt = 0, nightAmt = 0, aftAmt = 0;
+            sheetBody.querySelectorAll('tr[data-date]').forEach(tr => {
+                const r = calcRow(tr);
+                if (r.totalHours > 0) {
+                    if (r.isHoliday) { t20 += r.payableHours; pay20 += r.otPayment; }
+                    else { t15 += r.payableHours; pay15 += r.otPayment; }
+                    brk += r.breakHours;
+                    if (r.mealEligible) { meal++; mealAmt += r.mealAllowance; }          // OT allowance RM 5
+                }
+                // Night (RM 50) and afternoon (RM 25) are per ticked day, so they count even before the OT times are filled in
+                if (r.nightEligible) { night++; nightAmt += r.nightAllowance; }
+                if (r.afternoon) { aft++; aftAmt += r.afternoonAllowance; }
+            });
+            const set = (id, v) => { document.getElementById(id).textContent = v; };
+            set('tot15', t15.toFixed(2));
+            set('tot20', t20.toFixed(2));
+            set('totBrk', brk.toFixed(2));
+            set('totMeal', 'RM ' + mealAmt.toFixed(2));
+            set('totNight', 'RM ' + nightAmt.toFixed(2));
+            set('totAft', 'RM ' + aftAmt.toFixed(2));
+        }
+
+        populatePeriods();
 
         if (userId) {
             try {
@@ -1035,11 +1251,29 @@
             }
         }
 
-        const draftRestored = loadFormDraft('overtimeForm', userId);
-        if (draftRestored) {
+        // Restore the saved period first so the right dates exist, then fill the rows.
+        try {
+            const rawDraft = JSON.parse(localStorage.getItem(`draft_${userId}_overtimeForm`) || 'null');
+            if (rawDraft && rawDraft.otPeriod && Array.from(periodSelect.options).some(o => o.value === rawDraft.otPeriod)) {
+                periodSelect.value = rawDraft.otPeriod;
+            }
+        } catch (e) { /* ignore a broken draft */ }
+        buildSheet();
+        loadFormDraft('overtimeForm', userId);
+        sheetBody.querySelectorAll('tr[data-date]').forEach(tr => {
+            const k = tr.dataset.date;
+            const f = document.getElementById(`from_${k}`).value, t = document.getElementById(`to_${k}`).value;
+            const b = document.getElementById(`brk_${k}`);
+            if (!f || !t || b.value === '') return;
+            const s0 = new Date(`1970-01-01T${f}:00`), e0 = new Date(`1970-01-01T${t}:00`);
+            if (e0 < s0) e0.setDate(e0.getDate() + 1);
+            if (parseFloat(b.value) !== autoBreakHours((e0 - s0) / 3600000)) b.dataset.manual = '1';
+        });
+        recalcAll();
+        const hasDraftRows = Array.from(sheetBody.querySelectorAll('input[type="time"]')).some(i => i.value);
+        if (hasDraftRows) {
             document.getElementById('draftNotice').style.display = 'flex';
         }
-        calculateOvertime();
 
         if (position) {
             const posLower = position.toLowerCase();
@@ -1091,108 +1325,164 @@
         checkApprovalQueueAccess(userId, department, position);
         setInterval(() => checkApprovalQueueAccess(userId, department, position), 5000);
 
-        const triggers = [startTimeInput, endTimeInput, dayTypeSelect, nightCheck];
-        triggers.forEach(elem => {
-            elem.addEventListener('change', () => {
-                calculateOvertime();
-                saveFormDraft('overtimeForm', userId);
-            });
+        periodSelect.addEventListener('change', () => {
+            buildSheet();
+            saveFormDraft('overtimeForm', userId);
         });
 
-        form.addEventListener('input', () => saveFormDraft('overtimeForm', userId));
+        function onSheetChange(e) {
+            if (e.target === periodSelect) return;
+            if (e.target.classList && e.target.classList.contains('brk-in')) {
+                e.target.dataset.manual = e.target.value !== '' ? '1' : '';
+            }
+            recalcAll();
+            saveFormDraft('overtimeForm', userId);
+        }
+        form.addEventListener('input', onSheetChange);
+        form.addEventListener('change', onSheetChange);
 
         document.getElementById('cancelBtn').addEventListener('click', function() {
             clearFormDraft('overtimeForm', userId);
             window.location.href = 'dashboard.html';
         });
 
+        const rowLabel = key => {
+            const [y, m, d] = key.split('-').map(Number);
+            return `${pad2(d)} ${MON_SHORT[m - 1]}`;
+        };
+
+        function resetRow(key) {
+            ['from', 'to', 'reason'].forEach(id => { document.getElementById(`${id}_${key}`).value = ''; });
+            const ph = document.getElementById(`ph_${key}`);
+            if (ph) ph.checked = false;
+            document.getElementById(`night_${key}`).checked = false;
+            document.getElementById(`aft_${key}`).checked = false;
+            const brkEl = document.getElementById(`brk_${key}`);
+            brkEl.value = '';
+            brkEl.dataset.manual = '';
+        }
+
+        function showError(lines) {
+            if (!errorBanner) { alert(lines.join('\n')); return; }
+            errorBanner.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+            errorBanner.style.display = 'block';
+            errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
 
             if (errorBanner) {
                 errorBanner.style.display = 'none';
-                errorBanner.textContent = '';
+                errorBanner.innerHTML = '';
             }
+            sheetBody.querySelectorAll('tr.row-invalid').forEach(r => r.classList.remove('row-invalid'));
 
-            const calc = calculateOvertime();
+            // Collect the rows that have overtime and validate them
+            const entries = [];
+            const problems = [];
+            sheetBody.querySelectorAll('tr[data-date]').forEach(tr => {
+                const r = calcRow(tr);
+                if (!r.start && !r.end) return;               // empty row
 
-            if (calc.totalHours <= 0) {
-                alert("Please select valid Start and End times.");
+                const label = rowLabel(r.key);
+                let bad = false;
+                if (!r.start || !r.end) {
+                    problems.push(`${label}: please fill both From and To.`); bad = true;
+                } else if (r.totalHours <= 0) {
+                    problems.push(`${label}: please select valid Start and End times.`); bad = true;
+                }
+                if (!r.reason) {
+                    problems.push(`${label}: Reason for overtime is required.`); bad = true;
+                }
+                const brkRaw = document.getElementById(`brk_${r.key}`).value;
+                const typedBreak = parseFloat(brkRaw);
+                if (brkRaw !== '' && (isNaN(typedBreak) || typedBreak < 0 || (r.totalHours > 0 && typedBreak >= r.totalHours))) {
+                    problems.push(`${label}: OT break must be 0 or more and shorter than the overtime hours.`); bad = true;
+                }
+                if (bad) tr.classList.add('row-invalid'); else entries.push(r);
+            });
+
+            if (problems.length) { showError(problems); return; }
+            if (!entries.length) { showError(['Please enter overtime From / To times for at least one date.']); return; }
+
+            if (entries.length > 1 &&
+                !confirm(`Submit ${entries.length} overtime claims? Each date is sent as a separate claim for approval.`)) {
                 return;
             }
 
             const currentEmpId = document.getElementById('empId').value.trim() || userId || 'EMP001';
             const currentEmpName = document.getElementById('empName').value.trim() || username || 'Employee';
+            const dept = document.getElementById('empDept').value || 'Engineering';
 
             submitBtn.disabled = true;
             submitBtn.textContent = 'Submitting...';
 
-            const cleanOtRate = shortOtRateCode.substring(0, 10);
+            const failed = [];
+            let okCount = 0;
+            let lastId = '';
 
-            const nightEligible = nightCheck.checked && startTimeInput.value >= '18:00' && qualifiesOneAm(startTimeInput.value, endTimeInput.value);
-            const mealEligible = calc.totalHours >= 3.0;
+            for (const r of entries) {
+                const payload = {
+                    employee_id: currentEmpId,
+                    employee_name: currentEmpName,
+                    department: dept,
+                    proj_name: '',
+                    model_no: '',
+                    person_in_charge: '',
+                    ot_date: r.key,
+                    start_time: r.start,
+                    end_time: r.end,
+                    period: `${r.totalHours.toFixed(1)} hrs`,
+                    day_type: r.isHoliday ? 'holiday' : 'weekdays',
+                    ot_allowance: r.otPayment.toFixed(2),
+                    ot_rate: r.rateCode.substring(0, 10),
+                    night_allowance_check: r.nightEligible ? 1 : 0,
+                    night_allowance_amount: r.nightEligible ? '50.00' : '0.00',
+                    meal_allowance_check: r.mealEligible ? 1 : 0,
+                    afternoon_allowance_check: r.afternoon ? 1 : 0,
+                    afternoon_allowance_amount: r.afternoon ? '25.00' : '0.00',
+                    break_minutes: r.breakMinutes,
+                    total_claim: r.totalClaim.toFixed(2),
+                    reason: r.reason
+                };
 
-            if (nightCheck.checked && !nightEligible) {
-                alert('Night Allowance (FI, RM 20) can only be claimed when OT starts at 6:00 PM or later and continues until 1:00 AM or later. It will not be included in this claim.');
-            }
-            const payload = {
-                employee_id: currentEmpId,
-                employee_name: currentEmpName,
-                department: document.getElementById('empDept').value || 'Engineering',
-                proj_name: document.getElementById('otProjName')?.value?.trim() || '',
-                model_no: document.getElementById('otModelNo')?.value?.trim() || '',
-                person_in_charge: document.getElementById('otPic')?.value?.trim() || '',
-                ot_date: otDateInput.value,
-                start_time: startTimeInput.value,
-                end_time: endTimeInput.value,
-                period: `${calc.totalHours.toFixed(1)} hrs`,
-                day_type: dayTypeSelect.value,
-                ot_allowance: calc.otPayment.toFixed(2),
-                ot_rate: cleanOtRate,
-                night_allowance_check: nightEligible ? 1 : 0,
-                night_allowance_amount: nightEligible ? '20.00' : '0.00',
-                meal_allowance_check: mealEligible ? 1 : 0,
-                break_minutes: calc.breakMinutes,
-                total_claim: calc.totalClaim.toFixed(2),
-                reason: document.getElementById('reason').value
-            };
+                try {
+                    const response = await fetch('/api/submit-overtime', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
 
-            try {
-                const response = await fetch('/api/submit-overtime', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    clearFormDraft('overtimeForm', userId);
-                    alert(result.message || 'Overtime Claim submitted successfully!');
-                    await fetchNotifications();
-                    const newId = result.id || '';
-                    window.location.href = `overtime-claim.html${newId ? '?highlight_id=' + newId : ''}`;
-                } else {
-                    if (errorBanner) {
-                        errorBanner.textContent = 'Submission error: ' + (result.message || 'Database rejected the request.');
-                        errorBanner.style.display = 'block';
+                    if (result.success) {
+                        okCount++;
+                        lastId = result.id || lastId;
+                        resetRow(r.key);          // so a retry never sends it twice
                     } else {
-                        alert('Submission failed: ' + result.message);
+                        failed.push(`${rowLabel(r.key)}: ${result.message || 'Database rejected the request.'}`);
                     }
+                } catch (error) {
+                    console.error('Error submitting overtime claim:', error);
+                    failed.push(`${rowLabel(r.key)}: could not reach the server.`);
                 }
-            } catch (error) {
-                console.error('Error submitting overtime claim:', error);
-                if (errorBanner) {
-                    errorBanner.textContent = 'Failed to submit claim. Make sure the server is reachable.';
-                    errorBanner.style.display = 'block';
-                } else {
-                    alert('An error occurred while submitting the claim.');
-                }
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit';
+            }
+
+            recalcAll();
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit';
+
+            if (!failed.length) {
+                clearFormDraft('overtimeForm', userId);
+                alert(okCount > 1 ? `${okCount} overtime claims submitted successfully!` : 'Overtime Claim submitted successfully!');
+                await fetchNotifications();
+                window.location.href = `overtime-claim.html${lastId ? '?highlight_id=' + lastId : ''}`;
+            } else {
+                saveFormDraft('overtimeForm', userId);
+                showError([
+                    `${okCount} claim(s) submitted, ${failed.length} failed. The failed dates are still on the sheet so you can fix and resubmit:`,
+                    ...failed
+                ]);
             }
         });
     });
