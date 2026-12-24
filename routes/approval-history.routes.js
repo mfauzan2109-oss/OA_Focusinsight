@@ -42,10 +42,14 @@ function isHistoryApprover(user) {
     const position = norm(user.position);
 
     return [
+        'project manager',
         'manager',
         'head of department',
         'hod',
-        'vgm'
+        'vgm',
+        'ceo',
+        'chairman',
+        'hr specialist'
     ].includes(position);
 }
 
@@ -87,7 +91,7 @@ router.get(
                 return res.status(403).json({
                     success: false,
                     message:
-                        'Approval History is only available to Manager/HOD or VGM.'
+                        'Approval History is only available to approvers.'
                 });
             }
 

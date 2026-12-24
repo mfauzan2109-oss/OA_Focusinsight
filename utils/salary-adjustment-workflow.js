@@ -22,7 +22,7 @@ async function saveSalaryAdjustmentWithWorkflow(insertQuery, values) {
             FROM workflows
             WHERE workflow_type = 'salary_adjustment'
             ORDER BY step_order
-            FOR SHARE
+            LOCK IN SHARE MODE
         `);
 
         const expectedRoles = [

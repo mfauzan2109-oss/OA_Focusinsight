@@ -506,7 +506,7 @@
             <a href="user-management.html" class="nav-item"><i class='bx bx-user-check'></i> Administration</a>
             <a href="hr-processing.html" class="nav-item"><i class='bx bx-time-five'></i> HR Processing</a>
             <a href="reports.html" class="nav-item"><i class='bx bx-briefcase'></i> Reports</a>
-            <a href="hr-operation.html" class="nav-item active"><i class='bx bx-briefcase'></i> HR Operations</a>
+            <a href="hr-operation.html" class="nav-item"><i class='bx bx-briefcase'></i> HR Operations</a>
 
             <div class="sidebar-section-title">My Workspace</div>
            <a href="application-form-hr.html" class="nav-item active"><i class='bx bx-file'></i> Application Form</a>
@@ -563,28 +563,11 @@
 
             <form id="hrResignationForm" enctype="multipart/form-data">
 
-                <!-- 1. REQUEST INFORMATION -->
-                <div class="section-title">Request Information</div>
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label>Requested By</label>
-                        <input type="text" id="requestedBy" name="requested_by" readonly class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>Request Date</label>
-                        <input type="date" id="requestDate" name="request_date" readonly class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>Department</label>
-                        <input type="text" id="reqDept" name="request_department" readonly class="form-control">
-                    </div>
-                </div>
-
                 <!-- 2. EMPLOYEE INFORMATION -->
                 <div class="section-title">Employee Information</div>
                 <div class="form-group">
                     <label>Employee ID <span class="required">*</span></label>
-                    <input type="text" id="empId" name="employee_id" required class="form-control" placeholder="Enter Employee ID">
+                    <input type="text" id="empId" name="employee_id" required readonly class="form-control">
                 </div>
                 <div class="form-group">
                     <label>Employee Name</label>
@@ -633,13 +616,6 @@
                     <textarea id="reason" name="reason" rows="4" required class="form-control" placeholder="Please provide reason for resignation."></textarea>
                 </div>
 
-                <!-- 4. HR REMARKS/ JUSTIFICATION -->
-                <div class="section-title">HR Remarks/ Justification</div>
-                <div class="form-group">
-                    <label>HR Remarks / Justification</label>
-                    <textarea id="hrRemarks" name="hr_remarks" rows="4" class="form-control" placeholder="Please provide comments supporting the recommendation"></textarea>
-                </div>
-
                 <!-- 5. SUPPORTING DOCUMENT -->
                 <div class="form-group">
                     <label>Supporting Document (if applicable)</label>
@@ -659,7 +635,7 @@
                 </div>
 
             </form>
-            <a href="hr-operation.html" class="back-link">&lt; Back to HR Operations</a>
+            <a href="application-form-hr.html" class="back-link">&lt; Back to Application Form</a>
         </section>
 
     </main>
@@ -669,16 +645,11 @@
     document.addEventListener('DOMContentLoaded', function() {
         const API_BASE = (window.location.port === '3000') ? '' : '';
 
-        const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || 'HR4001';
-        const username = sessionStorage.getItem('username') || 'Chen Jun';
+        const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '';
+        const username = sessionStorage.getItem('username') || '';
         const department = sessionStorage.getItem('department') || 'Human Resources';
         const position = sessionStorage.getItem('position') || sessionStorage.getItem('userPosition') || 'HR Executive';
 
-        // Set Request Information header
-        document.getElementById('requestedBy').value = username;
-        const todayStr = new Date().toISOString().split('T')[0];
-        document.getElementById('requestDate').value = todayStr;
-        document.getElementById('reqDept').value = department;
 
         document.getElementById('sidebarName').textContent = username;
         document.getElementById('sidebarMeta').textContent = `${userId} . ${department}`;
@@ -871,6 +842,10 @@
             lookupEmployeeById(empIdInput.value);
         });
 
+        // Everyone files their own resignation.
+        empIdInput.value = userId;
+        lookupEmployeeById(userId);
+
         /* ==============================================================
            FORM LOGIC
            ============================================================== */
@@ -911,7 +886,7 @@
         });
 
         document.getElementById('cancelBtn').addEventListener('click', () => {
-            window.location.href = 'hr-operations.html';
+            window.location.href = 'application-form-hr.html';
         });
 
         const form = document.getElementById('hrResignationForm');

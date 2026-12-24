@@ -24,7 +24,7 @@ async function saveResignationWithWorkflow(insertQuery, values) {
             FROM workflows
             WHERE workflow_type = 'resignation'
             ORDER BY step_order
-            FOR SHARE
+            LOCK IN SHARE MODE
         `);
 
         const expectedRoles = [

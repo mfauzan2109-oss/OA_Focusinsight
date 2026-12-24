@@ -1463,7 +1463,7 @@ router.post(
 
 router.post(
     '/api/submit-resignation',
-    requireHRAccess,
+    requireLogin,
     upload.single('attachment'),
     (req, res) => {
 
@@ -1472,7 +1472,8 @@ router.post(
         const requesterPosition = req.session.user.position;
         const requesterDepartment = req.session.user.department;
 
-        const employeeId = safeVal(req.body.employee_id, 20);
+        // Everyone, including HR, files only their own resignation.
+        const employeeId = requesterId;
 
         const lastWorkingDate =
             safeVal(req.body.last_working_date, 20);
@@ -1486,8 +1487,7 @@ router.post(
         const reason =
             safeVal(req.body.reason, 0);
 
-        const hrRemarks =
-            safeVal(req.body.hr_remarks, 0);
+        const hrRemarks = null;
 
         const supportingDocument =
             req.file
