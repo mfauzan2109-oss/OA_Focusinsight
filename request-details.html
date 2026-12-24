@@ -1377,6 +1377,26 @@
         .tv-table td .edit-input { min-width: 110px; }
         .lv-total td { font-weight: 700; border-top: 2px solid #b7e4cf; }
 
+        /* ================= OVERTIME CLAIM TABLE (read-only) ================= */
+        .otv-note { text-align:center; font-size:13px; color:#555; margin:-6px 0 10px; }
+        .otv-title { font-size: 15px; font-weight: 800; letter-spacing: .3px; text-align: right; margin-bottom: 10px; color: #111827; }
+        .otv-scroll { overflow-x: auto; }
+        .otv-table { width: 100%; min-width: 860px; border-collapse: collapse; }
+        .otv-table th { background: #bcd7ee; border: 1px solid #1f2937; padding: 5px 4px; font-size: 10px; font-weight: 700; text-align: center; line-height: 1.25; color: #111827; text-transform: uppercase; }
+        .otv-table td { border: 1px solid #1f2937; padding: 6px 6px; font-size: 12px; text-align: center; color: #111827; background: #ffffff; vertical-align: middle; }
+        .otv-table td:not(.otv-reason), .otv-table tfoot td { white-space: nowrap; }
+        .otv-table td.otv-date { width: 74px; background: #f1f5f9; font-weight: 700; }
+        .otv-table td.otv-date.red { background: #fee2e2; }
+        .otv-table td.otv-date small { display: block; font-size: 10px; font-weight: 500; color: #64748b; }
+        .otv-table td.otv-date .otv-tag { display: inline-block; margin-top: 2px; font-size: 9px; font-weight: 700; color: #b91c1c; }
+        .otv-table td.otv-hrs { color: #1d4ed8; font-weight: 600; }
+        .otv-table td.otv-reason { text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 200px; }
+        .otv-table td.otv-empty { color: #94a3b8; }
+        .otv-table tfoot td { background: #bcd7ee; font-weight: 700; color: #1d4ed8; }
+        .otv-table tfoot td.otv-lbl { color: #111827; }
+        .otv-project { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; margin-bottom: 18px; }
+        @media (max-width: 700px) { .otv-project { grid-template-columns: 1fr; } }
+
         /* ================= PRINT STYLES FOR CLEAN PDF ================= */
         @media print {
 
@@ -3007,62 +3027,149 @@
             const root = document.getElementById('overtime-form-content');
             root.replaceChildren();
 
-            // Project info (only when the initiator filled any of it)
+            // Project info (only when the initiator filled any of it, e.g. older claims)
             const proj = [tvPick(data, 'proj_name', 'project_name'), tvPick(data, 'model_no', 'model_number'), tvPick(data, 'person_in_charge')];
             if (proj.some(Boolean)) {
-                const grid = tvEl('div', 'tv-fields');
-                grid.style.gridTemplateColumns = 'repeat(3, 1fr)';
-                grid.style.marginBottom = '18px';
+                const grid = tvEl('div', 'otv-project');
                 grid.append(tvField('Project Name', proj[0]), tvField('Model Number', proj[1]), tvField('Person in Charge', proj[2]));
                 root.appendChild(grid);
             }
 
-            const dayRaw = String(tvPick(data, 'day_type') || '');
-            const dayLabels = { weekdays: 'Weekday & Saturday', weekday: 'Weekday & Saturday', saturday: 'Weekday & Saturday', sunday: 'Sunday & Public Holiday', 'public holiday': 'Sunday & Public Holiday', publicholiday: 'Sunday & Public Holiday' };
-            const dayText = dayLabels[dayRaw.toLowerCase().replace(/\s+/g, ' ')] || dayRaw;
+            const toMin = v => { const m = String(v).match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+            const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
-            const allowance = tvPick(data, 'ot_allowance', 'ot_payment');
-            const rate = String(tvPick(data, 'ot_rate') || '');
-            const period = String(tvPick(data, 'period') || '');
-            const periodText = period && /^[\d.]+$/.test(period) ? `${period} hrs` : period;
+            // ---- build the rows: every day of the monthly claim, or one legacy row ----
+            let items = data.ot_items;
+            if (typeof items === 'string') { try { items = JSON.parse(items); } catch (e) { items = []; } }
+            const rows = [];
 
-            const night = tvTruthy(tvPick(data, 'night_allowance_check', 'night_allowance')) || Number(tvPick(data, 'night_allowance_amount')) > 0;
-            const meal = tvTruthy(tvPick(data, 'meal_allowance_check', 'meal_allowance')) || Number(tvPick(data, 'meal_allowance_amount')) > 0;
+            if (Array.isArray(items) && items.length) {
+                items.forEach(it => {
+                    rows.push({
+                        date: it.ot_date,
+                        start: String(it.start_time || ''),
+                        end: String(it.end_time || ''),
+                        isHoliday: /sunday|public|holiday/.test(String(it.day_type || '').toLowerCase()),
+                        payable: num(it.payable_hours),
+                        breakH: num(it.break_minutes) / 60,
+                        meal: num(it.meal_allowance),
+                        night: num(it.night_allowance),
+                        aft: num(it.afternoon_allowance),
+                        reason: String(it.reason || '')
+                    });
+                });
+            } else {
+                // legacy single-day claim
+                const startRaw = String(tvPick(data, 'start_time') || '');
+                const endRaw = String(tvPick(data, 'end_time') || '');
+                const sMin = toMin(startRaw), eMin = toMin(endRaw);
+                let totalHours = 0;
+                if (sMin !== null && eMin !== null) {
+                    let diff = eMin - sMin;
+                    if (diff < 0) diff += 24 * 60;              // crosses midnight
+                    totalHours = diff / 60;
+                } else {
+                    const p = parseFloat(String(tvPick(data, 'period') || ''));
+                    if (Number.isFinite(p)) totalHours = p;
+                }
+                const breakH = (Number(tvPick(data, 'break_minutes')) || 0) / 60;
+                const dayRaw = String(tvPick(data, 'day_type') || '').toLowerCase();
+                const amountOr = (amountKeys, flagKeys, standard) => {
+                    const stored = Number(tvPick(data, ...amountKeys));
+                    if (Number.isFinite(stored) && stored > 0) return stored;
+                    return tvTruthy(tvPick(data, ...flagKeys)) ? standard : 0;
+                };
+                const meal = amountOr(['meal_allowance_amount'], ['meal_allowance_check', 'meal_allowance'], 5);
+                const aft = amountOr(['afternoon_allowance_amount'], ['afternoon_allowance_check', 'afternoon_allowance'], 25);
+                let night = amountOr(['night_allowance_amount'], ['night_allowance_check', 'night_allowance'], 50);
+                // older claims may have been paid at a different night rate: derive it from the stored total
+                const stored = Number(tvPick(data, 'total_claim')), otPay = Number(tvPick(data, 'ot_allowance'));
+                if (night > 0 && Number.isFinite(stored) && Number.isFinite(otPay)) {
+                    const derived = +(stored - otPay - meal - aft).toFixed(2);
+                    if (derived > 0) night = derived;
+                }
+                rows.push({
+                    date: tvPick(data, 'ot_date'), start: startRaw, end: endRaw,
+                    isHoliday: /sunday|public|holiday/.test(dayRaw),
+                    payable: Math.max(0, totalHours - breakH), breakH, meal, night, aft,
+                    reason: String(tvPick(data, 'reason', 'Reason') || '')
+                });
+            }
 
-            // Left column: Date, Period, Day Type, OT Allowance, OT rate
-            const left = tvEl('div', 'tv-col');
-            left.append(
-                tvField('Date', tvDateText(tvPick(data, 'ot_date'))),
-                tvField('Period', periodText),
-                tvField('Day Type', dayText),
-                tvField('OT Allowance', /^[\d.,\s]+$/.test(String(allowance)) ? tvMoney(String(allowance).replace(/,/g, '')) : allowance),
-                tvField('OT Rate', rate),
-                tvField('OT Break Duration', Number(tvPick(data, 'break_minutes')) > 0 ? tvPick(data, 'break_minutes') + ' min' : 'None')
+            const fmtH = n => n > 0 ? n.toFixed(2) : '';
+            const fmtBrk = n => n > 0 ? String(+n.toFixed(2)) : '';
+            const rm = n => n > 0 ? `RM ${n.toFixed(2)}` : '';
+
+            // ---- table ----
+            root.appendChild(tvEl('div', 'otv-title', 'OVERTIME CLAIM FORM'));
+            if (rows.length > 1) {
+                const first = tvDateText(rows[0].date), last = tvDateText(rows[rows.length - 1].date);
+                root.appendChild(tvEl('div', 'otv-note', `${rows.length} days (${first} – ${last})`));
+            }
+
+            const wrap = tvEl('div', 'otv-scroll');
+            const table = tvEl('table', 'otv-table');
+
+            const thead = tvEl('thead');
+            const h1 = tvEl('tr');
+            [['DATE', 2, 1], ['OVERTIME', 1, 2], ['OT RATE (Hours)', 1, 2], ['OT Break Duration', 2, 1], ['OT ALLOW.', 2, 1], ['NIGHT S. ALLOW.', 2, 1], ['AFTERNOON S. ALLOW.', 2, 1], ['REASON FOR OVERTIME', 2, 1]]
+                .forEach(([t, rs, cs]) => { const th = tvEl('th', '', t); th.rowSpan = rs; th.colSpan = cs; h1.appendChild(th); });
+            const h2 = tvEl('tr');
+            ['FROM', 'TO', '1.5', '2.0'].forEach(t => h2.appendChild(tvEl('th', '', t)));
+            thead.append(h1, h2);
+
+            const cell = (text, cls) => { const td = tvEl('td', cls || '', text); if (!text) td.classList.add('otv-empty'); return td; };
+            const tbody = tvEl('tbody');
+            const tot = { h15: 0, h20: 0, brk: 0, meal: 0, night: 0, aft: 0 };
+
+            rows.forEach(r => {
+                const tr = tvEl('tr');
+                const dateText = tvDateText(r.date);
+                const m = String(r.date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                const dow = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : '';
+
+                const dateTd = tvEl('td', 'otv-date' + (r.isHoliday ? ' red' : ''));
+                dateTd.append(tvEl('div', '', dateText || '—'));
+                if (dow) dateTd.appendChild(tvEl('small', '', dow));
+                if (r.isHoliday) dateTd.appendChild(tvEl('span', 'otv-tag', 'SUN / PH'));
+                tr.appendChild(dateTd);
+
+                tr.append(
+                    cell(tvTimeText(r.start)),
+                    cell(tvTimeText(r.end)),
+                    cell(r.isHoliday ? '' : fmtH(r.payable), 'otv-hrs'),
+                    cell(r.isHoliday ? fmtH(r.payable) : '', 'otv-hrs'),
+                    cell(fmtBrk(r.breakH), 'otv-hrs'),
+                    cell(rm(r.meal)),
+                    cell(rm(r.night)),
+                    cell(rm(r.aft)),
+                    cell(r.reason, 'otv-reason')
+                );
+                tbody.appendChild(tr);
+
+                if (r.isHoliday) tot.h20 += r.payable; else tot.h15 += r.payable;
+                tot.brk += r.breakH; tot.meal += r.meal; tot.night += r.night; tot.aft += r.aft;
+            });
+
+            const tfoot = tvEl('tfoot');
+            const ft = tvEl('tr');
+            const lbl = tvEl('td', 'otv-lbl', 'TOTAL'); lbl.colSpan = 3;
+            ft.append(
+                lbl,
+                tvEl('td', '', tot.h15.toFixed(2)),
+                tvEl('td', '', tot.h20.toFixed(2)),
+                tvEl('td', '', tot.brk.toFixed(2)),
+                tvEl('td', '', `RM ${tot.meal.toFixed(2)}`),
+                tvEl('td', '', `RM ${tot.night.toFixed(2)}`),
+                tvEl('td', '', `RM ${tot.aft.toFixed(2)}`),
+                tvEl('td', '', '')
             );
+            tfoot.appendChild(ft);
 
-            // Right column: Start Time, End Time, allowance tick boxes
-            const right = tvEl('div', 'tv-col');
-            const checks = tvEl('div', 'tv-checks');
-            checks.append(
-                tvCheckRow('Night Allowance (FI) (RM 20)', 'FI: OT from 6:00 PM, continuing until 1:00 AM', night),
-                tvCheckRow('OT Refreshment (RM 5)', 'Applied automatically for 3 hrs or more of OT', meal)
-            );
-            right.append(
-                tvField('Start Time', tvTimeText(tvPick(data, 'start_time'))),
-                tvField('End Time', tvTimeText(tvPick(data, 'end_time'))),
-                checks
-            );
-
-            const cols = tvEl('div', 'tv-two-col');
-            cols.append(left, right);
-            root.appendChild(cols);
-
-            // Reason / description (full width)
-            const reason = tvField('Reason / Description', tvPick(data, 'reason', 'Reason') || 'No description provided.', true);
-            reason.querySelector('.tv-value').classList.add('tall');
-            root.appendChild(reason);
+            table.append(thead, tbody, tfoot);
+            wrap.appendChild(table);
+            root.appendChild(wrap);
         }
-
 
         // ================= LEAVE REQUEST DETAIL VIEW =================
         const LV_TYPES = ['annual', 'unpaid', 'sick', 'hospitalization', 'marriage', 'maternity', 'paternity', 'compassionate', 'replacement'];
