@@ -641,23 +641,6 @@
             flex-shrink: 0;
         }
 
-        .app-fav-btn {
-            position: absolute;
-            top: 14px;
-            right: 16px;
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 16px;
-            color: #cbd5e1;
-            padding: 4px;
-            line-height: 1;
-        }
-
-        .app-fav-btn.active {
-            color: #f59e0b;
-        }
-
         .app-card-badge {
             position: absolute;
             top: 12px;
@@ -934,7 +917,6 @@
                             <p class="app-card-title">Leave Application</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
                     <a href="travel-request.html" class="app-card purple" data-name="Travel Request">
@@ -943,7 +925,6 @@
                             <p class="app-card-title">Travel Request</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
                     <a href="visa-application-form.html" class="app-card pink" data-name="Visa Application Form">
@@ -952,7 +933,6 @@
                             <p class="app-card-title">Visa Application Form</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
                     <a href="overtime-claim.html" class="app-card orange" data-name="Overtime Claim">
@@ -961,7 +941,6 @@
                             <p class="app-card-title">Overtime Claim</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
                     <a href="job-transfer-request.html" class="app-card olive" data-name="Job Transfer Request">
@@ -970,7 +949,6 @@
                             <p class="app-card-title">Job Transfer Request</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
 
@@ -982,7 +960,6 @@
                                 Production)</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
                     <a href="resignation-request.html" class="app-card red" data-name="Resignation Request">
@@ -991,7 +968,6 @@
                             <p class="app-card-title">Resignation Request</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
                     <a href="disbursement-form.html" class="app-card indigo" data-name="Disbursement Form">
@@ -1000,7 +976,6 @@
                             <p class="app-card-title">Disbursement Form</p>
                         </div>
                         <i class="fa-solid fa-arrow-right app-arrow"></i>
-                        <button class="app-fav-btn" title="Favorite"><i class="fa-regular fa-star"></i></button>
                     </a>
 
 
@@ -1240,43 +1215,6 @@
                     });
                 });
             }
-
-            // ==========================================
-            // FAVORITE STAR TOGGLE (persisted per user)
-            // ==========================================
-            const favKey = `favoriteApps_${formattedUserId}`;
-            const savedFavs = new Set(JSON.parse(localStorage.getItem(favKey) || '[]'));
-
-            document.querySelectorAll('.app-fav-btn').forEach(btn => {
-                const card = btn.closest('.app-card');
-                const name = card.dataset.name;
-                const icon = btn.querySelector('i');
-
-                if (savedFavs.has(name)) {
-                    btn.classList.add('active');
-                    icon.classList.remove('fa-regular');
-                    icon.classList.add('fa-solid');
-                }
-
-                btn.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    if (savedFavs.has(name)) {
-                        savedFavs.delete(name);
-                        btn.classList.remove('active');
-                        icon.classList.remove('fa-solid');
-                        icon.classList.add('fa-regular');
-                    } else {
-                        savedFavs.add(name);
-                        btn.classList.add('active');
-                        icon.classList.remove('fa-regular');
-                        icon.classList.add('fa-solid');
-                    }
-
-                    localStorage.setItem(favKey, JSON.stringify(Array.from(savedFavs)));
-                });
-            });
 
             // ==========================================
             // NOTIFICATION SYSTEM
