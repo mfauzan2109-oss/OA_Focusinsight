@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employee Profile (EDITABLE) - FocusInsight HR</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
@@ -19,14 +21,23 @@
             margin-bottom: 16px;
             overflow: hidden;
         }
+
         .salary-summary-row {
             display: grid;
             grid-template-columns: minmax(140px, 1fr) 2fr;
             border-bottom: 1px solid #7fc6d6;
         }
-        .salary-summary-row:last-child { border-bottom: none; }
-        .salary-summary-row > div { padding: 10px 14px; font-size: 14px; }
-        .salary-summary-row > div:first-child {
+
+        .salary-summary-row:last-child {
+            border-bottom: none;
+        }
+
+        .salary-summary-row>div {
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        .salary-summary-row>div:first-child {
             font-weight: 500;
             border-right: 1px solid #7fc6d6;
         }
@@ -38,6 +49,7 @@
             margin-bottom: 24px;
             overflow: hidden;
         }
+
         .increment-history-title {
             background: #d6f1f7;
             padding: 8px 14px;
@@ -45,31 +57,51 @@
             font-weight: 600;
             border-bottom: 1px solid #7fc6d6;
         }
-        .increment-table-wrap { overflow-x: auto; }
+
+        .increment-table-wrap {
+            overflow-x: auto;
+        }
+
         .increment-table {
             width: 100%;
             border-collapse: collapse;
             font-size: 13px;
             min-width: 520px;
         }
+
         .increment-table th {
             background: #d6f1f7;
             font-weight: 600;
             text-align: left;
         }
+
         .increment-table th,
         .increment-table td {
             padding: 9px 14px;
             border: 1px solid #7fc6d6;
         }
+
         .increment-table th:first-child,
-        .increment-table td:first-child { border-left: none; }
+        .increment-table td:first-child {
+            border-left: none;
+        }
+
         .increment-table th:last-child,
-        .increment-table td:last-child { border-right: none; }
-        .increment-table tbody tr:last-child td { border-bottom: none; }
-        .increment-empty { text-align: center; color: #6b7280; }
+        .increment-table td:last-child {
+            border-right: none;
+        }
+
+        .increment-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .increment-empty {
+            text-align: center;
+            color: #6b7280;
+        }
     </style>
 </head>
+
 <body>
 
     <!-- WHITE HEADER BAR -->
@@ -168,12 +200,36 @@
 
             <div class="form-group">
                 <label class="form-label" for="supervisor">Manager/Supervisor</label>
-                <input type="text" id="supervisor" class="form-input">
+                <select id="supervisor" class="form-input" disabled>
+                    <option value="">Loading managers...</option>
+                </select>
+                <small id="managerStatus"></small>
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="joinDate">Join date</label>
                 <input type="date" id="joinDate" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="contractStartDate">
+                    Contract Start Date
+                </label>
+                <input type="date" id="contractStartDate" class="form-input" disabled>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="contractEndDate">
+                    Contract End Date
+                </label>
+                <input type="date" id="contractEndDate" class="form-input" disabled>
+            </div>
+
+            <div class="form-group">
+                <button type="button" id="saveContractDates" class="btn-action-save" disabled>
+                    Save Contract Dates
+                </button>
+                <p id="contractDateStatus"></p>
             </div>
 
             <div class="form-group">
@@ -235,6 +291,7 @@
         </form>
     </main>
 
+    <script src="../assets/js/hr/manager-select.js"></script>
     <script src="../assets/js/hr/employee-profile-edit.js"></script>
     <script>
         // Fills the Salary Information section. Call from your profile-load code:
@@ -248,7 +305,7 @@
                 const dt = new Date(d);
                 return isNaN(dt) ? '-' : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
             };
-            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
             window.renderSalaryInfo = function (data) {
                 data = data || {};
@@ -280,6 +337,7 @@
             };
         })();
     </script>
-<script src="/assets/js/session-guard.js"></script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
+
 </html>

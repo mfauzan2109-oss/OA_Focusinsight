@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,8 +28,10 @@
             object-fit: cover;
             border-radius: 50%;
         }
-        
-        .profile-avatar, .avatar-circle, .header-avatar {
+
+        .profile-avatar,
+        .avatar-circle,
+        .header-avatar {
             overflow: hidden;
             display: flex;
             align-items: center;
@@ -41,21 +44,48 @@
             padding: 0;
             width: calc(100% - 250px);
         }
-        .page-body { padding: 24px 32px; }
+
+        .page-body {
+            padding: 24px 32px;
+        }
 
         /* --- TOP BAR (same as the other HR pages) --- */
         .top-header {
-            position: sticky; top: 0; z-index: 100;
-            background: #ffffff; border-bottom: 1px solid #e2e8f0;
-            padding: 14px 24px; margin-bottom: 0; width: 100%; box-sizing: border-box;
-            display: flex; align-items: center; justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 24px;
+            margin-bottom: 0;
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
         }
-        .header-title h1 { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0; }
-        .top-bar-divider { width: 1px; height: 24px; background-color: #e2e8f0; margin: 0 4px; }
+
+        .header-title h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .top-bar-divider {
+            width: 1px;
+            height: 24px;
+            background-color: #e2e8f0;
+            margin: 0 4px;
+        }
 
         /* --- SEARCH PILL (same as departments.html / hr-processing.html) --- */
-        .header-right { display: flex; align-items: center; gap: 16px; }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
 
         .search-pill {
             position: relative;
@@ -80,6 +110,7 @@
             background-color: #f8fafc;
             color: #334155;
         }
+
         .search-results-dropdown {
             display: none;
             position: absolute;
@@ -90,12 +121,15 @@
             overflow-y: auto;
             background: #ffffff;
             border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
             border: 1px solid #e2e8f0;
             z-index: 100;
             box-sizing: border-box;
         }
-        .search-results-dropdown.active { display: block; }
+
+        .search-results-dropdown.active {
+            display: block;
+        }
 
         /* Nav Headers inside Sidebar */
         .sidebar-section-title {
@@ -167,10 +201,25 @@
             flex-shrink: 0;
         }
 
-        .icon-employees { background-color: #f1f5f9; color: #475569; }
-        .icon-pending   { background-color: #fef3c7; color: #d97706; }
-        .icon-approved  { background-color: #dcfce7; color: #16a34a; }
-        .icon-leave     { background-color: #e0f2fe; color: #0284c7; }
+        .icon-employees {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+
+        .icon-pending {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+
+        .icon-approved {
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+
+        .icon-leave {
+            background-color: #e0f2fe;
+            color: #0284c7;
+        }
 
         .metric-data h3 {
             font-size: 22px;
@@ -234,11 +283,30 @@
             text-transform: capitalize;
         }
 
-        .status-badge.pending  { background-color: #fef9c3; color: #a16207; }
-        .status-badge.approve  { background-color: #dcfce7; color: #15803d; }
-        .status-badge.approved { background-color: #dcfce7; color: #15803d; }
-        .status-badge.rejected { background-color: #fee2e2; color: #b91c1c; }
-        .status-badge.revision { background-color: #dbeafe; color: #1d4ed8; }
+        .status-badge.pending {
+            background-color: #fef9c3;
+            color: #a16207;
+        }
+
+        .status-badge.approve {
+            background-color: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-badge.approved {
+            background-color: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-badge.rejected {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .status-badge.revision {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
 
         /* Notification Styling — matches user-management.html design */
         .notification-container {
@@ -260,6 +328,7 @@
             justify-content: center;
             transition: background 0.15s ease;
         }
+
         .noti-bell-btn:hover {
             background: #f1f5f9;
         }
@@ -279,25 +348,54 @@
             align-items: center;
             justify-content: center;
             padding: 0 3px;
-            
+
         }
 
         @keyframes notiBadgePop {
-            0%   { transform: scale(0); opacity: 0; }
-            60%  { transform: scale(1.3); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+
+            60% {
+                transform: scale(1.3);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
         }
+
         .noti-badge.noti-badge-pop {
             animation: notiBadgePop 0.4s ease-out;
         }
 
         @keyframes notiBellShake {
-            0%, 100% { transform: rotate(0deg); }
-            20%      { transform: rotate(-12deg); }
-            40%      { transform: rotate(10deg); }
-            60%      { transform: rotate(-8deg); }
-            80%      { transform: rotate(6deg); }
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            20% {
+                transform: rotate(-12deg);
+            }
+
+            40% {
+                transform: rotate(10deg);
+            }
+
+            60% {
+                transform: rotate(-8deg);
+            }
+
+            80% {
+                transform: rotate(6deg);
+            }
         }
+
         .noti-bell-btn.noti-bell-shake {
             animation: notiBellShake 0.5s ease-in-out;
         }
@@ -312,7 +410,7 @@
             overflow-y: auto;
             background: #ffffff;
             border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
             border: 1px solid #e2e8f0;
             z-index: 1000;
         }
@@ -374,11 +472,30 @@
             box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
         }
 
-        .noti-card.status-approved { background: #f0fdf4; border-left-color: #22c55e; }
-        .noti-card.status-pending  { background: #fffbeb; border-left-color: #f59e0b; }
-        .noti-card.status-rejected { background: #fef2f2; border-left-color: #ef4444; }
-        .noti-card.status-review   { background: #eff6ff; border-left-color: #3b82f6; }
-        .noti-card.status-reminder { background: #fff1f2; border-left-color: #ef4444; }
+        .noti-card.status-approved {
+            background: #f0fdf4;
+            border-left-color: #22c55e;
+        }
+
+        .noti-card.status-pending {
+            background: #fffbeb;
+            border-left-color: #f59e0b;
+        }
+
+        .noti-card.status-rejected {
+            background: #fef2f2;
+            border-left-color: #ef4444;
+        }
+
+        .noti-card.status-review {
+            background: #eff6ff;
+            border-left-color: #3b82f6;
+        }
+
+        .noti-card.status-reminder {
+            background: #fff1f2;
+            border-left-color: #ef4444;
+        }
 
         .noti-card-title {
             font-size: 12.5px;
@@ -386,17 +503,20 @@
             color: #0f172a;
             margin: 0 0 2px 0;
         }
+
         .noti-card-formno {
             font-size: 11px;
             font-weight: 600;
             color: #475569;
             margin: 0;
         }
+
         .noti-card-date {
             font-size: 10.5px;
             color: #94a3b8;
             margin: 2px 0 0 0;
         }
+
         .noti-status-pill {
             font-size: 9px;
             font-weight: 800;
@@ -406,11 +526,26 @@
             white-space: nowrap;
             color: #ffffff;
         }
-        .noti-status-pill.pending  { background: #f59e0b; }
-        .noti-status-pill.approved { background: #22c55e; }
-        .noti-status-pill.rejected { background: #ef4444; }
-        .noti-status-pill.review   { background: #3b82f6; }
-        .noti-status-pill.reminder { background: #ef4444; }
+
+        .noti-status-pill.pending {
+            background: #f59e0b;
+        }
+
+        .noti-status-pill.approved {
+            background: #22c55e;
+        }
+
+        .noti-status-pill.rejected {
+            background: #ef4444;
+        }
+
+        .noti-status-pill.review {
+            background: #3b82f6;
+        }
+
+        .noti-status-pill.reminder {
+            background: #ef4444;
+        }
 
         .noti-footer {
             padding: 10px 16px;
@@ -482,6 +617,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <!-- SIDEBAR NAVIGATION -->
@@ -508,13 +644,14 @@
             <a href="../hr/hr-operation.html" class="nav-item "><i class='bx bx-briefcase'></i> HR Operations</a>
 
             <div class="sidebar-section-title">My Workspace</div>
-           <a href="application-form-hr.html" class="nav-item"><i class='bx bx-file'></i> Application Form</a>
+            <a href="application-form-hr.html" class="nav-item"><i class='bx bx-file'></i> Application Form</a>
             <a href="my-request-hr.html" class="nav-item"><i class='bx bx-list-ul'></i> My Request</a>
-             
+
         </nav>
 
         <div class="sidebar-footer">
-            <a href="../index.html" class="sign-out" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span>Sign Out</span></a>
+            <a href="../index.html" class="sign-out" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Sign Out</span></a>
         </div>
     </aside>
 
@@ -547,7 +684,8 @@
                             <button id="refreshNotiBtn" class="btn-mark-read">Refresh</button>
                         </div>
                         <div class="noti-body" id="notiList">
-                            <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">Loading notifications...</div>
+                            <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">Loading
+                                notifications...</div>
                         </div>
                         <div class="noti-footer">
                             <a href="my-request-hr.html" class="view-all-link">View All Requests</a>
@@ -565,209 +703,280 @@
 
         <div class="page-body">
 
-        <!-- WELCOME BANNER -->
-        <section class="welcome-banner">
-            <div class="date-text" id="liveBannerDate">Loading date...</div>
-            <h2 id="bannerGreeting">Good Morning</h2>
-            <p>You have <strong id="bannerPendingCount" style="color: #38bdf8;">0 pending requests</strong> awaiting action across the company.</p>
-        </section>
+            <!-- WELCOME BANNER -->
+            <section class="welcome-banner">
+                <div class="date-text" id="liveBannerDate">Loading date...</div>
+                <h2 id="bannerGreeting">Good Morning</h2>
+                <p>You have <strong id="bannerPendingCount" style="color: #38bdf8;">0 pending requests</strong> awaiting
+                    action across the company.</p>
+            </section>
 
-        <section class="announcements-section" id="announcementsSection" style="display: none;">
-            <div class="announcements-header">
-                <span class="announcements-icon">📢</span>
-                <h3>Announcements</h3>
-            </div>
-            <ul class="announcement-list" id="announcementList"></ul>
-        </section>
+            <section class="announcements-section" id="announcementsSection" style="display: none;">
+                <div class="announcements-header">
+                    <span class="announcements-icon">📢</span>
+                    <h3>Announcements</h3>
+                </div>
+                <ul class="announcement-list" id="announcementList"></ul>
+            </section>
 
-        <!-- METRIC SUMMARY CARDS -->
-        <section class="metrics-grid">
-            <div class="metric-card">
-                <div class="metric-icon icon-employees"><i class="fa-solid fa-users"></i></div>
-                <div class="metric-data">
-                    <h3 id="statTotalEmployees">0</h3>
-                    <p>Total Employees</p>
+            <!-- METRIC SUMMARY CARDS -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-icon icon-employees"><i class="fa-solid fa-users"></i></div>
+                    <div class="metric-data">
+                        <h3 id="statTotalEmployees">0</h3>
+                        <p>Total Employees</p>
+                    </div>
                 </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon icon-pending"><i class="fa-regular fa-file-lines"></i></div>
-                <div class="metric-data">
-                    <h3 id="statPendingRequests">0</h3>
-                    <p>Pending Requests</p>
+                <div class="metric-card">
+                    <div class="metric-icon icon-pending"><i class="fa-regular fa-file-lines"></i></div>
+                    <div class="metric-data">
+                        <h3 id="statPendingRequests">0</h3>
+                        <p>Pending Requests</p>
+                    </div>
                 </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon icon-approved"><i class="fa-regular fa-circle-check"></i></div>
-                <div class="metric-data">
-                    <h3 id="statApprovedMonth">0</h3>
-                    <p>Approved/Month</p>
+                <div class="metric-card">
+                    <div class="metric-icon icon-approved"><i class="fa-regular fa-circle-check"></i></div>
+                    <div class="metric-data">
+                        <h3 id="statApprovedMonth">0</h3>
+                        <p>Approved/Month</p>
+                    </div>
                 </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon icon-leave"><i class="fa-regular fa-calendar"></i></div>
-                <div class="metric-data">
-                    <h3 id="statOnLeaveToday">0</h3>
-                    <p>On Leave Today</p>
+                <div class="metric-card">
+                    <div class="metric-icon icon-leave"><i class="fa-regular fa-calendar"></i></div>
+                    <div class="metric-data">
+                        <h3 id="statOnLeaveToday">0</h3>
+                        <p>On Leave Today</p>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+            <!-- UPCOMING CONTRACT EXPIRY -->
+            <section class="recent-activity-card">
+                <h3 id="contract-expiry">Upcoming Contract Expiry</h3>
 
-        <!-- RECENT ACTIVITIES TABLE CARD -->
-        <section class="recent-activity-card">
-            <h3>Recent Activities</h3>
-            <div class="table-container">
-                <table class="activity-table">
-                    <thead>
-                        <tr>
-                            <th>REQUEST ID</th>
-                            <th>TYPE</th>
-                            <th>EMPLOYEE</th>
-                            <th>DEPARTMENT</th>
-                            <th>AMOUNT</th>
-                            <th>DATE</th>
-                            <th>STATUS</th>
-                        </tr>
-                    </thead>
-                    <tbody id="activityTableBody">
-                        <tr><td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">Loading live activity logs from database...</td></tr>
-                    </tbody>
-                </table>
-            </div>
+                <div style="display: flex; gap: 24px; flex-wrap: wrap; margin: 16px 0;">
+                    <div>
+                        <strong id="contractExpiredCount" style="color: #dc2626;">—</strong>
+                        <span>Expired</span>
+                    </div>
 
-            <div class="table-footer">
-                <span id="showingCountText">Showing 0 records</span>
-                <div class="pagination" id="paginationControls"></div>
-            </div>
-        </section>
+                    <div>
+                        <strong id="contractUrgentCount" style="color: #d97706;">—</strong>
+                        <span>Within 30 Days</span>
+                    </div>
+
+                    <div>
+                        <strong id="contractUpcomingCount" style="color: #2563eb;">—</strong>
+                        <span>31–60 Days</span>
+                    </div>
+                </div>
+
+                <div class="table-container" style="max-height: 350px; overflow: auto;">
+
+                    <table class="activity-table">
+                        <thead>
+                            <tr>
+                                <th>EMPLOYEE ID</th>
+                                <th>EMPLOYEE NAME</th>
+                                <th>DEPARTMENT</th>
+                                <th>POSITION</th>
+                                <th>EXPIRY DATE</th>
+                                <th>REMAINING</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="contractExpiryTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 20px;">
+                                    Loading contract expiries...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <!-- RECENT ACTIVITIES TABLE CARD -->
+            <section class="recent-activity-card">
+                <h3>Recent Activities</h3>
+                <div class="table-container">
+                    <table class="activity-table">
+                        <thead>
+                            <tr>
+                                <th>REQUEST ID</th>
+                                <th>TYPE</th>
+                                <th>EMPLOYEE</th>
+                                <th>DEPARTMENT</th>
+                                <th>AMOUNT</th>
+                                <th>LAST ACTIVITY</th>
+                                <th>STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">Loading live
+                                    activity logs from database...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="showingCountText">Showing 0 records</span>
+                    <div class="pagination" id="paginationControls"></div>
+                </div>
+            </section>
 
         </div>
     </main>
 
     <!-- SCRIPT LOGIC -->
+    <script src="../assets/js/contract-expiry-notifications.js"></script>
     <script>
-    document.addEventListener('DOMContentLoaded', async function() {
-        const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '';
-        const username = sessionStorage.getItem('username') || '';
-        const department = sessionStorage.getItem('department') || '';
-        const position = sessionStorage.getItem('position') || '';
+        document.addEventListener('DOMContentLoaded', async function () {
+            const userId = sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '';
+            const username = sessionStorage.getItem('username') || '';
+            const department = sessionStorage.getItem('department') || '';
+            const position = sessionStorage.getItem('position') || '';
 
-        const formattedUserId = userId.toUpperCase();
+            const formattedUserId = userId.toUpperCase();
 
-        // 1. Sidebar & Banner User Setup
-        document.getElementById('sidebarName').textContent = username || '—';
-        document.getElementById('sidebarMeta').textContent = (formattedUserId || department) ? `${formattedUserId} • ${department}` : '—';
-        document.getElementById('bannerGreeting').textContent = username ? `Good Morning, ${username}` : 'Good Morning';
+            // 1. Sidebar & Banner User Setup
+            document.getElementById('sidebarName').textContent = username || '—';
+            document.getElementById('sidebarMeta').textContent = (formattedUserId || department) ? `${formattedUserId} • ${department}` : '—';
+            document.getElementById('bannerGreeting').textContent = username ? `Good Morning, ${username}` : 'Good Morning';
 
-        const initials = username
-            ? username.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
-            : '';
-        const topAvatarEl = document.getElementById('topAvatar');
-        const sidebarAvatarEl = document.getElementById('sidebarAvatarContainer');
+            const initials = username
+                ? username.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+                : '';
+            const topAvatarEl = document.getElementById('topAvatar');
+            const sidebarAvatarEl = document.getElementById('sidebarAvatarContainer');
 
-        if (topAvatarEl) topAvatarEl.textContent = initials || '—';
+            if (topAvatarEl) topAvatarEl.textContent = initials || '—';
 
-        // Profile Avatar Sync via localStorage
-        const specificAvatarKey = `userAvatar_${formattedUserId}`;
+            // Profile Avatar Sync via localStorage
+            const specificAvatarKey = `userAvatar_${formattedUserId}`;
 
-        function updateAvatarDisplay(avatarBase64) {
-            if (!avatarBase64) return;
-            const imgHTML = `<img src="${avatarBase64}" alt="Profile Picture" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
-            if (sidebarAvatarEl) sidebarAvatarEl.innerHTML = imgHTML;
-            if (topAvatarEl) topAvatarEl.innerHTML = imgHTML;
-        }
-
-        const savedAvatar = localStorage.getItem(specificAvatarKey);
-        updateAvatarDisplay(savedAvatar);
-
-        window.addEventListener('storage', function(e) {
-            if (e.key === specificAvatarKey) {
-                updateAvatarDisplay(e.newValue);
+            function updateAvatarDisplay(avatarBase64) {
+                if (!avatarBase64) return;
+                const imgHTML = `<img src="${avatarBase64}" alt="Profile Picture" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+                if (sidebarAvatarEl) sidebarAvatarEl.innerHTML = imgHTML;
+                if (topAvatarEl) topAvatarEl.innerHTML = imgHTML;
             }
-        });
 
-        // Set live formatted date
-        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        document.getElementById('liveBannerDate').textContent = new Date().toLocaleDateString('en-US', options);
+            const savedAvatar = localStorage.getItem(specificAvatarKey);
+            updateAvatarDisplay(savedAvatar);
 
-        // 2. Dynamic Notifications Engine
-        let previousNotiState = {};
-        const notiBellBtn = document.getElementById('notiBellBtn');
-        const notiDropdown = document.getElementById('notiDropdown');
-        const notiList = document.getElementById('notiList');
-        const notiBadge = document.getElementById('notiBadge');
-        const refreshNotiBtn = document.getElementById('refreshNotiBtn');
-
-        if (notiBellBtn && notiDropdown) {
-            notiBellBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                notiDropdown.classList.toggle('active');
-                if (notiDropdown.classList.contains('active')) {
-                    fetchNotifications();
+            window.addEventListener('storage', function (e) {
+                if (e.key === specificAvatarKey) {
+                    updateAvatarDisplay(e.newValue);
                 }
             });
 
-            document.addEventListener('click', (e) => {
-                if (!notiDropdown.contains(e.target) && !notiBellBtn.contains(e.target)) {
-                    notiDropdown.classList.remove('active');
-                }
-            });
+            // Set live formatted date
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('liveBannerDate').textContent = new Date().toLocaleDateString('en-US', options);
 
-            notiDropdown.addEventListener('click', (e) => e.stopPropagation());
-        }
+            // 2. Dynamic Notifications Engine
+            let previousNotiState = {};
+            const notiBellBtn = document.getElementById('notiBellBtn');
+            const notiDropdown = document.getElementById('notiDropdown');
+            const notiList = document.getElementById('notiList');
+            const notiBadge = document.getElementById('notiBadge');
+            const refreshNotiBtn = document.getElementById('refreshNotiBtn');
 
-        async function fetchNotifications() {
-            try {
-                const response = await fetch(`/api/notifications?employee_id=${encodeURIComponent(formattedUserId)}&department=${encodeURIComponent(department)}&position=${encodeURIComponent(position)}`);
-                const data = await response.json();
+            if (notiBellBtn && notiDropdown) {
+                notiBellBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    notiDropdown.classList.toggle('active');
+                    if (notiDropdown.classList.contains('active')) {
+                        fetchNotifications();
+                    }
+                });
 
-                if (data.success && data.notifications && data.notifications.length > 0) {
-                    const unreadCount = data.notifications.filter(item => 
-                        item.is_reminder || (item.status || '').toLowerCase().includes('pending')
-                    ).length;
+                document.addEventListener('click', (e) => {
+                    if (!notiDropdown.contains(e.target) && !notiBellBtn.contains(e.target)) {
+                        notiDropdown.classList.remove('active');
+                    }
+                });
 
-                    const nextState = {};
-                    let hasNewOrChanged = false;
+                notiDropdown.addEventListener('click', (e) => e.stopPropagation());
+            }
 
-                    if (notiList) {
-                        notiList.innerHTML = '';
-                        data.notifications.forEach(item => {
-                            const statusLower = (item.status || '').toLowerCase();
-                            let cardClass = 'status-pending';
-                            let pillClass = 'pending';
+            async function fetchNotifications() {
+                try {
+                    const response = await fetch(`/api/notifications?employee_id=${encodeURIComponent(formattedUserId)}&department=${encodeURIComponent(department)}&position=${encodeURIComponent(position)}`);
+                    const data = await response.json();
+                    const expiryNotifications =
+                        await loadContractExpiryNotifications();
 
-                            if (item.is_reminder) {
-                                cardClass = 'status-reminder';
-                                pillClass = 'reminder';
-                            } else if (statusLower.includes('approve') || statusLower === 'completed') {
-                                cardClass = 'status-approved';
-                                pillClass = 'approved';
-                            } else if (statusLower.includes('reject')) {
-                                cardClass = 'status-rejected';
-                                pillClass = 'rejected';
-                            } else if (statusLower.includes('revision') || statusLower.includes('review')) {
-                                cardClass = 'status-review';
-                                pillClass = 'review';
-                            }
+                    data.notifications = [
+                        ...expiryNotifications,
+                        ...(Array.isArray(data.notifications)
+                            ? data.notifications
+                            : [])
+                    ];
 
-                            const itemKey = `${item.is_reminder ? 'reminder' : 'status'}-${item.type || 'Form'}-${item.form_no || item.id}`;
-                            const isChanged = previousNotiState[itemKey] !== undefined && previousNotiState[itemKey] !== statusLower;
-                            const isBrandNew = previousNotiState[itemKey] === undefined && Object.keys(previousNotiState).length > 0;
-                            if (isChanged || isBrandNew) hasNewOrChanged = true;
-                            nextState[itemKey] = statusLower;
+                    if (data.success && data.notifications && data.notifications.length > 0) {
+                        const unreadCount = data.notifications.filter(item =>
+                            item.is_reminder || (item.status || '').toLowerCase().includes('pending')
+                        ).length;
 
-                            const title = item.is_reminder
-                                ? `🔔 ${item.message || (item.employee_name || 'Someone') + ': Reminder sent'}`
-                                : `${item.type || 'Form'} (${item.form_no || ''})`;
+                        const nextState = {};
+                        let hasNewOrChanged = false;
 
-                            const notiItem = document.createElement('a');
-                            notiItem.href = item.type === 'Hiring Approval' && item.kind === 'review' && item.step_order === 5
-                                ? 'hr-processing.html?hiring=' + item.id
-                                : item.type === 'Job Transfer' && item.kind === 'review'
-                            ? 'hr-processing.html?transfer=' + item.id
-                            : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
-                            notiItem.className = `noti-card ${cardClass}`;
+                        if (notiList) {
+                            notiList.innerHTML = '';
+                            data.notifications.forEach(item => {
+                                const statusLower = (item.status || '').toLowerCase();
+                                let cardClass = 'status-pending';
+                                let pillClass = 'pending';
 
-                            notiItem.innerHTML = `
+                                if (item.is_reminder) {
+                                    cardClass = 'status-reminder';
+                                    pillClass = 'reminder';
+                                } else if (statusLower.includes('approve') || statusLower === 'completed') {
+                                    cardClass = 'status-approved';
+                                    pillClass = 'approved';
+                                } else if (statusLower.includes('reject')) {
+                                    cardClass = 'status-rejected';
+                                    pillClass = 'rejected';
+                                } else if (statusLower.includes('revision') || statusLower.includes('review')) {
+                                    cardClass = 'status-review';
+                                    pillClass = 'review';
+                                }
+
+                                const itemKey = `${item.is_reminder ? 'reminder' : 'status'}-${item.type || 'Form'}-${item.form_no || item.id}`;
+                                const isChanged = previousNotiState[itemKey] !== undefined && previousNotiState[itemKey] !== statusLower;
+                                const isBrandNew = previousNotiState[itemKey] === undefined && Object.keys(previousNotiState).length > 0;
+                                if (isChanged || isBrandNew) hasNewOrChanged = true;
+                                nextState[itemKey] = statusLower;
+                                if (item.kind === 'contract_expiry') {
+                                    notiList.appendChild(
+                                        createContractExpiryCard(item, true)
+                                    );
+                                    return;
+                                }
+
+                                const title = item.is_reminder
+                                    ? `🔔 ${item.message || (item.employee_name || 'Someone') + ': Reminder sent'}`
+                                    : `${item.type || 'Form'} (${item.form_no || ''})`;
+
+                                const notiItem = document.createElement('a');
+                                notiItem.href =
+                                    item.type === 'Contract Renewal' &&
+                                        item.kind === 'review' &&
+                                        Number(item.step_order) === 5
+                                        ? 'hr-processing.html?renewal=' + encodeURIComponent(item.id)
+                                        : item.type === 'Hiring Approval' &&
+                                            item.kind === 'review' &&
+                                            Number(item.step_order) === 5
+                                            ? 'hr-processing.html?hiring=' + encodeURIComponent(item.id)
+                                            : item.type === 'Job Transfer' && item.kind === 'review'
+                                                ? 'hr-processing.html?transfer=' + encodeURIComponent(item.id)
+                                                : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                                notiItem.className = `noti-card ${cardClass}`;
+
+                                notiItem.innerHTML = `
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                                     <div>
                                         <p class="noti-card-title">${title}</p>
@@ -777,263 +986,273 @@
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>
                             `;
-                            notiList.appendChild(notiItem);
-                        });
-                    }
-
-                    previousNotiState = nextState;
-
-                    if (notiBadge) {
-                        if (unreadCount > 0) {
-                            notiBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
-                            notiBadge.style.display = 'flex';
-                        } else {
-                            notiBadge.style.display = 'none';
+                                notiList.appendChild(notiItem);
+                            });
                         }
-                    }
 
-                    if (hasNewOrChanged || unreadCount > 0) {
+                        previousNotiState = nextState;
+
                         if (notiBadge) {
-                            notiBadge.classList.remove('noti-badge-pop');
-                            void notiBadge.offsetWidth;
-                            notiBadge.classList.add('noti-badge-pop');
+                            if (unreadCount > 0) {
+                                notiBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                                notiBadge.style.display = 'flex';
+                            } else {
+                                notiBadge.style.display = 'none';
+                            }
                         }
-                        if (notiBellBtn) {
-                            notiBellBtn.classList.remove('noti-bell-shake');
-                            void notiBellBtn.offsetWidth;
-                            notiBellBtn.classList.add('noti-bell-shake');
+
+                        if (hasNewOrChanged || unreadCount > 0) {
+                            if (notiBadge) {
+                                notiBadge.classList.remove('noti-badge-pop');
+                                void notiBadge.offsetWidth;
+                                notiBadge.classList.add('noti-badge-pop');
+                            }
+                            if (notiBellBtn) {
+                                notiBellBtn.classList.remove('noti-bell-shake');
+                                void notiBellBtn.offsetWidth;
+                                notiBellBtn.classList.add('noti-bell-shake');
+                            }
                         }
+                    } else {
+                        if (notiBadge) notiBadge.style.display = 'none';
+                        if (notiList) {
+                            notiList.innerHTML = `<div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">No notifications found.</div>`;
+                        }
+                        previousNotiState = {};
                     }
-                } else {
-                    if (notiBadge) notiBadge.style.display = 'none';
-                    if (notiList) {
-                        notiList.innerHTML = `<div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">No notifications found.</div>`;
+                } catch (err) {
+                    console.error('Error fetching notifications:', err);
+                }
+            }
+
+            if (refreshNotiBtn) {
+                refreshNotiBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    fetchNotifications();
+                });
+            }
+
+            fetchNotifications();
+            setInterval(fetchNotifications, 5000);
+
+            // 3. Database Metrics & Table Loader
+            async function fetchDashboardMetrics() {
+                try {
+                    const res = await fetch(`/api/hr/dashboard-stats?user_id=${encodeURIComponent(formattedUserId)}`);
+                    const result = await res.json();
+
+                    if (result.success && result.data) {
+                        document.getElementById('statTotalEmployees').textContent = result.data.total_employees || 0;
+                        document.getElementById('statPendingRequests').textContent = result.data.pending_requests || 0;
+                        document.getElementById('statApprovedMonth').textContent = result.data.approved_month || 0;
+                        document.getElementById('statOnLeaveToday').textContent = result.data.on_leave_today || 0;
+
+                        const pendingCnt = result.data.pending_requests || 0;
+                        document.getElementById('bannerPendingCount').textContent = `${pendingCnt} pending request${pendingCnt === 1 ? '' : 's'}`;
                     }
-                    previousNotiState = {};
+                } catch (err) {
+                    console.error('Error loading HR dashboard metrics:', err);
                 }
-            } catch (err) {
-                console.error('Error fetching notifications:', err);
             }
-        }
 
-        if (refreshNotiBtn) {
-            refreshNotiBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                fetchNotifications();
-            });
-        }
+            const tableBody = document.getElementById('activityTableBody');
 
-        fetchNotifications();
-        setInterval(fetchNotifications, 5000);
+            // --- PAGINATION STATE ---
+            const ROWS_PER_PAGE = 7;
+            let currentPage = 1;
+            let allActivities = [];
 
-        // 3. Database Metrics & Table Loader
-        async function fetchDashboardMetrics() {
-            try {
-                const res = await fetch(`/api/hr/dashboard-stats?user_id=${encodeURIComponent(formattedUserId)}`);
-                const result = await res.json();
+            async function fetchRecentActivities() {
+                try {
+                    const res = await fetch(`/api/hr/recent-activities?user_id=${encodeURIComponent(formattedUserId)}`);
+                    const result = await res.json();
 
-                if (result.success && result.data) {
-                    document.getElementById('statTotalEmployees').textContent = result.data.total_employees || 0;
-                    document.getElementById('statPendingRequests').textContent = result.data.pending_requests || 0;
-                    document.getElementById('statApprovedMonth').textContent = result.data.approved_month || 0;
-                    document.getElementById('statOnLeaveToday').textContent = result.data.on_leave_today || 0;
-                    
-                    const pendingCnt = result.data.pending_requests || 0;
-                    document.getElementById('bannerPendingCount').textContent = `${pendingCnt} pending request${pendingCnt === 1 ? '' : 's'}`;
+                    if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+                        allActivities = result.data;
+                        currentPage = 1;
+                        renderPage();
+                    } else {
+                        tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">No recent request records found in database.</td></tr>`;
+                        document.getElementById('showingCountText').textContent = 'Showing 0 records';
+                        renderPagination(0);
+                    }
+                } catch (err) {
+                    console.error('Error loading recent activity logs:', err);
+                    tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 24px;">Failed to load records from database.</td></tr>`;
                 }
-            } catch (err) {
-                console.error('Error loading HR dashboard metrics:', err);
             }
-        }
 
-        const tableBody = document.getElementById('activityTableBody');
+            function renderPage() {
+                tableBody.innerHTML = '';
+                const start = (currentPage - 1) * ROWS_PER_PAGE;
+                const end = start + ROWS_PER_PAGE;
+                const pageData = allActivities.slice(start, end);
 
-        // --- PAGINATION STATE ---
-        const ROWS_PER_PAGE = 7;
-        let currentPage = 1;
-        let allActivities = [];
+                pageData.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const rawStatus = item.status || 'Pending';
+                    const statusLower = rawStatus.toLowerCase();
 
-        async function fetchRecentActivities() {
-            try {
-                const res = await fetch(`/api/hr/recent-activities?user_id=${encodeURIComponent(formattedUserId)}`);
-                const result = await res.json();
+                    let sClass = 'pending';
+                    if (statusLower.includes('approve') || statusLower === 'completed') sClass = 'approved';
+                    else if (statusLower.includes('reject')) sClass = 'rejected';
+                    else if (statusLower.includes('revision')) sClass = 'revision';
 
-                if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-                    allActivities = result.data;
-                    currentPage = 1;
-                    renderPage();
-                } else {
-                    tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">No recent request records found in database.</td></tr>`;
-                    document.getElementById('showingCountText').textContent = 'Showing 0 records';
-                    renderPagination(0);
-                }
-            } catch (err) {
-                console.error('Error loading recent activity logs:', err);
-                tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 24px;">Failed to load records from database.</td></tr>`;
-            }
-        }
+                    const reqType = item.request_type || item.type || 'General';
+                    const amt = item.amount || item.total_amount || '—';
 
-        function renderPage() {
-            tableBody.innerHTML = '';
-            const start = (currentPage - 1) * ROWS_PER_PAGE;
-            const end = start + ROWS_PER_PAGE;
-            const pageData = allActivities.slice(start, end);
-
-            pageData.forEach(item => {
-                const tr = document.createElement('tr');
-                const rawStatus = item.status || 'Pending';
-                const statusLower = rawStatus.toLowerCase();
-
-                let sClass = 'pending';
-                if (statusLower.includes('approve') || statusLower === 'completed') sClass = 'approved';
-                else if (statusLower.includes('reject')) sClass = 'rejected';
-                else if (statusLower.includes('revision')) sClass = 'revision';
-
-                const reqType = item.request_type || item.type || 'General';
-                const amt = item.amount || item.total_amount || '—';
-
-                tr.innerHTML = `
+                    tr.innerHTML = `
                     <td style="font-weight: 600;">REQ-${reqType.toUpperCase()}-${item.id}</td>
                     <td>${reqType}</td>
                     <td>${item.employee_name || 'Staff'}</td>
                     <td>${item.department || 'General'}</td>
                     <td>${amt}</td>
-                    <td>${item.date_submitted || '—'}</td>
+                    <td>${item.activity_at && !Number.isNaN(Date.parse(item.activity_at))
+                        ? new Date(item.activity_at).toLocaleString('en-GB', {
+                            timeZone: 'Asia/Kuala_Lumpur',
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true
+                        })
+                        : item.date_submitted || '—'}</td>
                     <td><span class="status-badge ${sClass}">${rawStatus}</span></td>
                 `;
-                tableBody.appendChild(tr);
-            });
+                    tableBody.appendChild(tr);
+                });
 
-            const totalPages = Math.ceil(allActivities.length / ROWS_PER_PAGE);
-            const startRecord = allActivities.length === 0 ? 0 : start + 1;
-            const endRecord = Math.min(end, allActivities.length);
-            document.getElementById('showingCountText').textContent =
-                `Showing ${startRecord}–${endRecord} of ${allActivities.length} records`;
+                const totalPages = Math.ceil(allActivities.length / ROWS_PER_PAGE);
+                const startRecord = allActivities.length === 0 ? 0 : start + 1;
+                const endRecord = Math.min(end, allActivities.length);
+                document.getElementById('showingCountText').textContent =
+                    `Showing ${startRecord}–${endRecord} of ${allActivities.length} records`;
 
-            renderPagination(totalPages);
-        }
-
-        function renderPagination(totalPages) {
-            const paginationDiv = document.getElementById('paginationControls');
-            paginationDiv.innerHTML = '';
-
-            // Previous button
-            const prevBtn = document.createElement('button');
-            prevBtn.className = 'btn-page-nav';
-            prevBtn.innerHTML = '&lt;';
-            prevBtn.disabled = currentPage === 1;
-            prevBtn.style.opacity = currentPage === 1 ? '0.4' : '1';
-            prevBtn.style.cursor = currentPage === 1 ? 'not-allowed' : 'pointer';
-            prevBtn.addEventListener('click', () => {
-                if (currentPage > 1) { currentPage--; renderPage(); }
-            });
-            paginationDiv.appendChild(prevBtn);
-
-            // Numbered page buttons (max 5 visible)
-            let startPage = Math.max(1, currentPage - 2);
-            let endPage   = Math.min(totalPages, startPage + 4);
-            if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
-
-            for (let i = startPage; i <= endPage; i++) {
-                const btn = document.createElement('button');
-                btn.textContent = i;
-                if (i === currentPage) btn.classList.add('active');
-                btn.addEventListener('click', (function(page) {
-                    return function() { currentPage = page; renderPage(); };
-                })(i));
-                paginationDiv.appendChild(btn);
+                renderPagination(totalPages);
             }
 
-            // Next button
-            const nextBtn = document.createElement('button');
-            nextBtn.className = 'btn-page-nav';
-            nextBtn.innerHTML = '&gt;';
-            nextBtn.disabled = currentPage === totalPages || totalPages === 0;
-            nextBtn.style.opacity = (currentPage === totalPages || totalPages === 0) ? '0.4' : '1';
-            nextBtn.style.cursor = (currentPage === totalPages || totalPages === 0) ? 'not-allowed' : 'pointer';
-            nextBtn.addEventListener('click', () => {
-                if (currentPage < totalPages) { currentPage++; renderPage(); }
-            });
-            paginationDiv.appendChild(nextBtn);
-        }
+            function renderPagination(totalPages) {
+                const paginationDiv = document.getElementById('paginationControls');
+                paginationDiv.innerHTML = '';
 
-        // Legacy alias kept for any other callers
-        function renderTable(dataList) {
-            allActivities = dataList;
-            currentPage = 1;
-            renderPage();
-        }
-
-        // Announcements
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str == null ? '' : String(str);
-            return div.innerHTML;
-        }
-
-        function formatAnnouncementDate(dateStr) {
-            if (!dateStr) return '';
-            const d = new Date(dateStr);
-            if (isNaN(d.getTime())) return '';
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-        }
-
-        // Shows at most 2 announcements at a time; if there are more, the list
-        // becomes vertically scrollable instead of growing the page.
-        function capAnnouncementListHeight(list) {
-            list.classList.remove('is-scrollable');
-            list.style.maxHeight = '';
-
-            const items = list.querySelectorAll('.announcement-item');
-            if (items.length <= 2) return;
-
-            const style = getComputedStyle(list);
-            const gap = parseFloat(style.rowGap || style.gap || '0') || 0;
-            const visibleHeight = items[0].offsetHeight + items[1].offsetHeight + gap;
-
-            list.style.maxHeight = `${visibleHeight}px`;
-            list.classList.add('is-scrollable');
-        }
-
-        // Attached to window because this is called from an inline onclick="" in
-        // the markup below, which runs in global scope, not this DOMContentLoaded closure.
-        window.deleteAnnouncement = async function deleteAnnouncement(id, btn) {
-            if (!confirm('Delete this announcement? This cannot be undone.')) return;
-
-            const hrUserId = (sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '').toUpperCase();
-            if (btn) btn.disabled = true;
-
-            try {
-                const res = await fetch(`/api/announcements/${id}?user_id=${encodeURIComponent(hrUserId)}`, {
-                    method: 'DELETE'
+                // Previous button
+                const prevBtn = document.createElement('button');
+                prevBtn.className = 'btn-page-nav';
+                prevBtn.innerHTML = '&lt;';
+                prevBtn.disabled = currentPage === 1;
+                prevBtn.style.opacity = currentPage === 1 ? '0.4' : '1';
+                prevBtn.style.cursor = currentPage === 1 ? 'not-allowed' : 'pointer';
+                prevBtn.addEventListener('click', () => {
+                    if (currentPage > 1) { currentPage--; renderPage(); }
                 });
-                const result = await res.json();
+                paginationDiv.appendChild(prevBtn);
 
-                if (result.success) {
-                    loadAnnouncements();
-                } else {
-                    alert('Error: ' + result.message);
+                // Numbered page buttons (max 5 visible)
+                let startPage = Math.max(1, currentPage - 2);
+                let endPage = Math.min(totalPages, startPage + 4);
+                if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+                for (let i = startPage; i <= endPage; i++) {
+                    const btn = document.createElement('button');
+                    btn.textContent = i;
+                    if (i === currentPage) btn.classList.add('active');
+                    btn.addEventListener('click', (function (page) {
+                        return function () { currentPage = page; renderPage(); };
+                    })(i));
+                    paginationDiv.appendChild(btn);
+                }
+
+                // Next button
+                const nextBtn = document.createElement('button');
+                nextBtn.className = 'btn-page-nav';
+                nextBtn.innerHTML = '&gt;';
+                nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+                nextBtn.style.opacity = (currentPage === totalPages || totalPages === 0) ? '0.4' : '1';
+                nextBtn.style.cursor = (currentPage === totalPages || totalPages === 0) ? 'not-allowed' : 'pointer';
+                nextBtn.addEventListener('click', () => {
+                    if (currentPage < totalPages) { currentPage++; renderPage(); }
+                });
+                paginationDiv.appendChild(nextBtn);
+            }
+
+            // Legacy alias kept for any other callers
+            function renderTable(dataList) {
+                allActivities = dataList;
+                currentPage = 1;
+                renderPage();
+            }
+
+            // Announcements
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str == null ? '' : String(str);
+                return div.innerHTML;
+            }
+
+            function formatAnnouncementDate(dateStr) {
+                if (!dateStr) return '';
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return '';
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+            }
+
+            // Shows at most 2 announcements at a time; if there are more, the list
+            // becomes vertically scrollable instead of growing the page.
+            function capAnnouncementListHeight(list) {
+                list.classList.remove('is-scrollable');
+                list.style.maxHeight = '';
+
+                const items = list.querySelectorAll('.announcement-item');
+                if (items.length <= 2) return;
+
+                const style = getComputedStyle(list);
+                const gap = parseFloat(style.rowGap || style.gap || '0') || 0;
+                const visibleHeight = items[0].offsetHeight + items[1].offsetHeight + gap;
+
+                list.style.maxHeight = `${visibleHeight}px`;
+                list.classList.add('is-scrollable');
+            }
+
+            // Attached to window because this is called from an inline onclick="" in
+            // the markup below, which runs in global scope, not this DOMContentLoaded closure.
+            window.deleteAnnouncement = async function deleteAnnouncement(id, btn) {
+                if (!confirm('Delete this announcement? This cannot be undone.')) return;
+
+                const hrUserId = (sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '').toUpperCase();
+                if (btn) btn.disabled = true;
+
+                try {
+                    const res = await fetch(`/api/announcements/${id}?user_id=${encodeURIComponent(hrUserId)}`, {
+                        method: 'DELETE'
+                    });
+                    const result = await res.json();
+
+                    if (result.success) {
+                        loadAnnouncements();
+                    } else {
+                        alert('Error: ' + result.message);
+                        if (btn) btn.disabled = false;
+                    }
+                } catch (err) {
+                    console.error('Failed to delete announcement:', err);
+                    alert('Server connection error. Please try again.');
                     if (btn) btn.disabled = false;
                 }
-            } catch (err) {
-                console.error('Failed to delete announcement:', err);
-                alert('Server connection error. Please try again.');
-                if (btn) btn.disabled = false;
-            }
-        };
+            };
 
-        async function loadAnnouncements() {
-            const section = document.getElementById('announcementsSection');
-            const list = document.getElementById('announcementList');
-            if (!section || !list) return;
+            async function loadAnnouncements() {
+                const section = document.getElementById('announcementsSection');
+                const list = document.getElementById('announcementList');
+                if (!section || !list) return;
 
-            try {
-                const res = await fetch(`/api/announcements?audience=HR`);
-                const result = await res.json();
+                try {
+                    const res = await fetch(`/api/announcements?audience=HR`);
+                    const result = await res.json();
 
-                if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-                    list.innerHTML = result.data.map(a => `
+                    if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+                        list.innerHTML = result.data.map(a => `
                         <li class="announcement-item">
                             <span class="announcement-dot"></span>
                             <div class="announcement-item-body">
@@ -1044,53 +1263,171 @@
                             <button type="button" class="announcement-delete-btn" title="Delete announcement" onclick="deleteAnnouncement(${a.id}, this)"><i class='bx bx-trash'></i></button>
                         </li>
                     `).join('');
-                    section.style.display = 'block';
-                    capAnnouncementListHeight(list);
-                } else {
+                        section.style.display = 'block';
+                        capAnnouncementListHeight(list);
+                    } else {
+                        section.style.display = 'none';
+                    }
+                } catch (err) {
+                    console.error('Failed to load announcements:', err);
                     section.style.display = 'none';
                 }
-            } catch (err) {
-                console.error('Failed to load announcements:', err);
-                section.style.display = 'none';
             }
-        }
+            async function fetchContractExpiries() {
+                const table = document.getElementById(
+                    'contractExpiryTableBody'
+                );
 
-        fetchDashboardMetrics();
-        fetchRecentActivities();
-        loadAnnouncements();
+                const expiredCount = document.getElementById(
+                    'contractExpiredCount'
+                );
 
-        // 4. Header Live Search Box
-        const searchInput = document.getElementById('headerSearchInput');
-        const searchDropdown = document.getElementById('searchResultsDropdown');
+                const urgentCount = document.getElementById(
+                    'contractUrgentCount'
+                );
 
-        if (searchInput && searchDropdown) {
-            searchInput.addEventListener('input', async function(e) {
-                const query = e.target.value.trim().toLowerCase();
-                if (!query) {
-                    searchDropdown.classList.remove('active');
+                const upcomingCount = document.getElementById(
+                    'contractUpcomingCount'
+                );
+
+                if (!table || !expiredCount ||
+                    !urgentCount || !upcomingCount) {
                     return;
                 }
 
-                try {
-                    const res = await fetch(`/api/hr/recent-activities?user_id=${encodeURIComponent(formattedUserId)}`);
-                    const resData = await res.json();
-                    const items = resData.data || [];
+                function showMessage(message, color = '#64748b') {
+                    table.replaceChildren();
 
-                    const filtered = items.filter(r => 
-                        (r.request_type && r.request_type.toLowerCase().includes(query)) ||
-                        (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
-                        (r.status && r.status.toLowerCase().includes(query)) ||
-                        (r.id && r.id.toString().includes(query))
+                    const row = table.insertRow();
+                    const cell = row.insertCell();
+
+                    cell.colSpan = 6;
+                    cell.textContent = message;
+                    cell.style.textAlign = 'center';
+                    cell.style.padding = '20px';
+                    cell.style.color = color;
+                }
+
+                try {
+                    const response = await fetch(
+                        '/api/hr/contract-expiries'
                     );
 
-                    if (filtered.length > 0) {
-                        searchDropdown.innerHTML = '';
-                        filtered.forEach(f => {
-                            const reqType = f.request_type || 'General';
-                            const div = document.createElement('a');
-                            div.href = `request-details-hr.html?id=${f.id}&type=${encodeURIComponent(reqType)}`;
-                            div.style.cssText = 'display: block; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; text-decoration: none; color: inherit;';
-                            div.innerHTML = `
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(
+                            result.message || 'Unable to load contract expiries.'
+                        );
+                    }
+
+                    expiredCount.textContent =
+                        result.summary.expired;
+
+                    urgentCount.textContent =
+                        result.summary.within_30_days;
+
+                    upcomingCount.textContent =
+                        result.summary.within_60_days;
+
+                    table.replaceChildren();
+
+                    if (result.data.length === 0) {
+                        showMessage('No upcoming or expired contracts found.');
+                        return;
+                    }
+
+                    for (const employee of result.data) {
+                        const row = table.insertRow();
+                        const days = Number(employee.days_remaining);
+
+                        const values = [
+                            employee.user_id,
+                            employee.employee_name,
+                            employee.department,
+                            employee.position,
+                            employee.contract_end_date
+                        ];
+
+                        for (const value of values) {
+                            const cell = row.insertCell();
+                            cell.textContent = value || '—';
+                        }
+
+                        const remainingCell = row.insertCell();
+
+                        if (days < 0) {
+                            remainingCell.textContent =
+                                `Expired ${Math.abs(days)} day(s) ago`;
+
+                            remainingCell.style.color = '#dc2626';
+
+                        } else if (days === 0) {
+                            remainingCell.textContent = 'Expires today';
+                            remainingCell.style.color = '#dc2626';
+
+                        } else if (days <= 30) {
+                            remainingCell.textContent = `${days} day(s)`;
+                            remainingCell.style.color = '#d97706';
+
+                        } else {
+                            remainingCell.textContent = `${days} day(s)`;
+                            remainingCell.style.color = '#2563eb';
+                        }
+
+                        remainingCell.style.fontWeight = '600';
+                    }
+
+                } catch (error) {
+                    console.error('Contract expiry error:', error);
+
+                    expiredCount.textContent = '—';
+                    urgentCount.textContent = '—';
+                    upcomingCount.textContent = '—';
+
+                    showMessage(
+                        'Failed to load contract expiries.',
+                        '#dc2626'
+                    );
+                }
+            }
+            fetchDashboardMetrics();
+            fetchRecentActivities();
+            fetchContractExpiries();
+            loadAnnouncements();
+
+            // 4. Header Live Search Box
+            const searchInput = document.getElementById('headerSearchInput');
+            const searchDropdown = document.getElementById('searchResultsDropdown');
+
+            if (searchInput && searchDropdown) {
+                searchInput.addEventListener('input', async function (e) {
+                    const query = e.target.value.trim().toLowerCase();
+                    if (!query) {
+                        searchDropdown.classList.remove('active');
+                        return;
+                    }
+
+                    try {
+                        const res = await fetch(`/api/hr/recent-activities?user_id=${encodeURIComponent(formattedUserId)}`);
+                        const resData = await res.json();
+                        const items = resData.data || [];
+
+                        const filtered = items.filter(r =>
+                            (r.request_type && r.request_type.toLowerCase().includes(query)) ||
+                            (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
+                            (r.status && r.status.toLowerCase().includes(query)) ||
+                            (r.id && r.id.toString().includes(query))
+                        );
+
+                        if (filtered.length > 0) {
+                            searchDropdown.innerHTML = '';
+                            filtered.forEach(f => {
+                                const reqType = f.request_type || 'General';
+                                const div = document.createElement('a');
+                                div.href = `request-details-hr.html?id=${f.id}&type=${encodeURIComponent(reqType)}`;
+                                div.style.cssText = 'display: block; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; text-decoration: none; color: inherit;';
+                                div.innerHTML = `
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                                     <div>
                                         <div style="font-size: 13px; font-weight: 700; color: #0f172a;">REQ-${reqType.toUpperCase()}-${f.id}</div>
@@ -1099,25 +1436,27 @@
                                     <span class="status-badge ${(f.status || '').toLowerCase()}">${f.status || 'Pending'}</span>
                                 </div>
                             `;
-                            searchDropdown.appendChild(div);
-                        });
-                        searchDropdown.classList.add('active');
-                    } else {
-                        searchDropdown.innerHTML = '<div style="padding: 14px; text-align: center; color: #94a3b8; font-size: 13px;">No matching requests found</div>';
-                        searchDropdown.classList.add('active');
+                                searchDropdown.appendChild(div);
+                            });
+                            searchDropdown.classList.add('active');
+                        } else {
+                            searchDropdown.innerHTML = '<div style="padding: 14px; text-align: center; color: #94a3b8; font-size: 13px;">No matching requests found</div>';
+                            searchDropdown.classList.add('active');
+                        }
+                    } catch (err) {
+                        console.error('Search error:', err);
                     }
-                } catch (err) {
-                    console.error('Search error:', err);
-                }
-            });
+                });
 
-            document.addEventListener('click', (e) => {
-                if (!searchDropdown.contains(e.target) && !searchInput.contains(e.target)) {
-                    searchDropdown.classList.remove('active');
-                }
-            });
-        }
-    });
+                document.addEventListener('click', (e) => {
+                    if (!searchDropdown.contains(e.target) && !searchInput.contains(e.target)) {
+                        searchDropdown.classList.remove('active');
+                    }
+                });
+            }
+        });
     </script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
+
 </html>

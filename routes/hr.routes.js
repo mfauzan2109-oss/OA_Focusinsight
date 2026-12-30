@@ -19,7 +19,9 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
         (SELECT COUNT(*) FROM travel WHERE TRIM(status) = 'Pending') +
         (SELECT COUNT(*) FROM overtime WHERE TRIM(status) = 'Pending') +
         (SELECT COUNT(*) FROM job_transfer_requests WHERE status = 'Pending') +
-        (SELECT COUNT(*) FROM hiring_approvals WHERE status = 'Pending') AS total_pending
+        (SELECT COUNT(*) FROM hiring_approvals WHERE status = 'Pending') +
+        (SELECT COUNT(*) FROM contract_renewals WHERE status = 'Pending') +
+        (SELECT COUNT(*) FROM payroll_payment_requests WHERE status = 'Pending') AS total_pending
 `;
 
     const approvedMonthSql = `
@@ -36,8 +38,22 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
         ON h.id = s.hiring_approval_id AND s.step_order = 5
         WHERE h.status = 'Approved'
         AND s.status = 'Approved'
-        AND DATE_FORMAT(s.acted_at, '%Y-%m') = ?) AS approved_month
-`;
+        AND DATE_FORMAT(s.acted_at, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM contract_renewals c
+        JOIN contract_renewal_steps s
+            ON c.id = s.contract_renewal_id
+            AND s.step_order = 5
+        WHERE c.status = 'Approved'
+            AND s.status = 'Approved'
+            AND DATE_FORMAT(s.acted_at, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM payroll_payment_requests p
+        JOIN payroll_payment_steps s
+            ON p.id = s.payroll_payment_id
+            AND s.step_order = 3
+        WHERE p.status = 'Approved'
+            AND s.status = 'Approved'
+            AND DATE_FORMAT(s.acted_at, '%Y-%m') = ?) AS approved_month
+        `;
 
     const leaveTodaySql = `
         SELECT COUNT(*) AS on_leave_today 
@@ -49,7 +65,7 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
 
     db.query(usersCountSql, (err1, uRes) => {
         db.query(pendingSql, (err2, pRes) => {
-            db.query(approvedMonthSql, Array(6).fill(currentYearMonth), (err3, aRes) => {
+            db.query(approvedMonthSql, Array(8).fill(currentYearMonth), (err3, aRes) => {
                 db.query(leaveTodaySql, [today, today], (err4, lRes) => {
                     if (err1 || err2 || err3 || err4) {
                         return res.status(500).json({ success: false, message: 'Unable to load dashboard counts.' });
@@ -99,6 +115,45 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
     ORDER BY date_submitted DESC
     LIMIT 50
 `;
+    const contractRenewalQuery = `
+    SELECT
+        c.id,
+        'Contract Renewal' AS request_type,
+        c.employee_name,
+        c.employee_department AS department,
+        'Not Applicable' AS amount,
+        c.status,
+        COALESCE(
+            (SELECT MAX(s.acted_at)
+             FROM contract_renewal_steps s
+             WHERE s.contract_renewal_id = c.id),
+            c.created_at
+        ) AS date_submitted
+    FROM contract_renewals c
+    ORDER BY date_submitted DESC
+    LIMIT 50
+`;
+
+    const payrollQuery = `
+        SELECT
+            p.id,
+            'Payroll Payment Request' AS request_type,
+            p.payee_name AS employee_name,
+            COALESCE(u.department, '—') AS department,
+            CONCAT('RM ', FORMAT(p.gross_amount, 2)) AS amount,
+            p.status,
+            COALESCE(
+                (SELECT MAX(s.acted_at)
+                 FROM payroll_payment_steps s
+                 WHERE s.payroll_payment_id = p.id),
+                p.created_at
+            ) AS date_submitted
+        FROM payroll_payment_requests p
+        LEFT JOIN users u
+            ON u.user_id = p.employee_id COLLATE utf8mb4_general_ci
+        ORDER BY date_submitted DESC
+        LIMIT 50
+    `;
 
     db.query(leaveQuery, (e1, lRes) => {
         db.query(disQuery, (e2, dRes) => {
@@ -116,19 +171,43 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
                             message: 'Unable to load Hiring Approval requests.'
                         });
                     }
+                    const [contractRenewals] = await db.promise()
+                        .query(contractRenewalQuery)
+                        .catch(() => [null]);
+
+                    if (!contractRenewals) {
+                        return res.status(500).json({
+                            success: false,
+                            message: 'Unable to load Contract Renewal requests.'
+                        });
+                    }
+                    const [payrolls] = await db.promise()
+                        .query(payrollQuery)
+                        .catch(() => [null]);
+
+                    if (!payrolls) {
+                        return res.status(500).json({
+                            success: false,
+                            message: 'Unable to load Payroll Payment requests.'
+                        });
+                    }
+
                     const allActivities = [
                         ...(lRes || []),
                         ...(dRes || []),
                         ...(tRes || []),
                         ...(oRes || []),
                         ...transfers,
-                        ...hirings
+                        ...hirings,
+                        ...contractRenewals,
+                        ...payrolls
                     ];
                     allActivities.sort((a, b) => new Date(b.date_submitted) - new Date(a.date_submitted));
 
                     allActivities.forEach(row => {
                         if (row.date_submitted) {
                             try {
+                                row.activity_at = new Date(row.date_submitted).toISOString();
                                 row.date_submitted = new Date(row.date_submitted).toISOString().split('T')[0];
                             } catch (err) { }
                         } else {

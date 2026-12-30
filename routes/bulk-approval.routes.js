@@ -17,6 +17,8 @@ const probationService =
     require('../utils/probation-service');
 const hiringApproval =
     require('../utils/hiring-approval');
+const contractRenewalApproval =
+    require('../utils/contract-renewal');
 
 const router = express.Router();
 
@@ -113,7 +115,17 @@ function normalizeType(value) {
     ) {
         return 'hiring-approval';
     }
-
+    if (
+        [
+            'contract renewal',
+            'contract-renewal',
+            'contract_renewal',
+            'contract renewal form',
+            'contract renewals'
+        ].includes(type)
+    ) {
+        return 'contract-renewal';
+    }
     return null;
 }
 
@@ -150,6 +162,18 @@ async function processDecision(
             id,
             decision,
             remarks
+        );
+    }
+    if (type === 'contract-renewal') {
+        return contractRenewalApproval.decide(
+            connection,
+            userId,
+            id,
+            {
+                status: decision,
+                remarks,
+                step_order: item.step_order
+            }
         );
     }
     if (type === 'hiring-approval') {

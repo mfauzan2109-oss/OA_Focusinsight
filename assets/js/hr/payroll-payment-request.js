@@ -57,35 +57,58 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // -------- Employee Lookup (optional auto-fill of payee name) --------
         let lookupTimer = null;
+        let lookupVersion = 0;
+        let verifiedEmployeeId = '';
+
         async function lookupEmployee(rawId) {
+            const version = ++lookupVersion;
             const statusEl = document.getElementById('employeeLookupStatus');
+            const payeeField = document.getElementById('payeeName');
             const empId = (rawId || '').trim().toUpperCase();
-            if (!empId) { statusEl.textContent = ''; return; }
+
+            verifiedEmployeeId = '';
+            payeeField.value = '';
+            payeeField.readOnly = !!empId;
+
+            if (!empId) {
+                statusEl.textContent = '';
+                return;
+            }
 
             statusEl.textContent = 'Looking up employee...';
             statusEl.style.color = '#94a3b8';
 
             try {
-                const res = await fetch(`/api/profile/${empId}`);
+                const res = await fetch(
+                    `/api/profile/${encodeURIComponent(empId)}`
+                );
                 const result = await res.json();
-                if (result.success && result.data) {
-                    const data = result.data;
-                    const payeeField = document.getElementById('payeeName');
-                    if (payeeField && !payeeField.value.trim()) payeeField.value = data.name || '';
-                    statusEl.textContent = 'Employee found.';
+
+                if (version !== lookupVersion ||
+                    document.getElementById('employeeId').value.trim().toUpperCase() !== empId) {
+                    return;
+                }
+
+                if (res.ok && result.success && result.data &&
+                    result.data.name &&
+                    String(result.data.user_id || '').trim().toUpperCase() === empId) {
+                    payeeField.value = result.data.name;
+                    verifiedEmployeeId = empId;
+                    statusEl.textContent = 'Employee verified.';
                     statusEl.style.color = '#16a34a';
                 } else {
-                    statusEl.textContent = 'Employee ID not found — you can still enter the payee name manually.';
-                    statusEl.style.color = '#d97706';
+                    statusEl.textContent = 'Employee ID not found or unavailable.';
+                    statusEl.style.color = '#ef4444';
                 }
             } catch (err) {
-                console.error('Employee lookup failed:', err);
-                statusEl.textContent = 'Could not reach the server.';
+                if (version !== lookupVersion ||
+                    document.getElementById('employeeId').value.trim().toUpperCase() !== empId) return;
+                statusEl.textContent = 'Employee lookup failed.';
                 statusEl.style.color = '#ef4444';
             }
         }
 
-        // -------- Payment Summary (simplified statutory approximations) --------
+// -------- Payment Summary (simplified statutory approximations) --------
         // NOTE: EPF/SOCSO/EIS here use flat-rate approximations for a live preview
         // only. They are not the official bracket-table figures. Tax/PCB is left
         // as a manual entry since it depends on factors this form doesn't capture.
@@ -155,7 +178,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const paymentType = document.getElementById('paymentType').value;
             const paymentPeriod = document.getElementById('paymentPeriod').value;
             const payeeName = document.getElementById('payeeName').value.trim();
-            const employeeId = document.getElementById('employeeId').value.trim();
+            const employeeId = document.getElementById('employeeId').value.trim().toUpperCase();
+            const icNumber = document.getElementById('icNumber').value.trim();
             const grossAmount = document.getElementById('grossAmount').value;
             const paymentDescription = document.getElementById('paymentDescription').value.trim();
             const bankName = document.getElementById('bankName').value.trim();
@@ -163,7 +187,22 @@ document.addEventListener('DOMContentLoaded', function() {
             const requestedPaymentDate = document.getElementById('requestedPaymentDate').value;
             const costCenter = document.getElementById('costCenter').value.trim();
 
-            if (!paymentType || !paymentPeriod || !payeeName || !employeeId) {
+            if (employeeId && verifiedEmployeeId !== employeeId) {
+                alert('Please verify the Employee ID first.');
+                return;
+            }
+
+if (!employeeId && !icNumber) {
+                alert('Please enter an Employee ID or IC number.');
+                return;
+            }
+
+            if (icNumber && !/^\d{6}-?\d{2}-?\d{4}$/.test(icNumber)) {
+                alert('Please enter a valid IC number.');
+                return;
+            }
+
+            if (!paymentType || !paymentPeriod || !payeeName) {
                 alert('Please complete all Payment Details fields.'); return;
             }
             if (!grossAmount || parseFloat(grossAmount) <= 0) {
@@ -174,7 +213,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 alert('Please complete all Bank & Payment Information fields.'); return;
             }
 
-            const btnSubmit = document.getElementById('btnSubmit');
+            if (!selectedFile) {
+                alert('Please attach a supporting document.');
+                return;
+            }
+
+const btnSubmit = document.getElementById('btnSubmit');
             btnSubmit.disabled = true;
             btnSubmit.textContent = 'Submitting...';
 
@@ -187,6 +231,20 @@ document.addEventListener('DOMContentLoaded', function() {
             formData.append('payment_period', paymentPeriod);
             formData.append('payee_name', payeeName);
             formData.append('employee_id', employeeId);
+            formData.append('ic_number', icNumber);
+
+        let submissionKey = sessionStorage.getItem('payrollSubmissionKey');
+
+        if (!submissionKey || !/^[a-f0-9]{32}$/.test(submissionKey)) {
+            submissionKey = Array.from(
+                crypto.getRandomValues(new Uint8Array(16)),
+                byte => byte.toString(16).padStart(2, '0')
+            ).join('');
+
+            sessionStorage.setItem('payrollSubmissionKey', submissionKey);
+        }
+
+        formData.append('submission_key', submissionKey);
             formData.append('gross_amount', grossAmount);
             formData.append('payment_description', paymentDescription);
             formData.append('bank_name', bankName);
@@ -203,6 +261,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (result.success) {
                     alert('Payroll payment request submitted successfully!');
+                    sessionStorage.removeItem("payrollSubmissionKey");
                     window.location.href = 'hr-operation.html';
                 } else {
                     alert('Error submitting request: ' + (result.message || 'Unknown error.'));
@@ -222,6 +281,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('employeeId').addEventListener('input', (e) => {
             clearTimeout(lookupTimer);
+            lookupVersion++;
+            verifiedEmployeeId = '';
+            document.getElementById('payeeName').value = '';
+            document.getElementById('payeeName').readOnly = !!e.target.value.trim();
             lookupTimer = setTimeout(() => lookupEmployee(e.target.value), 500);
         });
         document.getElementById('grossAmount').addEventListener('input', recalcSummary);

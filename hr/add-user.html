@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add User - FocusInsight HR</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
     <script src="../js/auth_check.js"></script>
     <link rel="stylesheet" href="../assets/css/hr/add-user.css">
 </head>
+
 <body>
 
     <header class="page-header">
@@ -89,17 +92,21 @@
 
             <div class="form-group">
                 <label class="form-label" for="position">Position</label>
-                <input type="text" id="position" class="form-input" required placeholder="e.g. Manager / Head of Department / CEO / Engineer">
+                <input type="text" id="position" class="form-input" required
+                    placeholder="e.g. Manager / Head of Department / CEO / Engineer">
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="employmentType">Employment Type</label>
-                <input type="text" id="employmentType" class="form-input" placeholder="Full Time / Part Time / Contract / Internship">
+                <input type="text" id="employmentType" class="form-input"
+                    placeholder="Full Time / Part Time / Contract / Internship">
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="supervisor">Manager/Supervisor</label>
-                <input type="text" id="supervisor" class="form-input">
+                <select id="supervisor" class="form-input" disabled>
+                    <option value="">Loading managers...</option>
+                </select>
             </div>
 
             <div class="form-group">
@@ -109,7 +116,8 @@
 
             <div class="form-group">
                 <label class="form-label" for="employeeId">Employee ID (Auto-Generated)</label>
-                <input type="text" id="employeeId" class="form-input" placeholder="Generating next ID..." readonly required>
+                <input type="text" id="employeeId" class="form-input" placeholder="Generating next ID..." readonly
+                    required>
             </div>
 
             <div class="form-group">
@@ -125,7 +133,9 @@
         </form>
     </main>
 
+    <script src="../assets/js/hr/manager-select.js"></script>
     <script src="../assets/js/hr/add-user.js"></script>
-<script src="/assets/js/session-guard.js"></script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
+
 </html>

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,11 +11,12 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../assets/css/hr/contract-renewal-form.css">
 </head>
+
 <body>
 
     <aside class="sidebar">
         <div class="sidebar-logo">
-             <img src="../images/company-logo.jpg" class="clean-logo" alt="Focusinsight Logo">
+            <img src="../images/company-logo.jpg" class="clean-logo" alt="Focusinsight Logo">
         </div>
 
         <a href="profile-hr.html" class="user-profile" style="text-decoration: none; display: flex;">
@@ -40,7 +42,7 @@
         </nav>
 
         <div class="sidebar-footer">
-            <a href="index.html" class="nav-item logout-item"><i class='bx bx-log-out'></i> Sign Out</a>
+            <a href="../index.html" class="nav-item logout-item"><i class='bx bx-log-out'></i> Sign Out</a>
         </div>
     </aside>
 
@@ -109,7 +111,8 @@
                             </div>
                             <div class="input-group">
                                 <label for="employeeName">Employee Name</label>
-                                <input type="text" id="employeeName" disabled placeholder="Auto-filled after Employee ID">
+                                <input type="text" id="employeeName" disabled
+                                    placeholder="Auto-filled after Employee ID">
                             </div>
                             <div class="input-group">
                                 <label for="employeeDept">Department</label>
@@ -128,11 +131,11 @@
                         <div class="form-grid-2">
                             <div class="input-group">
                                 <label for="currentStartDate">Start Date<span class="req">*</span></label>
-                                <input type="date" id="currentStartDate" required>
+                                <input type="date" id="currentStartDate" readonly required>
                             </div>
                             <div class="input-group">
                                 <label for="currentEndDate">End Date<span class="req">*</span></label>
-                                <input type="date" id="currentEndDate" required>
+                                <input type="date" id="currentEndDate" readonly required>
                             </div>
                             <div class="input-group">
                                 <label for="currentDuration">Duration<span class="req">*</span></label>
@@ -140,7 +143,8 @@
                             </div>
                             <div class="input-group">
                                 <label for="currentSalary">Current Salary<span class="req">*</span></label>
-                                <input type="number" id="currentSalary" min="0" step="0.01" placeholder="RM 0.00" required>
+                                <input type="number" id="currentSalary" min="0" step="0.01" placeholder="Auto-filled"
+                                    readonly>
                             </div>
                         </div>
                     </div>
@@ -162,12 +166,13 @@
                                 <input type="text" id="proposedDuration" disabled placeholder="Auto-calculated">
                             </div>
                             <div class="input-group">
-                                <label for="proposedSalary">Proposed Salary<span class="req">*</span></label>
-                                <input type="number" id="proposedSalary" min="0" step="0.01" placeholder="RM 0.00" required>
+                                <label for="proposedSalary">Proposed Salary</label>
+                                <input type="number" id="proposedSalary" min="0.01" step="0.01" placeholder="Optional">
                             </div>
                             <div class="input-group form-full">
                                 <label for="reasonForRenewal">Reason for Renewal<span class="req">*</span></label>
-                                <textarea id="reasonForRenewal" rows="4" placeholder="Insert your reason for renewal" required></textarea>
+                                <textarea id="reasonForRenewal" rows="4" placeholder="Insert your reason for renewal"
+                                    required></textarea>
                             </div>
                         </div>
                     </div>
@@ -178,7 +183,9 @@
                         <div class="form-grid-2">
                             <div class="input-group form-full">
                                 <label for="performanceSummary">Performance Summary<span class="req">*</span></label>
-                                <textarea id="performanceSummary" rows="4" placeholder="Summarize the employee's performance during the current contract period" required></textarea>
+                                <textarea id="performanceSummary" rows="4"
+                                    placeholder="Summarize the employee's performance during the current contract period"
+                                    required></textarea>
                             </div>
                             <div class="input-group">
                                 <label for="attendanceStatus">Attendance Status<span class="req">*</span></label>
@@ -191,7 +198,8 @@
                             </div>
                             <div class="input-group form-full">
                                 <label for="employeeRemarks">Employee Remarks</label>
-                                <textarea id="employeeRemarks" rows="3" placeholder="Optional remarks about the employee"></textarea>
+                                <textarea id="employeeRemarks" rows="3"
+                                    placeholder="Optional remarks about the employee"></textarea>
                             </div>
                             <div class="input-group">
                                 <label for="disciplineStatus">Discipline Status<span class="req">*</span></label>
@@ -203,7 +211,8 @@
                                 </select>
                             </div>
                             <div class="input-group">
-                                <label for="renewalRecommendation">Renewal Recommendation<span class="req">*</span></label>
+                                <label for="renewalRecommendation">Renewal Recommendation<span
+                                        class="req">*</span></label>
                                 <select id="renewalRecommendation" required>
                                     <option value="">Select recommendation</option>
                                     <option value="Recommend">Recommend</option>
@@ -211,8 +220,10 @@
                                 </select>
                             </div>
                             <div class="input-group form-full">
-                                <label for="supervisorRecommendation">Supervisor Recommendation<span class="req">*</span></label>
-                                <textarea id="supervisorRecommendation" rows="4" placeholder="Insert supervisor's recommendation" required></textarea>
+                                <label for="supervisorRecommendation">Supervisor Recommendation<span
+                                        class="req">*</span></label>
+                                <textarea id="supervisorRecommendation" rows="4"
+                                    placeholder="Insert supervisor's recommendation" required></textarea>
                             </div>
                         </div>
                     </div>
@@ -229,7 +240,8 @@
                         <div class="file-preview" id="filePreview">
                             <i class='bx bx-check-circle'></i>
                             <span id="fileNameText"></span>
-                            <a href="#" id="removeFileLink" style="margin-left:auto;color:#ef4444;font-size:12px;">Remove</a>
+                            <a href="#" id="removeFileLink"
+                                style="margin-left:auto;color:#ef4444;font-size:12px;">Remove</a>
                         </div>
                     </div>
 
@@ -247,6 +259,7 @@
 
     <script src="../assets/js/hr/contract-renewal-form.js"></script>
 
-<script src="/assets/js/session-guard.js"></script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
+
 </html>

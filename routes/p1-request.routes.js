@@ -621,7 +621,72 @@ router.post('/api/submit-loan', requireLogin, (req, res) => {
         message: 'Loan application is no longer available.'
     });
 });
+router.get('/api/salary-adjustment/employee/:id', requireLogin, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
 
+    const norm = value => String(value || '').trim().toLowerCase();
+
+    try {
+        const [[actor]] = await db.promise().query(`
+            SELECT user_id, department, position
+            FROM users
+            WHERE user_id = ?
+        `, [req.session.user.user_id]);
+
+        if (!actor) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid session.'
+            });
+        }
+
+        const isHOD = [
+            'manager',
+            'head of department',
+            'hod'
+        ].includes(norm(actor.position));
+
+        if (!isHOD || !norm(actor.department)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Only HOD or Manager can access this resource.'
+            });
+        }
+
+        const [[employee]] = await db.promise().query(`
+            SELECT
+                user_id,
+                name,
+                department,
+                position,
+                employment_type,
+                join_date
+            FROM users
+            WHERE LOWER(user_id) = LOWER(?)
+              AND LOWER(TRIM(department)) = ?
+        `, [req.params.id.trim(), norm(actor.department)]);
+
+        if (!employee) {
+            return res.status(404).json({
+                success: false,
+                message: 'Employee not found in your department.'
+            });
+        }
+
+        return res.json({
+            success: true,
+            data: employee
+        });
+
+    } catch (error) {
+        console.error('Salary adjustment lookup failed:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve employee information.'
+        });
+    }
+});
 router.post(
     '/api/submit-salary-adjustment',
     requireLogin,
@@ -1042,264 +1107,8 @@ router.post(
     }
 );
 
-router.post(
-    '/api/submit-contract-renewal',
-    requireHRAccess,
-    upload.single('attachment'),
-    (req, res) => {
-
-        const {
-            employee_id,
-
-            current_start_date,
-            current_end_date,
-            current_duration,
-
-            proposed_start_date,
-            proposed_end_date,
-            proposed_duration,
-            proposed_salary,
-
-            reason_for_renewal,
-
-            performance_summary,
-            attendance_status,
-            employee_remarks,
-            discipline_status,
-            renewal_recommendation,
-            supervisor_recommendation
-        } = req.body;
-
-        if (!employee_id) {
-            return res.status(400).json({
-                success: false,
-                message: 'Employee ID is required.'
-            });
-        }
-
-        if (
-            !current_start_date ||
-            !current_end_date ||
-            !current_duration
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'Please complete all Current Contract Details fields.'
-            });
-        }
-
-        if (
-            !proposed_start_date ||
-            !proposed_end_date ||
-            !proposed_duration ||
-            !proposed_salary ||
-            !reason_for_renewal
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'Please complete all Proposed Renewal Details fields.'
-            });
-        }
-
-        if (
-            !performance_summary ||
-            !attendance_status ||
-            !discipline_status ||
-            !renewal_recommendation ||
-            !supervisor_recommendation
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'Please complete all required Employee Assessment fields.'
-            });
-        }
-
-        const proposedSalaryNum =
-            parseFloat(proposed_salary);
-
-        if (
-            Number.isNaN(proposedSalaryNum) ||
-            proposedSalaryNum <= 0
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid proposed salary.'
-            });
-        }
-
-        const employeeQuery = `
-            SELECT
-                user_id,
-                name,
-                department,
-                position,
-                basic_salary
-            FROM users
-            WHERE LOWER(user_id) = LOWER(?)
-            LIMIT 1
-        `;
-
-        db.query(
-            employeeQuery,
-            [employee_id],
-            (employeeErr, employeeResults) => {
-
-                if (employeeErr) {
-                    console.error(
-                        'Contract Renewal Employee Lookup Error:',
-                        employeeErr
-                    );
-
-                    return res.status(500).json({
-                        success: false,
-                        message:
-                            'Failed to retrieve employee information.'
-                    });
-                }
-
-                if (
-                    !employeeResults ||
-                    employeeResults.length === 0
-                ) {
-                    return res.status(404).json({
-                        success: false,
-                        message: 'Employee not found.'
-                    });
-                }
-
-                const employee =
-                    employeeResults[0];
-
-                const requester =
-                    req.session.user;
-
-                const currentSalary =
-                    parseFloat(employee.basic_salary) || 0;
-
-                const requestDate =
-                    new Date()
-                        .toISOString()
-                        .split('T')[0];
-
-                const attachment_path =
-                    req.file
-                        ? `uploads/${req.file.filename}`
-                        : null;
-
-                const query = `
-                    INSERT INTO contract_renewals
-                    (
-                        requested_by,
-                        requester_position,
-                        department,
-                        request_date,
-
-                        employee_id,
-                        employee_name,
-                        employee_department,
-                        position,
-
-                        current_start_date,
-                        current_end_date,
-                        current_duration,
-                        current_salary,
-
-                        proposed_start_date,
-                        proposed_end_date,
-                        proposed_duration,
-                        proposed_salary,
-
-                        reason_for_renewal,
-
-                        performance_summary,
-                        attendance_status,
-                        employee_remarks,
-                        discipline_status,
-                        renewal_recommendation,
-                        supervisor_recommendation,
-
-                        supporting_document,
-                        status,
-                        created_at
-                    )
-                    VALUES (
-                        ?, ?, ?, ?,
-                        ?, ?, ?, ?,
-                        ?, ?, ?, ?,
-                        ?, ?, ?, ?,
-                        ?,
-                        ?, ?, ?, ?, ?, ?,
-                        ?,
-                        'Pending',
-                        NOW()
-                    )
-                `;
-
-                db.query(
-                    query,
-                    [
-                        requester.user_id,
-                        requester.position,
-                        requester.department,
-                        requestDate,
-
-                        employee.user_id,
-                        employee.name,
-                        employee.department,
-                        employee.position,
-
-                        current_start_date,
-                        current_end_date,
-                        current_duration,
-                        currentSalary,
-
-                        proposed_start_date,
-                        proposed_end_date,
-                        proposed_duration,
-                        proposedSalaryNum,
-
-                        reason_for_renewal,
-
-                        performance_summary,
-                        attendance_status,
-                        employee_remarks || '',
-                        discipline_status,
-                        renewal_recommendation,
-                        supervisor_recommendation,
-
-                        attachment_path
-                    ],
-                    (err, result) => {
-
-                        if (err) {
-                            console.error(
-                                'Contract Renewal SQL Error:',
-                                err
-                            );
-
-                            return res.status(500).json({
-                                success: false,
-                                message:
-                                    'Database Error: ' +
-                                    err.message
-                            });
-                        }
-
-                        return res.json({
-                            success: true,
-                            message:
-                                'Contract renewal form submitted successfully!',
-                            id: result.insertId
-                        });
-                    }
-                );
-            }
-        );
-    }
-);
+// Contract Renewal submission is handled by
+// routes/contract-renewal.routes.js.
 
 router.post(
     '/api/submit-resignation',
@@ -1600,7 +1409,10 @@ function requestDetails(req, res) {
     } else if (reqType.includes('probation')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`probation_confirmations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('contract')) {
-        query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`contract_renewals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
+        return res.status(410).json({
+            success: false,
+            message: 'Please use the new Contract Renewal details API.'
+        });
     } else if (reqType.includes('manpower') || reqType.includes('outsourc')) {
         query = `SELECT f.*, f.requester_id AS employee_id, f.requested_by AS employee_name, f.requester_department AS department, u.phone_no, u.email FROM \`manpower_outsourcing_requests\` f LEFT JOIN users u ON LOWER(f.requester_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else {
@@ -2099,7 +1911,68 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
                                                 message: 'Failed to load Hiring Approval requests.'
                                             });
                                         }
+                                        try {
+                                            const [contractRows] = await db.promise().query(`
+        SELECT
+            c.id,
+            c.employee_id,
+            c.employee_name,
+            'Contract Renewal' AS request_type,
+            'Contract Renewal' AS details,
+            DATE_FORMAT(c.created_at, '%Y-%m-%d') AS date_submitted,
+            c.created_at,
+            c.status,
+            NULL AS amount,
+            NULL AS last_reminder_sent
+        FROM contract_renewals c
+        WHERE LOWER(c.requested_by) = LOWER(?)
+    `, [req_user_id]);
 
+                                            combinedData.push(...contractRows);
+
+                                        } catch (error) {
+                                            console.error(
+                                                'My Requests Contract Renewal error:',
+                                                error.code
+                                            );
+
+                                            return res.status(500).json({
+                                                success: false,
+                                                message: 'Failed to load Contract Renewal requests.'
+                                            });
+                                        }
+                                        try {
+                                            const [payrollRows] = await db.promise().query(`
+        SELECT
+            p.id,
+            p.employee_id,
+            p.payee_name AS employee_name,
+            p.requested_by,
+            'Payroll Payment Request' AS request_type,
+            p.payment_type AS details,
+            DATE_FORMAT(p.created_at, '%Y-%m-%d') AS date_submitted,
+            p.created_at,
+            p.status,
+            p.payment_status,
+            CONCAT('RM ', FORMAT(p.gross_amount, 2)) AS amount,
+            NULL AS last_reminder_sent
+        FROM payroll_payment_requests p
+        WHERE LOWER(p.requested_by) = LOWER(?)
+    `, [req_user_id]);
+
+                                            combinedData.push(...payrollRows);
+
+                                        } catch (error) {
+                                            console.error(
+                                                'My Requests Payroll error:',
+                                                error.code
+                                            );
+
+                                            return res.status(500).json({
+                                                success: false,
+                                                message: 'Failed to load Payroll requests.'
+                                            });
+                                        }
                                         (jobRows || []).forEach(row => {
                                             combinedData.push({
                                                 id: row.id,
@@ -2116,10 +1989,12 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
                                             });
                                         });
 
-                                        combinedData.sort((a, b) =>
-                                            (Date.parse(b.date_submitted) || 0) -
-                                            (Date.parse(a.date_submitted) || 0)
-                                        );
+                                        combinedData.sort((a, b) => {
+                                            const timeA = Date.parse(a.created_at) || Date.parse(a.date_submitted) || 0;
+                                            const timeB = Date.parse(b.created_at) || Date.parse(b.date_submitted) || 0;
+
+                                            return timeB - timeA;
+                                        });
 
                                         return res.json({ success: true, data: combinedData });
                                     });

@@ -9,8 +9,11 @@ router.use(require('./auth.routes'));
 router.use(require('./leave.routes'));
 router.use(require('./probation.routes'));
 
-// P1 submission APIs
+// Dedicated workflow and submission APIs
 router.use(require('./hiring-approval.routes'));
+router.use(require('./contract-renewal.routes'));
+router.use(require('./payroll-payment.routes'));
+router.use(require('./finance-payroll.routes'));
 router.use(require('./p1-request.routes'));
 
 // Main branch reports / existing APIs

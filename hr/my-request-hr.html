@@ -783,7 +783,18 @@
                             nextState[itemKey] = statusLower;
 
                             const notiItem = document.createElement('a');
-                            notiItem.href = `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                            const isPayrollReview =
+                                item.type === 'Payroll Payment Request' &&
+                                item.kind === 'review';
+
+                            const payrollPage =
+                                Number(item.step_order) === 1
+                                    ? '../approval-queue.html'
+                                    : '../ceo-approval.html';
+
+                            notiItem.href = isPayrollReview
+                                ? `${payrollPage}?payroll=${encodeURIComponent(item.id)}`
+                                : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                             notiItem.className = `noti-card ${cardClass}`;
 
                             notiItem.innerHTML = `
@@ -888,7 +899,7 @@
                 const typeKey = (req.request_type || '').toLowerCase();
                 const detailUrl = `request-details-hr.html?id=${encodeURIComponent(req.id)}&type=${encodeURIComponent(typeKey)}`;
 
-                const reminderCell = (statusClass === 'pending' && typeKey !== 'hiring approval' && !req._fromProbationApi)
+                const reminderCell = (statusClass === 'pending' && !['hiring approval', 'payroll payment request'].includes(typeKey) && !req._fromProbationApi)
                     ? `<button class="remind-btn" data-id="${escapeHtml(req.id)}" data-type="${escapeHtml(typeKey)}">Remind</button>`
                     : '<span style="color:#cbd5e1;">—</span>';
 
@@ -896,7 +907,7 @@
                 tr.innerHTML = `
                     <td class="req-id">${escapeHtml(req.form_no)}</td>
                     <td>${escapeHtml(req.request_type)}</td>
-                    <td>${escapeHtml(req.date_submitted)}</td>
+                    <td>${escapeHtml(req.created_at && !Number.isNaN(Date.parse(req.created_at)) ? new Date(req.created_at).toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }) : req.date_submitted)}</td>
                     <td>${escapeHtml(req.amount)}</td>
                     <td><span class="badge-status ${statusClass}">${escapeHtml(prettyStatus(req.status))}</span></td>
                     <td><a href="${detailUrl}" class="action-view-link">View</a></td>

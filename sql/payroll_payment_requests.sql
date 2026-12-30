@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS `payroll_payment_requests` (
   `payment_period` VARCHAR(20),
   `payee_name` VARCHAR(100),
   `employee_id` VARCHAR(50),
+  `ic_number` VARCHAR(14) DEFAULT NULL,
   `gross_amount` DECIMAL(10,2),
   `payment_description` TEXT,
   `bank_name` VARCHAR(100),

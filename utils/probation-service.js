@@ -176,6 +176,7 @@ async function queue(c, sessionId) {
     if (!canOpenQueue(user)) throw problem(403, 'Approver account required.');
     const [rows] = await c.query(`SELECT p.id,p.requested_by,p.employee_id,p.employee_name,
         p.employee_department AS department,p.status,p.recommendation,p.created_at,
+            COALESCE((SELECT MAX(a.acted_at) FROM probation_approval_steps a WHERE a.probation_id = p.id), p.created_at) AS activity_at,
         'Probation Confirmation' AS request_type,s.step_order,s.approver_role,s.status AS step_status
         FROM probation_confirmations p JOIN probation_approval_steps s ON s.probation_id=p.id
         WHERE p.status='Pending' AND s.status='Pending'

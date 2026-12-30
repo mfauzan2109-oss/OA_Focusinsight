@@ -1368,14 +1368,21 @@
         }
 
         @media (max-width: 700px) {
+
             .tv-fields,
             .tv-two-col {
                 grid-template-columns: 1fr;
             }
         }
 
-        .tv-table td .edit-input { min-width: 110px; }
-        .lv-total td { font-weight: 700; border-top: 2px solid #b7e4cf; }
+        .tv-table td .edit-input {
+            min-width: 110px;
+        }
+
+        .lv-total td {
+            font-weight: 700;
+            border-top: 2px solid #b7e4cf;
+        }
 
         /* ================= PRINT STYLES FOR CLEAN PDF ================= */
         @media print {
@@ -1415,44 +1422,226 @@
         }
 
         /* ---- HR shell (same as the original request-details-hr.html) ---- */
-        .main-content { margin-left: 250px; width: calc(100% - 250px); }
-        .sidebar-section-title {
-            font-size: 11px; font-weight: 700; color: #2563eb; text-transform: uppercase;
-            letter-spacing: 0.5px; padding: 12px 14px 4px 14px; margin-top: 6px;
+        .main-content {
+            margin-left: 250px;
+            width: calc(100% - 250px);
         }
-        .profile-avatar { overflow: hidden; display: flex; align-items: center; justify-content: center; }
-        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #2563eb;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 12px 14px 4px 14px;
+            margin-top: 6px;
+        }
+
+        .profile-avatar {
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
 
         /* ================= PROBATION CONFIRMATION ================= */
-        .pb-sub { font-size: 12px; font-weight: 700; color: #1d4ed8; line-height: 1.7; margin-bottom: 12px; }
-        .pb-tag { color: #dc2626; font-weight: 700; font-size: 13px; text-transform: none; letter-spacing: 0; }
-        .pb-table-wrap { overflow-x: auto; margin-bottom: 14px; }
-        .pb-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 400px; }
-        .pb-table th, .pb-table td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: center; }
-        .pb-table td:first-child { text-align: left; font-weight: 500; color: #1f2937; }
-        .pb-table th { background: #f8fafc; font-weight: 600; color: #334155; }
-        .pb-radio { width: 16px; height: 16px; border: 1.5px solid #1f2937; border-radius: 50%; display: inline-block; vertical-align: middle; background: #fff; position: relative; }
-        button.pb-radio { padding: 0; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer; transition: transform .1s, box-shadow .1s; }
-        button.pb-radio:hover { transform: scale(1.15); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
-        button.pb-radio:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-        .pb-table td.pb-cell { padding: 0; }
-        .pb-table td.pb-cell .pb-hit { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 8px 10px; cursor: pointer; }
-        .pb-radio.on { border-color: #475569; background: #cbd5e1; }
-        .pb-radio.on::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #334155; }
-        .pb-score-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-        .pb-pass { font-size: 13px; font-weight: 700; color: #1d4ed8; }
-        .pb-total { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: #1d4ed8; }
-        .pb-total .tv-value { min-width: 150px; justify-content: center; font-weight: 600; background: #fff; }
-        .pb-total .tv-value.fail { color: #dc2626; }
-        .pb-reco { border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; background: #fff; }
-        .pb-reco h5 { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
-        .pb-opt { display: flex; align-items: center; gap: 10px; padding: 3px 0 3px 14px; font-size: 13px; color: #475569; }
-        .pb-opt.on { color: #0f172a; font-weight: 700; }
-        .pb-opt.on .pb-radio { border-color: #16a34a; background: #dcfce7; }
-        .pb-opt.on .pb-radio::after { background: #16a34a; }
-        .pb-reco .tv-field { margin-top: 14px; max-width: 320px; }
-        .pb-long { min-height: 110px; align-items: flex-start; }
-        @media (max-width: 720px) { .pb-two { grid-template-columns: 1fr !important; } }
+        .pb-sub {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1d4ed8;
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+
+        .pb-tag {
+            color: #dc2626;
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .pb-table-wrap {
+            overflow-x: auto;
+            margin-bottom: 14px;
+        }
+
+        .pb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 400px;
+        }
+
+        .pb-table th,
+        .pb-table td {
+            border: 1px solid #94a3b8;
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .pb-table td:first-child {
+            text-align: left;
+            font-weight: 500;
+            color: #1f2937;
+        }
+
+        .pb-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .pb-radio {
+            width: 16px;
+            height: 16px;
+            border: 1.5px solid #1f2937;
+            border-radius: 50%;
+            display: inline-block;
+            vertical-align: middle;
+            background: #fff;
+            position: relative;
+        }
+
+        button.pb-radio {
+            padding: 0;
+            margin: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            transition: transform .1s, box-shadow .1s;
+        }
+
+        button.pb-radio:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+        }
+
+        button.pb-radio:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+        }
+
+        .pb-table td.pb-cell {
+            padding: 0;
+        }
+
+        .pb-table td.pb-cell .pb-hit {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: 8px 10px;
+            cursor: pointer;
+        }
+
+        .pb-radio.on {
+            border-color: #475569;
+            background: #cbd5e1;
+        }
+
+        .pb-radio.on::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background: #334155;
+        }
+
+        .pb-score-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .pb-pass {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+
+        .pb-total {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+
+        .pb-total .tv-value {
+            min-width: 150px;
+            justify-content: center;
+            font-weight: 600;
+            background: #fff;
+        }
+
+        .pb-total .tv-value.fail {
+            color: #dc2626;
+        }
+
+        .pb-reco {
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px 16px;
+            background: #fff;
+        }
+
+        .pb-reco h5 {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .pb-opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 0 3px 14px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .pb-opt.on {
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .pb-opt.on .pb-radio {
+            border-color: #16a34a;
+            background: #dcfce7;
+        }
+
+        .pb-opt.on .pb-radio::after {
+            background: #16a34a;
+        }
+
+        .pb-reco .tv-field {
+            margin-top: 14px;
+            max-width: 320px;
+        }
+
+        .pb-long {
+            min-height: 110px;
+            align-items: flex-start;
+        }
+
+        @media (max-width: 720px) {
+            .pb-two {
+                grid-template-columns: 1fr !important;
+            }
+        }
     </style>
 </head>
 
@@ -1482,12 +1671,13 @@
             <a href="hr-operation.html" class="nav-item "><i class='bx bx-briefcase'></i> HR Operations</a>
 
             <div class="sidebar-section-title">My Workspace</div>
-           <a href="application-form-hr.html" class="nav-item"><i class='bx bx-file'></i> Application Form</a>
+            <a href="application-form-hr.html" class="nav-item"><i class='bx bx-file'></i> Application Form</a>
             <a href="my-request-hr.html" class="nav-item"><i class='bx bx-list-ul'></i> My Request</a>
         </nav>
 
         <div class="sidebar-footer">
-            <a href="../index.html" class="sign-out" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span>Sign Out</span></a>
+            <a href="../index.html" class="sign-out" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Sign Out</span></a>
         </div>
     </aside>
 
@@ -1605,19 +1795,19 @@
             </div>
 
             <div class="travel-grid">
-            <div class="card">
-                <div class="travel-card-title">Booking Details</div>
-                <div class="travel-subtitle"><i class="fa-solid fa-paperclip"></i> Uploaded Attachments</div>
-                <div id="travel-attachments"></div>
+                <div class="card">
+                    <div class="travel-card-title">Booking Details</div>
+                    <div class="travel-subtitle"><i class="fa-solid fa-paperclip"></i> Uploaded Attachments</div>
+                    <div id="travel-attachments"></div>
 
-                <div class="travel-subtitle" style="margin-top: 18px;">Remarks</div>
-                <div class="remarks-box" id="travel-remarks">No remarks provided.</div>
-            </div>
+                    <div class="travel-subtitle" style="margin-top: 18px;">Remarks</div>
+                    <div class="remarks-box" id="travel-remarks">No remarks provided.</div>
+                </div>
 
-            <div class="card">
-                <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline</div>
-                <div class="tl-list" id="travel-timeline"></div>
-            </div>
+                <div class="card">
+                    <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline</div>
+                    <div class="tl-list" id="travel-timeline"></div>
+                </div>
             </div>
         </div>
 
@@ -1782,8 +1972,9 @@
                 <i class="fa-solid fa-bell"></i> Send Reminder
             </button>
 
-            <button id="btnSendEmail" class="btn btn-secondary" onclick="alert('Notification email triggered successfully.')"><i
-                    class="fa-regular fa-envelope"></i> Send to Email</button>
+            <button id="btnSendEmail" class="btn btn-secondary"
+                onclick="alert('Notification email triggered successfully.')"><i class="fa-regular fa-envelope"></i>
+                Send to Email</button>
 
             <a href="my-request-hr.html" class="back-link-bottom"><i class="fa-solid fa-chevron-left"></i> Back to My
                 Request</a>
@@ -1958,7 +2149,11 @@
                 const response = await fetch(`/api/request-details?id=${encodeURIComponent(reqId)}&type=${encodeURIComponent(reqType)}`);
                 const result = await response.json();
 
-                if (result.cc_notice && P1Details.kind(reqType) === 'hiring approval') {
+                if (
+                    result.cc_notice &&
+                    ['hiring approval', 'contract renewal']
+                        .includes(P1Details.kind(reqType))
+                ) {
                     const notice = document.createElement('p');
                     notice.textContent = result.message;
                     document.querySelector('main').replaceChildren(notice);
@@ -2014,11 +2209,22 @@
                                 : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                             const notiItem = document.createElement('a');
-                            notiItem.href = item.type === 'Hiring Approval' && item.kind === 'review' && item.step_order === 5
+                            const isPayrollReview =
+                                item.type === 'Payroll Payment Request' &&
+                                item.kind === 'review';
+
+                            const payrollPage =
+                                Number(item.step_order) === 1
+                                    ? '../approval-queue.html'
+                                    : '../ceo-approval.html';
+
+                            notiItem.href = isPayrollReview
+                                ? `${payrollPage}?payroll=${encodeURIComponent(item.id)}`
+                                : item.type === 'Hiring Approval' && item.kind === 'review' && item.step_order === 5
                                 ? 'hr-processing.html?hiring=' + item.id
                                 : item.type === 'Job Transfer' && item.kind === 'review'
-                                ? 'hr-processing.html?transfer=' + item.id
-                                : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                                    ? 'hr-processing.html?transfer=' + item.id
+                                    : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                             notiItem.className = `noti-card ${cardClass}`;
                             notiItem.innerHTML = `
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
@@ -2068,14 +2274,37 @@
 
             document.getElementById('emp-name').innerText = data.employee_name || data['Employee Name'] || '—';
             document.getElementById('emp-id').innerText = data.employee_id || data['Employee ID'] || '—';
-            document.getElementById('emp-dept').innerText = data.department || data['Department'] || '—';
+            document.getElementById('emp-dept').innerText =
+                P1Details.kind(type) === 'payroll payment request'
+                    ? (data.employee_department || '—')
+                    : (data.department || data['Department'] || '—');
 
             document.getElementById('summary-type').innerText = type;
             const rawDate = data.created_at || data['Created At'] || data['Start Date'] || '';
-            document.getElementById('summary-date').innerText = rawDate ? new Date(rawDate).toISOString().split('T')[0] : '—';
+            document.getElementById('summary-date').innerText =
+                P1Details.kind(type) === 'payroll payment request' &&
+                rawDate && !Number.isNaN(Date.parse(rawDate))
+                    ? new Date(rawDate).toLocaleString('en-GB', {
+                        timeZone: 'Asia/Kuala_Lumpur',
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                    })
+                    : (rawDate && !Number.isNaN(Date.parse(rawDate))
+                        ? new Date(rawDate).toISOString().split('T')[0]
+                        : '—');
 
             let amountDisplay = 'N/A';
-            if (data.adjustment_amount != null) amountDisplay = `RM ${Number(data.adjustment_amount).toFixed(2)}`;
+            if (P1Details.kind(type) === 'payroll payment request' && data.gross_amount != null && Number.isFinite(Number(data.gross_amount))) {
+                amountDisplay = 'RM ' + Number(data.gross_amount).toLocaleString('en-MY', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+            else if (data.adjustment_amount != null) amountDisplay = `RM ${Number(data.adjustment_amount).toFixed(2)}`;
             else if (data.total_amount) amountDisplay = `RM ${parseFloat(data.total_amount).toFixed(2)}`;
             else if (data.total_claim) amountDisplay = `RM ${parseFloat(data.total_claim).toFixed(2)}`;
             else if (data.amount_requested) amountDisplay = `RM ${parseFloat(data.amount_requested).toFixed(2)}`;
@@ -2242,7 +2471,10 @@
                     '<strong>Stage 1 Approval:</strong> Pending Review';
             }
 
-            document.getElementById('req-reason').innerText = data.justification || data.reason_remarks || data.reason || data['Reason'] || 'No description provided.';
+            document.getElementById('req-reason').innerText =
+                P1Details.kind(type) === 'payroll payment request'
+                    ? (data.payment_description || 'No description provided.')
+                    : (data.justification || data.reason_remarks || data.reason || data['Reason'] || 'No description provided.');
 
             const docPath = data.supporting_document || data['Supporting Documen'] || data.attachment_path || data.attachment;
             const attachmentLink = document.getElementById('attachment-link');
@@ -2251,10 +2483,12 @@
             const attachmentIcon = document.getElementById('attachment-icon');
 
             if (docPath && docPath.trim() !== '' && docPath !== 'null') {
-                const cleanFileName = docPath.split('/').pop().split('\\').pop();
+                const cleanFileName = data.supporting_document_name ||
+                    docPath.split('/').pop().split('\\').pop();
                 const fileExt = cleanFileName.split('.').pop().toLowerCase();
 
-                const fullFileUrl = docPath.startsWith('http') ? docPath : `/${docPath}`;
+                const fullFileUrl = docPath.startsWith('http') || docPath.startsWith('/')
+                    ? docPath : `/${docPath}`;
 
                 attachmentLink.href = fullFileUrl;
                 attachmentLink.style.pointerEvents = 'auto';
@@ -2286,6 +2520,14 @@
 
             const container = document.getElementById('dynamic-fields-container');
             const calcBlock = document.getElementById('calculation-block');
+
+            const isPayroll = P1Details.kind(type) === 'payroll payment request';
+            const bodyGrid = container.closest('.form-body-grid');
+
+            if (bodyGrid && calcBlock.parentElement) {
+                bodyGrid.style.gridTemplateColumns = isPayroll ? 'minmax(0, 1fr)' : '';
+                calcBlock.parentElement.style.display = isPayroll ? 'none' : '';
+            }
             container.innerHTML = '';
             let fieldsHTML = '';
 
@@ -2438,7 +2680,83 @@
                     container.appendChild(button);
                 }
             }
+            if (workflow === 'contract renewal') {
+                const implementation = document.createElement('div');
 
+                implementation.style.gridColumn = '1 / -1';
+
+                if (data.applied_at) {
+                    const status = document.createElement('div');
+
+                    status.className = 'form-control-static';
+
+                    status.textContent =
+                        'Implemented by ' + data.applied_by +
+                        ' on ' +
+                        new Date(data.applied_at).toLocaleString('en-GB');
+
+                    implementation.appendChild(status);
+
+                } else if (data.can_apply_renewal) {
+                    const button = document.createElement('button');
+
+                    button.type = 'button';
+                    button.className = 'btn btn-primary';
+                    button.textContent = 'Implement Contract Renewal';
+
+                    button.onclick = async () => {
+                        const confirmed = confirm(
+                            `Implement contract renewal for ${data.employee_name}?\n\n` +
+                            `New start date: ${data.proposed_start_date}\n` +
+                            `New end date: ${data.proposed_end_date}\n\n` +
+                            'This will update the employee contract information immediately.'
+                        );
+
+                        if (!confirmed) return;
+
+                        button.disabled = true;
+
+                        try {
+                            const response = await fetch(
+                                '/api/contract-renewal/' +
+                                encodeURIComponent(data.id) +
+                                '/apply',
+                                { method: 'POST' }
+                            );
+
+                            const result = await response.json();
+
+                            if (!response.ok || !result.success) {
+                                throw new Error(
+                                    result.message ||
+                                    'Unable to implement Contract Renewal.'
+                                );
+                            }
+
+                            alert('Contract Renewal implemented successfully.');
+                            window.location.reload();
+
+                        } catch (error) {
+                            alert(error.message);
+                            button.disabled = false;
+                        }
+                    };
+
+                    implementation.appendChild(button);
+
+                } else if (data.status === 'Approved') {
+                    const status = document.createElement('div');
+
+                    status.className = 'form-control-static';
+                    status.textContent = 'Approved · Not yet implemented';
+
+                    implementation.appendChild(status);
+                }
+
+                if (implementation.childElementCount) {
+                    container.appendChild(implementation);
+                }
+            }
             // ---- Rejection UI ----
             currentRequestId = displayId;
             currentRequestType = type;
@@ -3343,7 +3661,7 @@
 
         // ================= DISBURSEMENT REQUEST DETAIL VIEW =================
         const DB_COLS = [['invoice_date', 'Invoice Date', 'date'], ['invoice_no', 'Invoice No.', 'text'], ['supplier_name', 'Supplier Name', 'text'],
-                         ['description', 'Description', 'text'], ['amount', 'Amount', 'number'], ['remark', 'Reason / Remark', 'text']];
+        ['description', 'Description', 'text'], ['amount', 'Amount', 'number'], ['remark', 'Reason / Remark', 'text']];
 
         function dbParseItems(data) {
             let raw = tvPick(data, 'items', 'disbursement_items', 'expenses');
@@ -3357,8 +3675,10 @@
         function renderDisbForm(data, editing) {
             const root = document.getElementById('disb-form-content');
             if (!window._db) {
-                window._db = { proj_name: String(tvPick(data, 'proj_name', 'project_name')), model_no: String(tvPick(data, 'model_no', 'model_number')),
-                               person_in_charge: String(tvPick(data, 'person_in_charge')), items: dbParseItems(data) };
+                window._db = {
+                    proj_name: String(tvPick(data, 'proj_name', 'project_name')), model_no: String(tvPick(data, 'model_no', 'model_number')),
+                    person_in_charge: String(tvPick(data, 'person_in_charge')), items: dbParseItems(data)
+                };
             }
             const st = window._db;
             root.replaceChildren();
@@ -3900,22 +4220,22 @@
         }
     </script>
     <script src="/assets/js/session-guard.js"></script>
-<script>
-// Approval History link: visible to VGM and Managers only
-(function () {
-    function showApprovalHistory() {
-        var link = document.getElementById('approvalHistoryItem');
-        if (!link) return;
-        var pos = (sessionStorage.getItem('position') || '').toLowerCase();
-        var id = (sessionStorage.getItem('userId') || '').toUpperCase();
-        if (pos.indexOf('vgm') !== -1 || pos.indexOf('manager') !== -1 || id.indexOf('MGR') === 0) {
-            link.style.display = 'flex';
-        }
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showApprovalHistory);
-    else showApprovalHistory();
-})();
-</script>
+    <script>
+        // Approval History link: visible to VGM and Managers only
+        (function () {
+            function showApprovalHistory() {
+                var link = document.getElementById('approvalHistoryItem');
+                if (!link) return;
+                var pos = (sessionStorage.getItem('position') || '').toLowerCase();
+                var id = (sessionStorage.getItem('userId') || '').toUpperCase();
+                if (pos.indexOf('vgm') !== -1 || pos.indexOf('manager') !== -1 || id.indexOf('MGR') === 0) {
+                    link.style.display = 'flex';
+                }
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showApprovalHistory);
+            else showApprovalHistory();
+        })();
+    </script>
 </body>
 
 </html>

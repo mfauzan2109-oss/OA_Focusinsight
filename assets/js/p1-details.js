@@ -28,6 +28,42 @@ window.P1Details = (() => {
             'business_trip_concerns',
             'night_shift'
         ],
+        'payroll payment request': [
+            'payment_type',
+            'payment_period',
+            'payee_name',
+            'employee_id',
+            'gross_amount',
+            'payment_description',
+            'bank_name',
+            'bank_account_number',
+            'requested_payment_date',
+            'cost_center',
+            'epf_amount',
+            'socso_amount',
+            'eis_amount',
+            'tax_amount',
+            'net_pay',
+            'remarks',
+            'payment_status'
+        ],
+'contract renewal': [
+            'current_start_date',
+            'current_end_date',
+            'current_duration',
+            'current_salary',
+            'proposed_start_date',
+            'proposed_end_date',
+            'proposed_duration',
+            'proposed_salary',
+            'reason_for_renewal',
+            'performance_summary',
+            'attendance_status',
+            'employee_remarks',
+            'discipline_status',
+            'renewal_recommendation',
+            'supervisor_recommendation'
+        ],
         'job transfer': [
             'transfer_type', 'proposed_transfer_date', 'current_department', 'new_department',
             'current_position', 'new_position', 'current_location', 'new_location',
@@ -50,7 +86,15 @@ window.P1Details = (() => {
         const key = String(type).trim().toLowerCase().replace(/[-_]/g, ' ');
         if (key === 'probation') return 'probation confirmation';
         if (key === 'hiring approval form') return 'hiring approval';
-        return Object.hasOwn(fields, key) ? key : null;
+        if (key === 'contract renewal form' ||
+            key === 'contract renewals') {
+            return 'contract renewal';
+        }
+        if (['payroll payment', 'payroll payment requests',
+            'payroll payment request form'].includes(key)) {
+            return 'payroll payment request';
+        }
+return Object.hasOwn(fields, key) ? key : null;
     }
 
     function node(tag, className, text) {
@@ -90,7 +134,11 @@ window.P1Details = (() => {
         }
         if (value == null || value === '') return '—';
         if (key.endsWith('_salary') || key === 'adjustment_amount') return 'RM ' + Number(value).toFixed(2);
-        if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
+        if (['gross_amount', 'epf_amount', 'socso_amount',
+            'eis_amount', 'tax_amount', 'net_pay'].includes(key)) {
+            return 'RM ' + Number(value).toFixed(2);
+        }
+if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
         if (key.endsWith('_date') && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
             return new Date(value).toLocaleDateString('en-GB');
         }
@@ -120,7 +168,7 @@ window.P1Details = (() => {
         }
         const keys = key === 'job transfer'
             ? fields[key]
-            : key === 'hiring approval'
+            : ['hiring approval', 'contract renewal', 'payroll payment request'].includes(key)
                 ? ['request_date', ...fields[key]]
                 : ['request_date', 'position', 'employment_type',
                     'employment_date', ...fields[key]];

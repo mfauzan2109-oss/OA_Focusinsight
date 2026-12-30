@@ -1035,7 +1035,7 @@
     </section>
 
     <!-- Detail Panel (Full Width) -->
-    <section class="detail-panel-full">
+    <section class="detail-panel-full" style="visibility: hidden;">
       <div class="detail-header">
         <div>
           <h2 id="detailType">Select a Request</h2>
@@ -1130,7 +1130,9 @@
 
   </main>
 
+  <script src="/assets/js/role-access.js"></script>
   <script src="/assets/js/p1-details.js"></script>
+  <script src="assets/js/contract-expiry-notifications.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       const username = sessionStorage.getItem('username');
@@ -1138,7 +1140,11 @@
       const position = sessionStorage.getItem('position');
       const department = sessionStorage.getItem('department');
       // Only the VGM account gets the "All Approval" table
-      const isVgm = /\bvgm\b|vice[\s-]*general[\s-]*manager/i.test(position || '');
+      const roleAccess = window.OARoleAccess.getRoleAccess(
+        userId, department, position
+      );
+
+      const isVgm = roleAccess.isVGM;
 
       if (!username || !userId) {
         alert("Access Denied! Please log in first.");
@@ -1174,17 +1180,19 @@
 
       // Indicator badge di sebelah "Approval Queue"
       async function checkApprovalQueueAccess(userIdParam, departmentParam, positionParam) {
-        const pos = (positionParam || '').toLowerCase();
-        const dept = (departmentParam || '').toLowerCase();
-
-        if (!(pos.includes('manager') || pos.includes('ceo') || pos.includes('supervisor') || dept === 'management' || (userIdParam || '').toUpperCase().startsWith('MGR'))) {
+        if (!window.OARoleAccess.getRoleAccess(
+          userIdParam, departmentParam, positionParam
+        ).canViewApprovalQueue) {
           return;
         }
         try {
           const res = await fetch(`/api/approval-queue?user_id=${encodeURIComponent(userIdParam)}&department=${encodeURIComponent(departmentParam)}&position=${encodeURIComponent(positionParam)}`);
           const data = await res.json();
           if (data.success && data.data) {
-            const pendingApprovalCount = data.data.filter(i => (i.status || '').toLowerCase() === 'pending').length;
+            const pendingApprovalCount = data.data.filter(i =>
+              i.can_approve !== false &&
+              String(i.status || '').trim().toLowerCase().includes('pending')
+            ).length;
             const badge = document.getElementById('approvalQueueBadge');
             if (badge) {
               if (pendingApprovalCount > 0) {
@@ -1214,6 +1222,14 @@
       let selectedType = null;
       let selectedStepOrder = null;
       let allRequestsData = [];
+      const payrollId =
+        new URLSearchParams(location.search).get('payroll');
+      let payrollLinkHandled = false;
+
+      const renewalId =
+        new URLSearchParams(location.search).get('renewal');
+
+      let renewalLinkHandled = false;
 
       // ==========================================
       // 2. NOTIFICATION SYSTEM 
@@ -1246,6 +1262,15 @@
         try {
           const response = await fetch(`/api/notifications?employee_id=${encodeURIComponent(formattedUserId)}&department=${encodeURIComponent(department || '')}&position=${encodeURIComponent(position || '')}`);
           const data = await response.json();
+          const expiryNotifications =
+            await loadContractExpiryNotifications();
+
+          data.notifications = [
+            ...expiryNotifications,
+            ...(Array.isArray(data.notifications)
+              ? data.notifications
+              : [])
+          ];
 
           if (data.success && data.notifications && data.notifications.length > 0) {
             const unreadCount = data.notifications.filter(item =>
@@ -1255,6 +1280,12 @@
             if (notiList) {
               notiList.innerHTML = '';
               data.notifications.forEach(item => {
+                if (item.kind === 'contract_expiry') {
+                  notiList.appendChild(
+                    createContractExpiryCard(item, false)
+                  );
+                  return;
+                }
                 const statusLower = (item.status || '').toLowerCase();
                 let cardClass = 'status-pending';
                 let pillClass = 'pending';
@@ -1278,7 +1309,39 @@
                   : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                 const notiItem = document.createElement('a');
-                notiItem.href = `request-details.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                const isExecutiveReview =
+                  (String(position || '').toLowerCase().includes('ceo') || String(position || '').toLowerCase().includes('chief executive') || String(userId || '').toUpperCase().startsWith('CEO') ||
+                    String(position || '').toLowerCase().includes('chairman') || String(userId || '').toUpperCase().startsWith('CHAIR')) &&
+                  ['Hiring Approval', 'Contract Renewal'].includes(item.type) &&
+                  item.kind === 'review' && [3, 4].includes(Number(item.step_order));
+                const reviewParam = item.type === 'Contract Renewal' ? 'renewal' : 'hiring';
+                if (
+                  item.type === 'Payroll Payment Request' &&
+                  item.kind === 'review'
+                ) {
+                  const page = Number(item.step_order) === 1
+                    ? 'approval-queue.html'
+                    : 'ceo-approval.html';
+
+                  notiItem.href =
+                    `${page}?payroll=${encodeURIComponent(item.id)}`;
+
+                } else if (isExecutiveReview) {
+                  notiItem.href =
+                    `ceo-approval.html?${reviewParam}=${encodeURIComponent(item.id)}`;
+
+                } else if (
+                  item.type === 'Contract Renewal' &&
+                  item.kind === 'review' &&
+                  [1, 2].includes(Number(item.step_order))
+                ) {
+                  notiItem.href =
+                    `approval-queue.html?renewal=${encodeURIComponent(item.id)}`;
+
+                } else {
+                  notiItem.href =
+                    `request-details.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                }
                 notiItem.className = `noti-card ${cardClass}`;
 
                 notiItem.innerHTML = `
@@ -1424,9 +1487,12 @@
       // 4. MEMUATKAN MAKLUMAT TERPERINCI BORANG DARI DATABASE VIA API /api/request-details
       // =========================================================================
       async function loadFullFormDetails(reqId, reqType) {
+        document.querySelector('.detail-panel-full').style.visibility = 'visible';
         selectedStepOrder = null;
         for (const id of ['approveBtn', 'rejectBtn']) {
-          document.getElementById(id).disabled = reqType === 'Hiring Approval';
+          document.getElementById(id).disabled =
+            ['hiring approval', 'contract renewal', 'payroll payment request']
+              .includes(P1Details.kind(reqType));
         }
         const container = document.getElementById('dynamicFormContainer');
         container.innerHTML = `<div style="padding: 12px; color: #2563eb; font-weight: 600;"><i class='bx bx-loader-alt bx-spin'></i> Fetching complete record from database...</div>`;
@@ -1443,12 +1509,19 @@
 
           const data = result.data;
           selectedStepOrder = data.can_approve
-            ? data.current_step?.step_order ?? null
+            ? (data.current_step?.step_order ??
+               (Number.isInteger(data.current_step)
+                   ? data.current_step
+                   : null))
             : null;
 
           document.getElementById('detailEmployeeId').textContent = data.employee_id || data['Employee ID'] || '—';
           document.getElementById('detailEmployee').textContent = data.employee_name || data['Employee Name'] || '—';
-          document.getElementById('detailDepartment').textContent = data.department || data['Department'] || '—';
+          document.getElementById('detailDepartment').textContent =
+            data.employee_department ||
+            data.department ||
+            data['Department'] ||
+            '—';
           document.getElementById('detailPhone').textContent = data.phone_no || '—';
           document.getElementById('detailEmail').textContent = data.email || '—';
 
@@ -1459,7 +1532,11 @@
           }
           document.getElementById('detailSubmitted').textContent = formattedSubmittedDate;
 
-          if (reqType === 'Hiring Approval' && selectedStepOrder) {
+          if (
+            ['hiring approval', 'contract renewal', 'payroll payment request']
+              .includes(P1Details.kind(reqType)) &&
+            selectedStepOrder
+          ) {
             for (const id of ['approveBtn', 'rejectBtn']) document.getElementById(id).disabled = false;
           }
           if (P1Details.kind(reqType)) {
@@ -1831,10 +1908,55 @@
                 );
               }
 
-              if (cardToReselect) {
+              if (payrollId !== null && !payrollLinkHandled) {
+                payrollLinkHandled = true;
+
+                const targetCard = Array.from(
+                  queueList.querySelectorAll('.request-card')
+                ).find(card =>
+                  card.dataset.type === 'Payroll Payment Request' &&
+                  String(card.dataset.rawId) === payrollId
+                );
+
+                if (targetCard) {
+                  targetCard.click();
+                  targetCard.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'nearest'
+                  });
+                } else {
+                  resetDetailCard();
+                  alert('This Payroll request is no longer pending your approval.');
+                }
+
+              } else if (renewalId !== null && !renewalLinkHandled) {
+                renewalLinkHandled = true;
+
+                const targetCard = Array.from(
+                  queueList.querySelectorAll('.request-card')
+                ).find(card =>
+                  card.dataset.type === 'Contract Renewal' &&
+                  String(card.dataset.rawId) === renewalId
+                );
+
+                if (targetCard) {
+                  targetCard.click();
+
+                  targetCard.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'nearest'
+                  });
+                } else {
+                  resetDetailCard();
+                  alert('This renewal is no longer pending your approval.');
+                }
+
+              } else if (cardToReselect) {
                 document.querySelectorAll('.request-card, .reminder-card').forEach(i => i.classList.remove('active'));
                 cardToReselect.classList.add('active');
-              } else if (!isSelectedReminder()) {
+              } else if (!isSelectedReminder() && renewalId === null && payrollId === null) {
                 // No prior selection, or it's no longer pending (approved/rejected since
                 // the last refresh) — fall back to selecting the first card, as before.
                 // (Skipped while a reminder card is open, so the refresh doesn't yank it away.)
@@ -1993,6 +2115,7 @@
       document.getElementById('vgmRejectBtn')?.addEventListener('click', () => vgmBulkAction('Rejected'));
 
       function resetDetailCard() {
+        document.querySelector('.detail-panel-full').style.visibility = 'visible';
         selectedRawId = null;
         selectedType = null;
         document.getElementById('detailType').textContent = 'Select a Request';
@@ -2022,17 +2145,24 @@
         }
 
         if (
-          selectedType === 'Hiring Approval' &&
+          ['hiring approval', 'contract renewal', 'payroll payment request']
+            .includes(P1Details.kind(selectedType)) &&
           !selectedStepOrder
         ) {
           alert('This request is not available for your approval.');
           return;
         }
 
-        const endpoint = `/api/approval-queue/${encodeURIComponent(selectedType)}/${selectedRawId}`;
+        const endpointType =
+          P1Details.kind(selectedType) === 'payroll payment request'
+            ? 'payroll-payment'
+            : selectedType;
+
+        const endpoint = `/api/approval-queue/${encodeURIComponent(endpointType)}/${selectedRawId}`;
         const body = {
           status: actionStatus,
           comment: commentText,
+          remarks: commentText,
           step_order: selectedStepOrder
         };
 
@@ -2112,6 +2242,7 @@
       else loadProfilePicture();
     })();
   </script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
 
 </html>

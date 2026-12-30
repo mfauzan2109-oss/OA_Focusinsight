@@ -10,6 +10,7 @@ const salaryAdjustmentApproval = require('../utils/salary-adjustment-approval');
 const p1Approval = require('../utils/p1-approval');
 const jobTransferApproval = require('../utils/job-transfer-approval');
 const hiringApproval = require('../utils/hiring-approval');
+const contractRenewalApproval = require('../utils/contract-renewal');
 
 const router = express.Router();
 async function openConnection() {
@@ -91,7 +92,24 @@ router.put('/api/approval-queue/:type/:id', requireLogin, (req, res, next) => {
             )
         )(req, res);
     }
-
+    if (
+        [
+            'contract renewal',
+            'contract-renewal',
+            'contract_renewal',
+            'contract renewal form',
+            'contract renewals'
+        ].includes(type)
+    ) {
+        return endpoint((connection, request) =>
+            contractRenewalApproval.decide(
+                connection,
+                request.session.user.user_id,
+                request.params.id,
+                request.body
+            )
+        )(req, res);
+    }
     if (type === 'resignation') {
         return endpoint((connection, request) =>
             approval.decide(
@@ -205,6 +223,60 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
     );
 
     combined.push(...hiringApprovalRequests);
+    const contractRenewalRequests =
+        await contractRenewalApproval.queue(
+            connection,
+            req.session.user.user_id
+        );
+
+    combined.push(...contractRenewalRequests);
+
+    const payrollWorkflow = require('../utils/payroll-payment-workflow');
+
+    const [payrollPaymentRequests] = await connection.query(`
+        SELECT
+            p.id,
+            p.requested_by,
+            p.employee_id,
+            p.payee_name AS employee_name,
+            p.department,
+            p.created_at AS date_submitted,
+            COALESCE(
+                (SELECT MAX(ps.acted_at)
+                 FROM payroll_payment_steps ps
+                 WHERE ps.payroll_payment_id = p.id),
+                p.created_at
+            ) AS activity_at,
+            p.status,
+            p.gross_amount,
+            s.step_order,
+            s.approver_role,
+            s.status AS step_status
+        FROM payroll_payment_requests p
+        JOIN payroll_payment_steps s
+            ON s.payroll_payment_id = p.id
+        WHERE p.status = 'Pending'
+          AND s.status = 'Pending'
+    `);
+
+    for (const row of payrollPaymentRequests) {
+        if (!payrollWorkflow.canAct(user, {
+            approver_role: row.approver_role,
+            status: row.step_status
+        })) {
+            continue;
+        }
+
+        combined.push({
+            ...row,
+            request_type: 'Payroll Payment Request',
+            amount: `RM ${Number(row.gross_amount).toFixed(2)}`,
+            table_source: 'payroll_payment_requests',
+            last_reminder_sent: null,
+            can_approve: true
+        });
+    }
+
 
     const [leaveRequests] = await connection.query(`
     SELECT
@@ -213,6 +285,7 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
         l.\`Employee Name\` AS employee_name,
         l.Department AS department,
         l.\`Created At\` AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM leave_approval_steps a WHERE a.leave_id = l.ID), l.\`Created At\`) AS activity_at,
         l.last_reminder_sent,
         l.Status AS status,
         s.step_order,
@@ -251,6 +324,7 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
         t.employee_name,
         t.department,
         t.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM travel_approval_steps a WHERE a.travel_id = t.id), t.created_at) AS activity_at,
         t.last_reminder_sent,
         t.status,
         t.total_amount,
@@ -290,6 +364,7 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
         d.employee_name,
         d.department,
         d.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM disbursement_approval_steps a WHERE a.disbursement_id = d.id), d.created_at) AS activity_at,
         d.last_reminder_sent,
         d.status,
         d.total_amount,
@@ -331,6 +406,7 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
         o.employee_name,
         o.department,
         o.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM overtime_approval_steps a WHERE a.overtime_id = o.id), o.created_at) AS activity_at,
         o.last_reminder_sent,
         o.status,
         o.total_claim,
@@ -367,7 +443,8 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
 
     const [requests] = await connection.query(`
         SELECT r.id, r.requested_by, r.requested_by_name, r.employee_id, r.employee_name,
-            r.department, r.created_at AS date_submitted, r.last_reminder_sent, r.status,
+            r.department, r.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM resignation_approval_steps a WHERE a.resignation_id = r.id), r.created_at) AS activity_at, r.last_reminder_sent, r.status,
             s.step_order, s.approver_role, s.status AS step_status
         FROM resignations r
         JOIN resignation_approval_steps s ON s.resignation_id = r.id
@@ -392,6 +469,7 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
             sa.adjustment_type,
             sa.adjustment_amount,
             sa.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM salary_adjustment_approval_steps a WHERE a.salary_adjustment_id = sa.id), sa.created_at) AS activity_at,
             sa.status,
             s.step_order,
             s.approver_role,

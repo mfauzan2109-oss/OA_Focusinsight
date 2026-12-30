@@ -294,11 +294,54 @@ LEFT JOIN users u
     ON u.user_id = h.requested_by COLLATE utf8mb4_general_ci
 WHERE LOWER(s.acted_by) = LOWER(?)
   AND s.status IN ('Approved', 'Rejected')
+  UNION ALL
+
+SELECT
+    CONCAT('REQ-CONTRACT-RENEWAL-', c.id),
+    c.id,
+    'Contract Renewal',
+    c.employee_id COLLATE utf8mb4_general_ci,
+    c.employee_name COLLATE utf8mb4_general_ci,
+    c.employee_department COLLATE utf8mb4_general_ci,
+    NULL,
+    c.created_at,
+    s.status,
+    s.acted_at,
+    s.remarks,
+    s.step_order,
+    s.approver_role
+FROM contract_renewals c
+JOIN contract_renewal_steps s
+    ON s.contract_renewal_id = c.id
+WHERE LOWER(s.acted_by) = LOWER(?)
+  AND s.status IN ('Approved', 'Rejected')
+        UNION ALL
+
+SELECT
+    CONCAT('REQ-PAYROLL-PAYMENT-', p.id),
+    p.id,
+    'Payroll Payment Request',
+    p.employee_id COLLATE utf8mb4_general_ci,
+    p.payee_name COLLATE utf8mb4_general_ci,
+    p.department COLLATE utf8mb4_general_ci,
+    p.gross_amount,
+    p.created_at,
+    s.status,
+    s.acted_at,
+    s.remarks,
+    s.step_order,
+    s.approver_role
+FROM payroll_payment_requests p
+JOIN payroll_payment_steps s
+    ON s.payroll_payment_id = p.id
+WHERE LOWER(s.acted_by) = LOWER(?)
+  AND s.status IN ('Approved', 'Rejected')
+
     ) history
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(9).fill(actorUserId);
+            const params = Array(11).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(
@@ -312,8 +355,12 @@ WHERE LOWER(s.acted_by) = LOWER(?)
                     .toLowerCase();
 
             const visibleRows = specialist || executive
-                ? historyRows.filter(row => row.request_type === 'Hiring Approval' ||
-                    (specialist && row.request_type === 'Job Transfer'))
+                ? historyRows.filter(row =>
+                    row.request_type === 'Hiring Approval' ||
+                    row.request_type === 'Contract Renewal' ||
+                    row.request_type === 'Payroll Payment Request' ||
+                    (specialist && row.request_type === 'Job Transfer')
+                )
                 : historyRows;
             let filteredRows = visibleRows;
 

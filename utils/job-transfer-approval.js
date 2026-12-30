@@ -187,6 +187,7 @@ async function queue(connection, actorUserId) {
             jt.new_department,
             jt.transfer_type,
             jt.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM job_transfer_approval_steps a WHERE a.job_transfer_id = jt.id), jt.created_at) AS activity_at,
             jt.status,
             s.step_order,
             s.step_label,

@@ -3,6 +3,7 @@ node_modules/
 
 # User-uploaded content (resumes, IC/passport scans, supporting documents)
 uploads/
+private_uploads/
 
 # Generated reports (Excel/PDF exports)
 reports/

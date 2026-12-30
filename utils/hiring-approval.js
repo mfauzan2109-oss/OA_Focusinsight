@@ -122,6 +122,7 @@ async function queue(connection, actorUserId) {
             h.candidate_name,
             h.applied_position,
             h.created_at AS date_submitted,
+            COALESCE((SELECT MAX(a.acted_at) FROM hiring_approval_steps a WHERE a.hiring_approval_id = h.id), h.created_at) AS activity_at,
             h.status,
             s.step_order,
             s.step_label,

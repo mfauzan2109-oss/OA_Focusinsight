@@ -6,11 +6,12 @@ const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const cron = require('node-cron');
 const db = require('../config/database');
+const { requireHRAccess } = require('../middleware/auth');
 
 // ==========================================================================
 // API ROUTE: FETCH REPORTS WITH FILTERS
 // ==========================================================================
-router.get('/api/reports', (req, res) => {
+router.get('/api/reports', requireHRAccess, (req, res) => {
     const { request_type, department, date_from, date_to, search_value, search_field, sort_by, sort_order } = req.query;
 
     let leaveQuery = `SELECT l.ID as id, 'Leave Application' as request_type, l.\`Employee Name\` as employee_name, l.\`Employee ID\` as employee_id, l.Department as department, l.\`Created At\` as request_date, u.profile_picture FROM \`leave\` l LEFT JOIN users u ON LOWER(u.user_id) = LOWER(l.\`Employee ID\` COLLATE utf8mb4_general_ci) WHERE 1=1`;
@@ -258,7 +259,7 @@ function writeReportPdf(filePath, formTypeLabel, statusLabel, records) {
     });
 }
 
-router.post('/api/generate-reports', async (req, res) => {
+router.post('/api/generate-reports', requireHRAccess, async (req, res) => {
     try {
         const result = await generateAllReports();
         return res.json({
@@ -375,5 +376,89 @@ cron.schedule('0 9 * * *', async () => {
             .catch(err => console.error('[Auto-Report] Catch-up generation failed:', err.message));
     }
 })();
+
+const { getPayrollReport } = require('../utils/payroll-report');
+
+router.get('/api/hr/payroll-report', requireHRAccess, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+
+    try {
+        const report = await getPayrollReport(
+            db.promise(),
+            req.query.month
+        );
+
+        return res.json({
+            success: true,
+            data: report,
+            counts: {
+                overtime: report.overtime.length,
+                travel: report.travel.length,
+                disbursements: report.disbursements.length
+            }
+        });
+
+    } catch (error) {
+        if (error.status === 400) {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error('Payroll report error:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to retrieve Payroll report.'
+        });
+    }
+});
+
+const { buildPayrollWorkbook } = require('../utils/payroll-report-excel');
+
+router.get('/api/hr/payroll-report/download', requireHRAccess, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+
+    try {
+        const report = await getPayrollReport(
+            db.promise(),
+            req.query.month
+        );
+
+        const workbook = await buildPayrollWorkbook(report);
+        const buffer = await workbook.xlsx.writeBuffer();
+
+        const filename = `Payroll-${report.period.month}.xlsx`;
+
+        res.setHeader(
+            'Content-Type',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+
+        res.setHeader(
+            'Content-Disposition',
+            `attachment; filename="${filename}"`
+        );
+
+        return res.send(Buffer.from(buffer));
+
+    } catch (error) {
+        if (error.status === 400) {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        console.error('Payroll Excel download error:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to generate Payroll Excel report.'
+        });
+    }
+});
 
 module.exports = router;

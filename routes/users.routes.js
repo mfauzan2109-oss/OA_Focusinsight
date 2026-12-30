@@ -1,11 +1,106 @@
 const express = require('express');
 const db = require('../config/database');
 const profileUpload = require('../middleware/profile-upload');
-const { requireLogin } = require('../middleware/auth');
+const {
+    requireLogin,
+    requireHRAccess
+} = require('../middleware/auth');
 const router = express.Router();
+router.get('/api/hr/eligible-managers', requireHRAccess, async (req, res) => {
+    try {
+        const [[actor]] = await db.promise().query(`
+            SELECT department
+            FROM users
+            WHERE user_id = ?
+        `, [req.session.user.user_id]);
 
-router.get('/api/profile/:id', (req, res) => {
-    const userId = req.params.id;
+        if (!actor || !['hr', 'human resources'].includes(
+            String(actor.department || '').trim().toLowerCase()
+        )) {
+            return res.status(403).json({
+                success: false,
+                message: 'Access denied.'
+            });
+        }
+
+        const [managers] = await db.promise().query(`
+            SELECT
+                user_id,
+                name,
+                department,
+                position
+            FROM users
+            WHERE LOWER(TRIM(position)) IN (
+                'manager',
+                'project manager',
+                'head of department',
+                'hod',
+                'supervisor',
+                'vgm',
+                'ceo',
+                'chairman'
+            )
+            ORDER BY department, name
+        `);
+
+        res.set('Cache-Control', 'no-store');
+
+        return res.json({
+            success: true,
+            managers
+        });
+
+    } catch (error) {
+        console.error('Manager lookup failed:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to load managers.'
+        });
+    }
+});
+
+router.get('/api/profile/:id', requireLogin, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+
+    const userId = req.params.id.trim();
+    const norm = value => String(value || '').trim().toLowerCase();
+
+    try {
+        const [[actor]] = await db.promise().query(`
+            SELECT user_id, department
+            FROM users
+            WHERE user_id = ?
+        `, [req.session.user.user_id]);
+
+        if (!actor) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid session.'
+            });
+        }
+
+        const isHR = ['hr', 'human resources'].includes(
+            norm(actor.department)
+        );
+
+        const isOwnProfile = norm(actor.user_id) === norm(userId);
+
+        if (!isHR && !isOwnProfile) {
+            return res.status(403).json({
+                success: false,
+                message: 'You are not authorized to view this profile.'
+            });
+        }
+
+    } catch (error) {
+        console.error('Profile authorization failed:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to verify profile access.'
+        });
+    }
     // Your `users` table only has `basic_salary` (no separate `salary` column),
     // so we select it directly and alias it to `salary` for the frontend.
     const query = `
@@ -21,6 +116,7 @@ router.get('/api/profile/:id', (req, res) => {
         position,
         employment_type,
         manager,
+        manager_id,
         join_date,
         company_name,
         basic_salary AS salary,
@@ -32,7 +128,10 @@ router.get('/api/profile/:id', (req, res) => {
     db.query(query, [req.session?.user?.user_id || null, userId], (err, results) => {
         if (err) {
             console.error('Fetch Profile Error:', err);
-            return res.status(500).json({ success: false, message: 'Database error: ' + err.message });
+            return res.status(500).json({
+                success: false,
+                message: 'Unable to retrieve profile.'
+            });
         }
         if (results.length > 0) {
             const row = results[0];
@@ -171,11 +270,70 @@ router.get('/api/user-status/:id', (req, res) => {
     });
 });
 
-router.put('/api/profile/:id', (req, res) => {
+router.put('/api/profile/:id', requireLogin, async (req, res) => {
     const userId = req.params.id;
+    let isHR = false;
+
+    try {
+        const [actors] = await db.promise().query(`
+            SELECT user_id, department
+            FROM users
+            WHERE LOWER(user_id) = LOWER(?)
+            LIMIT 1
+        `, [req.session.user.user_id]);
+
+        const actor = actors[0];
+
+        if (!actor) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid user session.'
+            });
+        }
+
+        isHR = ['hr', 'human resources'].includes(
+            String(actor.department || '').trim().toLowerCase()
+        );
+
+        const isSelf =
+            String(actor.user_id).toLowerCase() ===
+            String(userId).toLowerCase();
+
+        if (!isHR && !isSelf) {
+            return res.status(403).json({
+                success: false,
+                message: 'Access denied.'
+            });
+        }
+
+        const protectedFields = [
+            'department',
+            'position',
+            'manager',
+            'manager_id',
+            'join_date'
+        ];
+
+        if (!isHR && protectedFields.some(field =>
+            Object.prototype.hasOwnProperty.call(req.body, field)
+        )) {
+            return res.status(403).json({
+                success: false,
+                message: 'Only HR can modify employment information.'
+            });
+        }
+
+    } catch (error) {
+        console.error('Profile authorization failed:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to verify profile permissions.'
+        });
+    }
     const {
         name, email, ic_no, phone_no, emergency_contact,
-        address, department, position, manager, join_date
+        address, department, position, manager_id, join_date
     } = req.body;
 
     if (!userId) {
@@ -190,7 +348,71 @@ router.put('/api/profile/:id', (req, res) => {
     // them — otherwise keep whatever is already in the database, instead of
     // silently resetting department to "General" and position to "Employee"
     // every time an employee edits their own contact info.
-    const fetchQuery = `SELECT department, position, manager, join_date FROM users WHERE LOWER(user_id) = LOWER(?)`;
+
+    let assignedManagerId = null;
+    let assignedManagerName = null;
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'manager')) {
+        return res.status(400).json({
+            success: false,
+            message: 'Use manager_id to update manager assignments.'
+        });
+    }
+
+    if (manager_id !== undefined && manager_id !== null && manager_id !== '') {
+        if (
+            typeof manager_id !== 'string' ||
+            !manager_id.trim() ||
+            manager_id.trim().length > 20 ||
+            manager_id.trim().toLowerCase() === userId.toLowerCase()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid manager assignment.'
+            });
+        }
+
+        try {
+            const [managers] = await db.promise().query(`
+            SELECT user_id, name
+            FROM users
+            WHERE user_id = ?
+              AND LOWER(TRIM(position)) IN (
+                  'manager',
+                  'project manager',
+                  'head of department',
+                  'hod',
+                  'supervisor',
+                  'vgm',
+                  'ceo',
+                  'chairman'
+              )
+        `, [manager_id.trim()]);
+
+            if (managers.length !== 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Selected manager is not eligible.'
+                });
+            }
+
+            assignedManagerId = managers[0].user_id;
+            assignedManagerName = managers[0].name;
+
+        } catch (error) {
+            console.error('Manager validation failed:', error.code);
+
+            return res.status(500).json({
+                success: false,
+                message: 'Unable to validate manager assignment.'
+            });
+        }
+    }
+    const fetchQuery = `
+    SELECT department, position, manager, manager_id, join_date
+    FROM users
+    WHERE LOWER(user_id) = LOWER(?)
+`;
 
     db.query(fetchQuery, [userId], (fetchErr, fetchResults) => {
         if (fetchErr) {
@@ -206,29 +428,64 @@ router.put('/api/profile/:id', (req, res) => {
 
         const cleanDept = department !== undefined ? (department || 'General').trim() : existing.department;
         const cleanPos = position !== undefined ? (position || 'Employee').trim() : existing.position;
-        const cleanManager = manager !== undefined ? (manager || null) : existing.manager;
+        const cleanManager = manager_id !== undefined
+            ? assignedManagerName
+            : existing.manager;
+
+        const cleanManagerId = manager_id !== undefined
+            ? assignedManagerId
+            : existing.manager_id;
         const cleanJoinDate = join_date !== undefined ? (join_date || null) : existing.join_date;
 
-        const query = `
-            UPDATE users 
-            SET name = ?, email = ?, ic_no = ?, phone_no = ?, emergency_contact = ?, 
-                address = ?, department = ?, position = ?, manager = ?, join_date = ? 
-            WHERE LOWER(user_id) = LOWER(?)
-        `;
+        const updateFields = [
+            'name = ?',
+            'email = ?',
+            'ic_no = ?',
+            'phone_no = ?',
+            'emergency_contact = ?',
+            'address = ?'
+        ];
 
-        db.query(query, [
+        const params = [
             name || '',
             email || '',
             ic_no || '',
             phone_no || '',
             emergency_contact || '',
-            address || '',
-            cleanDept,
-            cleanPos,
-            cleanManager,
-            cleanJoinDate,
-            userId
-        ], (err, result) => {
+            address || ''
+        ];
+
+        if (isHR) {
+            if (department !== undefined) {
+                updateFields.push('department = ?');
+                params.push(cleanDept);
+            }
+
+            if (position !== undefined) {
+                updateFields.push('position = ?');
+                params.push(cleanPos);
+            }
+
+            if (manager_id !== undefined) {
+                updateFields.push('manager = ?', 'manager_id = ?');
+                params.push(cleanManager, cleanManagerId);
+            }
+
+            if (join_date !== undefined) {
+                updateFields.push('join_date = ?');
+                params.push(cleanJoinDate);
+            }
+        }
+
+        const query = `
+    UPDATE users
+    SET ${updateFields.join(', ')}
+    WHERE LOWER(user_id) = LOWER(?)
+`;
+
+        params.push(userId);
+
+        db.query(query, params, (err, result) => {
             if (err) {
                 console.error('Update Profile Error:', err);
                 return res.status(500).json({ success: false, message: 'Failed to update profile: ' + err.message });
@@ -238,7 +495,7 @@ router.put('/api/profile/:id', (req, res) => {
             // edit turns this employee into (or out of) a leadership role.
             const isManagerRole = /manager|head|hod|ceo|director|supervisor|lead/i.test(cleanPos);
 
-            if (!isManagerRole || !name) {
+            if (!isHR || !isManagerRole || !name) {
                 return res.json({ success: true, message: 'Employee profile updated successfully!' });
             }
 
@@ -280,10 +537,10 @@ router.put('/api/profile/:id', (req, res) => {
     });
 });
 
-router.post('/api/add-user', (req, res) => {
+router.post('/api/add-user', requireHRAccess, async (req, res) => {
     const {
         fullName, email, icPassport, phoneNo, emergencyContact,
-        address, department, position, employmentType, supervisor,
+        address, department, position, employmentType, manager_id,
         joinDate, employeeId, employeePassword
     } = req.body;
 
@@ -297,17 +554,88 @@ router.post('/api/add-user', (req, res) => {
     }
 
     let cleanPos = (position || 'Employee').trim();
+    let assignedManagerId = null;
+    let assignedManagerName = null;
+
+    try {
+        const [[actor]] = await db.promise().query(`
+        SELECT department FROM users
+        WHERE user_id = ?
+    `, [req.session.user.user_id]);
+
+        if (!actor || !['hr', 'human resources'].includes(
+            String(actor.department || '').trim().toLowerCase()
+        )) {
+            return res.status(403).json({
+                success: false,
+                message: 'Access denied.'
+            });
+        }
+
+        if (manager_id != null && manager_id !== '') {
+            if (
+                typeof manager_id !== 'string' ||
+                manager_id.trim().length > 20 ||
+                !manager_id.trim() ||
+                manager_id.trim().toLowerCase() ===
+                employeeId.trim().toLowerCase()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid manager assignment.'
+                });
+            }
+
+            const [managers] = await db.promise().query(`
+            SELECT user_id, name
+            FROM users
+            WHERE user_id = ?
+              AND LOWER(TRIM(position)) IN (
+                  'manager',
+                  'project manager',
+                  'head of department',
+                  'hod',
+                  'supervisor',
+                  'vgm',
+                  'ceo',
+                  'chairman'
+              )
+        `, [manager_id.trim()]);
+
+            if (managers.length !== 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Selected manager is not eligible.'
+                });
+            }
+
+            assignedManagerId = managers[0].user_id;
+            assignedManagerName = managers[0].name;
+        }
+    } catch (error) {
+        console.error('Manager validation failed:', error.code);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to validate manager assignment.'
+        });
+    }
 
     const insertUserQuery = `
-        INSERT INTO users 
-        (user_id, password, name, email, ic_no, phone_no, emergency_contact, address, department, position, employment_type, manager, join_date, company_name)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'focusinsight')
-    `;
+    INSERT INTO users
+    (
+        user_id, password, name, email, ic_no,
+        phone_no, emergency_contact, address,
+        department, position, employment_type,
+        manager, manager_id, join_date, company_name
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'focusinsight')
+`;
 
     db.query(insertUserQuery, [
         employeeId.trim(), employeePassword, fullName.trim(), email || null, icPassport || null, phoneNo || null,
         emergencyContact || null, address || null, cleanDept, cleanPos, employmentType || 'Full Time',
-        supervisor || null, joinDate || null
+        assignedManagerName, assignedManagerId, joinDate || null
     ], (err, result) => {
         if (err) {
             console.error('Add User SQL Error:', err);

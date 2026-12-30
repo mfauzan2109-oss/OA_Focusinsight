@@ -10,8 +10,7 @@ const routes = require('./routes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const HOST = '0.0.0.0';
-
+const HOST = process.env.HOST || '0.0.0.0';
 // Global middleware
 app.use(cors());
 app.use(express.json());
@@ -36,7 +35,14 @@ app.use(session({
 // (__dirname)` otherwise serves anything under the project root as a
 // downloadable file — including route/middleware source, DB config, and the
 // legacy PHP scripts that still contain a hardcoded database password.
-const BLOCKED_PREFIXES = ['/node_modules', '/routes', '/middleware', '/config', '/utils'];
+const BLOCKED_PREFIXES = [
+    '/node_modules',
+    '/routes',
+    '/middleware',
+    '/config',
+    '/utils',
+    '/private_uploads'
+];
 const BLOCKED_FILES = [
     '/server.js',
     '/package.json',
@@ -47,7 +53,16 @@ const BLOCKED_FILES = [
 ];
 
 app.use((req, res, next) => {
-    const urlPath = req.path;
+    let urlPath;
+
+    try {
+        urlPath = path.posix.normalize(
+            '/' + decodeURIComponent(req.path)
+                .replace(/\\/g, '/')
+        ).toLowerCase();
+    } catch {
+        return res.sendStatus(400);
+    }
 
     if (urlPath.endsWith('.php')) {
         return res.status(404).end();
@@ -73,15 +88,53 @@ app.use(async (req, res, next) => {
     if (!/^\/uploads\//i.test(file)) return next();
     try {
         const [[protectedFile]] = await require('./config/database').promise().query(
-            `SELECT id FROM job_transfer_requests WHERE supporting_document = ?
-             UNION ALL SELECT id FROM hiring_approvals
-             WHERE TRIM(LEADING '/' FROM REPLACE(supporting_document, CHAR(92), '/')) = ? LIMIT 1`,
-            Array(2).fill('uploads/' + path.posix.basename(file)));
+            `SELECT id FROM job_transfer_requests
+     WHERE supporting_document = ?
+
+     UNION ALL
+
+     SELECT id FROM hiring_approvals
+     WHERE TRIM(LEADING '/' FROM REPLACE(supporting_document, CHAR(92), '/')) = ?
+
+     UNION ALL
+
+     SELECT id FROM contract_renewals
+     WHERE TRIM(LEADING '/' FROM REPLACE(supporting_document, CHAR(92), '/')) = ?
+
+     LIMIT 1`,
+            Array(3).fill('uploads/' + path.posix.basename(file)));
         if (protectedFile) return res.sendStatus(404);
         next();
     } catch {
         res.sendStatus(503);
     }
+});
+
+// Protect HTML pages before serving static files.
+app.use((req, res, next) => {
+    const page = req.path.toLowerCase();
+
+    const publicPages = new Set([
+        '/',
+        '/index.html',
+        '/forgot-password.html'
+    ]);
+
+    if (!page.endsWith('.html')) {
+        return next();
+    }
+
+    if (publicPages.has(page)) {
+        return next();
+    }
+
+    res.set('Cache-Control', 'no-store');
+
+    if (!req.session?.user?.user_id) {
+        return res.redirect('/index.html');
+    }
+
+    next();
 });
 
 // Static files
@@ -108,6 +161,9 @@ app.use((err, req, res, next) => {
 // Start server
 app.listen(PORT, HOST, () => {
     console.log(`Node Server running locally: http://localhost:${PORT}`);
+
+    require('./utils/contract-expiry-scheduler')
+        .startContractExpiryScheduler();
 
     const networks = os.networkInterfaces();
 

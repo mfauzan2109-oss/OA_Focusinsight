@@ -684,6 +684,7 @@
       flex-wrap: wrap;
       padding: 10px 4px 12px;
     }
+
     .bulk-select-all {
       display: inline-flex;
       align-items: center;
@@ -693,6 +694,7 @@
       color: #2563eb;
       cursor: pointer;
     }
+
     .bulk-toolbar input[type="checkbox"],
     #completedTableBody input[type="checkbox"] {
       width: 16px;
@@ -700,13 +702,19 @@
       accent-color: #2563eb;
       cursor: pointer;
     }
+
     .bulk-count {
       margin-left: auto;
       font-size: 12px;
       font-weight: 600;
       color: #2563eb;
     }
-    .bulk-actions { display: flex; gap: 10px; }
+
+    .bulk-actions {
+      display: flex;
+      gap: 10px;
+    }
+
     .btn-bulk {
       display: inline-flex;
       align-items: center;
@@ -720,10 +728,24 @@
       cursor: pointer;
       transition: opacity 0.15s ease;
     }
-    .btn-bulk-approve { background: #16a34a; }
-    .btn-bulk-reject { background: #dc2626; }
-    .btn-bulk:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-bulk:focus-visible { outline: 2px solid #0f172a; outline-offset: 2px; }
+
+    .btn-bulk-approve {
+      background: #16a34a;
+    }
+
+    .btn-bulk-reject {
+      background: #dc2626;
+    }
+
+    .btn-bulk:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-bulk:focus-visible {
+      outline: 2px solid #0f172a;
+      outline-offset: 2px;
+    }
 
     #bulkApprovalTable thead th {
       background: #e5177f;
@@ -732,13 +754,28 @@
       font-size: 11px;
       letter-spacing: 0.4px;
     }
+
     #bulkApprovalTable th.cb-col,
-    #bulkApprovalTable td.cb-cell { width: 36px; text-align: center; }
-    #bulkApprovalTable tbody tr.row-selected { background: #eff6ff; }
+    #bulkApprovalTable td.cb-cell {
+      width: 36px;
+      text-align: center;
+    }
 
-    .table-badge.pending { background: #fef3c7; color: #b45309; }
+    #bulkApprovalTable tbody tr.row-selected {
+      background: #eff6ff;
+    }
 
-    .pagination { display: flex; gap: 6px; align-items: center; }
+    .table-badge.pending {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .pagination {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
     .pagination .page-btn {
       min-width: 28px;
       height: 28px;
@@ -750,9 +787,18 @@
       font-size: 12px;
       cursor: pointer;
     }
-    .pagination .page-btn.active { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-    .pagination .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  
+
+    .pagination .page-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .pagination .page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
     /* ---- Approval History page ---- */
     .history-panel-tools {
       display: flex;
@@ -762,7 +808,14 @@
       flex-wrap: wrap;
       padding: 4px 4px 12px;
     }
-    .history-panel-tools h3 { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+
+    .history-panel-tools h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
     .history-search {
       display: flex;
       align-items: center;
@@ -774,7 +827,11 @@
       border-radius: 999px;
       background: #ffffff;
     }
-    .history-search i { color: #64748b; }
+
+    .history-search i {
+      color: #64748b;
+    }
+
     .history-search input {
       border: none;
       outline: none;
@@ -783,6 +840,7 @@
       font-size: 13px;
       color: #0f172a;
     }
+
     #historyTable thead th {
       background: #e5177f;
       color: #ffffff;
@@ -790,7 +848,12 @@
       font-size: 11px;
       letter-spacing: 0.4px;
     }
-    .page-ellipsis { padding: 0 4px; color: #64748b; font-size: 12px; }
+
+    .page-ellipsis {
+      padding: 0 4px;
+      color: #64748b;
+      font-size: 12px;
+    }
   </style>
 </head>
 
@@ -866,7 +929,8 @@
               <button id="refreshNotiBtn" class="btn-mark-read">Refresh</button>
             </div>
             <div class="noti-body" id="notiList">
-              <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">Loading notifications...</div>
+              <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">Loading notifications...
+              </div>
             </div>
             <div class="noti-footer">
               <a href="my-request.html" class="view-all-link">View All Requests</a>
@@ -906,7 +970,8 @@
           </thead>
           <tbody id="historyTableBody">
             <tr>
-              <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">Loading approval history...</td>
+              <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">Loading approval history...
+              </td>
             </tr>
           </tbody>
         </table>
@@ -1137,7 +1202,7 @@
           const reqType = item.request_type || 'General';
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td><a href="request-details.html?id=${encodeURIComponent(item.id)}&type=${encodeURIComponent(reqType)}" class="view-action-link"><strong>${formatId(item)}</strong></a></td>
+            <td><a href="request-details.html?id=${encodeURIComponent(item.id)}&type=${encodeURIComponent(reqType)}&from=approval-history" class="view-action-link"><strong>${formatId(item)}</strong></a></td>
             <td>${escHtml(reqType)}</td>
             <td>${escHtml(item.employee_name)} (${escHtml(item.department)})</td>
             <td>${escHtml(item.amount || '—')}</td>
@@ -1237,35 +1302,36 @@
       setInterval(fetchApprovalHistory, 10000);
     });
   </script>
-<script>
-// Profile picture: loaded from the server (same source as profile.html)
-(function () {
-    function loadProfilePicture() {
+  <script>
+    // Profile picture: loaded from the server (same source as profile.html)
+    (function () {
+      function loadProfilePicture() {
         var userId = (sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '').toUpperCase();
         if (!userId) return;
         var targets = [document.getElementById('sidebarAvatarContainer'), document.getElementById('topAvatar')].filter(Boolean);
         if (!targets.length) return;
 
         fetch('/api/profile/' + encodeURIComponent(userId))
-            .then(function (res) { return res.json(); })
-            .then(function (profData) {
-                if (!(profData.success && profData.data && profData.data.profile_picture)) return;
-                var pic = profData.data.profile_picture;
-                var src = pic.startsWith('http') ? pic : '/' + pic;
-                var imgHTML = '<img src="' + src + '" alt="Profile Picture" data-profile-img style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">';
-                targets.forEach(function (el) {
-                    el.innerHTML = imgHTML;
-                    new MutationObserver(function () {
-                        if (!el.querySelector('img[data-profile-img]')) el.innerHTML = imgHTML;
-                    }).observe(el, { childList: true });
-                });
-            })
-            .catch(function (err) { console.error('Error loading profile:', err); });
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadProfilePicture);
-    else loadProfilePicture();
-})();
-</script>
+          .then(function (res) { return res.json(); })
+          .then(function (profData) {
+            if (!(profData.success && profData.data && profData.data.profile_picture)) return;
+            var pic = profData.data.profile_picture;
+            var src = pic.startsWith('http') ? pic : '/' + pic;
+            var imgHTML = '<img src="' + src + '" alt="Profile Picture" data-profile-img style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">';
+            targets.forEach(function (el) {
+              el.innerHTML = imgHTML;
+              new MutationObserver(function () {
+                if (!el.querySelector('img[data-profile-img]')) el.innerHTML = imgHTML;
+              }).observe(el, { childList: true });
+            });
+          })
+          .catch(function (err) { console.error('Error loading profile:', err); });
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadProfilePicture);
+      else loadProfilePicture();
+    })();
+  </script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
 
 </html>

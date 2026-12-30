@@ -568,6 +568,31 @@
                 <button id="generateReportBtn" onclick="generateReports()" style="background-color:#1d4ed8; color:#ffffff; border:none; padding:9px 20px; border-radius:20px; font-size:12px; font-weight:700; cursor:pointer;">
                     <i class="fa-solid fa-file-excel"></i> Generate Report
                 </button>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0;">
+                    <label for="payrollReportMonth">
+                        Payroll Month
+                    </label>
+
+                    <input
+                        type="month"
+                        id="payrollReportMonth"
+                        style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;"
+                    >
+
+                    <button
+                        type="button"
+                        id="downloadPayrollReportBtn"
+                        style="background:#15803d; color:white; border:none; padding:9px 20px; border-radius:20px; cursor:pointer;"
+                    >
+                        Download Payroll Report
+                    </button>
+
+                    <span id="payrollReportStatus"
+                          role="status"
+                          style="font-size:12px;">
+                    </span>
+                </div>
+
                 <div class="notification-container">
                     <button class="noti-bell-btn" id="notiBellBtn">
                         <i class="fa-regular fa-bell"></i>
@@ -1078,5 +1103,66 @@
     }
     </script>
 <script src="/assets/js/session-guard.js"></script>
+<script>
+(function () {
+    const month = document.getElementById('payrollReportMonth');
+    const button = document.getElementById('downloadPayrollReportBtn');
+    const status = document.getElementById('payrollReportStatus');
+
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        year: 'numeric',
+        month: '2-digit'
+    }).formatToParts(new Date());
+
+    const year = parts.find(p => p.type === 'year').value;
+    const monthNumber = parts.find(p => p.type === 'month').value;
+
+    month.value = `${year}-${monthNumber}`;
+
+    button.addEventListener('click', async () => {
+        if (!month.value) {
+            status.textContent = 'Please select a payroll month.';
+            return;
+        }
+
+        const selectedMonth = month.value;
+
+        button.disabled = true;
+        status.textContent = 'Generating report...';
+
+        try {
+            const response = await fetch(
+                `/api/hr/payroll-report/download?month=${encodeURIComponent(selectedMonth)}`
+            );
+
+            if (!response.ok) {
+                const result = await response.json().catch(() => ({}));
+                throw new Error(result.message || 'Report download failed.');
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = `Payroll-${selectedMonth}.xlsx`;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            status.textContent = 'Report generated successfully.';
+
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+})();
+</script>
 </body>
 </html>

@@ -1590,6 +1590,14 @@
                         id="transferCount"></span>)</summary>
                 <div id="transferLinks" class="request-item-list"></div>
             </details>
+            <details id="renewalInbox" class="list-card" hidden>
+                <summary style="cursor:pointer">
+                    Approved contract renewals awaiting implementation
+                    (<span id="renewalCount"></span>)
+                </summary>
+
+                <div id="renewalLinks" class="request-item-list"></div>
+            </details>
 
             <!-- Detailed Request View Container -->
             <div class="detail-view-card" id="detailViewContainer"
@@ -1748,11 +1756,18 @@
                                     : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                                 const notiItem = document.createElement('a');
-                                notiItem.href = item.type === 'Hiring Approval' && item.kind === 'review' && item.step_order === 5
-                                ? 'hr-processing.html?hiring=' + item.id
-                                : item.type === 'Job Transfer' && item.kind === 'review'
-                                    ? 'hr-processing.html?transfer=' + item.id
-                                    : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                                notiItem.href =
+                                    item.type === 'Contract Renewal' &&
+                                        item.kind === 'review' &&
+                                        Number(item.step_order) === 5
+                                        ? 'hr-processing.html?renewal=' + encodeURIComponent(item.id)
+                                        : item.type === 'Hiring Approval' &&
+                                            item.kind === 'review' &&
+                                            Number(item.step_order) === 5
+                                            ? 'hr-processing.html?hiring=' + encodeURIComponent(item.id)
+                                            : item.type === 'Job Transfer' && item.kind === 'review'
+                                                ? 'hr-processing.html?transfer=' + encodeURIComponent(item.id)
+                                                : `request-details-hr.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                                 notiItem.className = `noti-card ${cardClass}`;
 
                                 notiItem.innerHTML = `
@@ -1830,9 +1845,60 @@
                 links.textContent = 'Unable to load transfers. Refresh to try again.';
             }
         }
+        async function loadRenewals() {
+            const box = document.getElementById('renewalInbox');
+            const links = document.getElementById('renewalLinks');
+            const count = document.getElementById('renewalCount');
 
+            try {
+                const response = await fetch(
+                    '/api/hr/contract-renewals-to-apply',
+                    { cache: 'no-store' }
+                );
+
+                const result = await response.json();
+
+                if (
+                    !response.ok ||
+                    !result.success ||
+                    !Array.isArray(result.data)
+                ) {
+                    throw new Error();
+                }
+
+                links.replaceChildren();
+
+                for (const row of result.data) {
+                    const link = document.createElement('a');
+
+                    link.className = 'request-item';
+
+                    link.href =
+                        'request-details-hr.html?type=Contract%20Renewal&id=' +
+                        encodeURIComponent(row.id);
+
+                    link.textContent =
+                        `REQ-CONTRACT-RENEWAL-${String(row.id).padStart(3, '0')}` +
+                        ` · ${row.employee_name}` +
+                        ` · ${row.proposed_start_date || ''}` +
+                        ` to ${row.proposed_end_date || ''}`;
+
+                    links.appendChild(link);
+                }
+
+                count.textContent = result.data.length;
+                box.hidden = !result.data.length;
+
+            } catch {
+                box.hidden = false;
+                count.textContent = 'unavailable';
+                links.textContent =
+                    'Unable to load contract renewals. Refresh to try again.';
+            }
+        }
         async function loadLists() {
             loadTransfers();
+            loadRenewals();
             const userId = sessionStorage.getItem('userId') || 'HR4001';
 
             try {
@@ -1902,10 +1968,34 @@
                 );
 
                 const query = new URLSearchParams(location.search);
-                const selected = query.get('transfer') || query.get('hiring');
-                if (selected) {
-                    const item = approvals.find(x => x.request_type === (query.has('transfer') ? 'Job Transfer' : 'Hiring Approval') && String(x.id) === selected);
-                    if (item) selectRequest(item.source_table, item.request_type, item.id, null, false, true);
+
+                const targets = [
+                    ['renewal', 'Contract Renewal'],
+                    ['transfer', 'Job Transfer'],
+                    ['hiring', 'Hiring Approval']
+                ];
+
+                const target = targets.find(([key]) => query.has(key));
+
+                if (target) {
+                    const [key, type] = target;
+                    const selected = query.get(key);
+
+                    const item = approvals.find(x =>
+                        x.request_type === type &&
+                        String(x.id) === selected
+                    );
+
+                    if (item) {
+                        selectRequest(
+                            item.source_table,
+                            item.request_type,
+                            item.id,
+                            null,
+                            false,
+                            true
+                        );
+                    }
                 }
                 renderItems(
                     'bookingListContainer',
@@ -2898,7 +2988,7 @@
         function hrpActions() {
             const box = document.getElementById('rdActions');
             if (
-                selectedItem.type === 'Hiring Approval' &&
+                ['Hiring Approval', 'Contract Renewal'].includes(selectedItem.type) &&
                 window._reqData?.can_approve !== true
             ) {
                 box.replaceChildren();
@@ -2915,7 +3005,7 @@
                 box.innerHTML = `
                     <div class="bottom-action-buttons">
                         <button class="btn-pill btn-save-draft" onclick="submitDecision('Approved')">Approve</button>
-                        ${['Job Transfer', 'Hiring Approval'].includes(selectedItem.type) ? '' : `<button class="btn-pill btn-back" onclick="submitDecision('Revision')">Revision</button>`}
+                        ${['Job Transfer', 'Hiring Approval', 'Contract Renewal'].includes(selectedItem.type) ? '' : `<button class="btn-pill btn-back" onclick="submitDecision('Revision')">Revision</button>`}
                         <button class="btn-pill" style="background: #ef4444; color: white;" onclick="submitDecision('Rejected')">Reject</button>
                     </div>`;
             }
@@ -2997,7 +3087,13 @@
             else if (kind === 'overtime') renderOvertimeForm(req);
             else if (kind === 'travel') renderTravelForm(req);
             else if (kind === 'disb') renderDisbForm(req, false);
-            else if (type === 'Hiring Approval') P1Details.renderFields(document.getElementById(roots.generic), type, req);
+            else if (['Hiring Approval', 'Contract Renewal'].includes(type)) {
+                P1Details.renderFields(
+                    document.getElementById(roots.generic),
+                    type,
+                    req
+                );
+            }
             else hrpGeneric(req, document.getElementById(roots.generic));
             if (kind === 'travel') hrpCost(req); else document.getElementById('rdCost').replaceChildren();
 
@@ -3012,7 +3108,7 @@
             // Approval timeline (roles/thresholds only; names come from the backend's approval_steps)
             const routeKey = { leave: 'leave', overtime: 'overtime', disb: 'disbursement' }[kind];
             const api = Array.isArray(req.approval_steps) ? req.approval_steps : [];
-            const steps = ['Job Transfer', 'Hiring Approval'].includes(type)
+            const steps = ['Job Transfer', 'Hiring Approval', 'Contract Renewal'].includes(type)
                 ? api.map(step => ({
                     ...step, acted_by: step.acted_by_name || step.acted_by,
                     _sub: step.step_label, _stateLabel: step.status
@@ -3063,7 +3159,11 @@
         }
 
         async function submitDecision(action, reason) {
-            if (selectedItem.type === 'Hiring Approval' && action === 'Rejected' && !reason) {
+            if (
+                ['Hiring Approval', 'Contract Renewal'].includes(selectedItem.type) &&
+                action === 'Rejected' &&
+                !reason
+            ) {
                 reason = window.prompt('Reason for rejection');
                 if (reason === null) return;
             }
@@ -3190,6 +3290,7 @@
             }
         }
     </script>
+    <script src="/assets/js/session-guard.js"></script>
 </body>
 
 </html>

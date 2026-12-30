@@ -34,6 +34,40 @@
         window.location.replace('/index.html?expired=1');
     }
 
+    document.addEventListener('click', async (event) => {
+        const target = event.target.closest(
+            '.logout-item, .sign-out, #logoutBtn, #signOutLink'
+        );
+
+        if (!target) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if (redirecting) return;
+        redirecting = true;
+
+        try {
+            const response = await rawFetch('/api/logout', {
+                method: 'POST',
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok && response.status !== 401) {
+                throw new Error('Logout failed');
+            }
+
+            clearTimeout(idleTimer);
+            sessionStorage.clear();
+            window.location.replace('/index.html');
+
+        } catch (error) {
+            redirecting = false;
+            console.error('Logout failed:', error);
+            alert('Unable to sign out. Please try again.');
+        }
+    }, true);
+
     function resetIdleTimer() {
         clearTimeout(idleTimer);
 

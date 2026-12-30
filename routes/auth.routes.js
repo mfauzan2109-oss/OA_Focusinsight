@@ -19,6 +19,8 @@ router.get('/api/notifications', async (req, res) => {
 
     let transfers = [];
     let hiringNotifications = [];
+    let contractRenewalNotifications = [];
+    let payrollNotifications = [];
     const actor = req.session?.user?.user_id;
     if (actor && String(actor).toLowerCase() === String(userId).toLowerCase()) {
         res.set('Cache-Control', 'no-store');
@@ -34,6 +36,30 @@ router.get('/api/notifications', async (req, res) => {
         } catch (error) {
             console.error(
                 'Hiring Approval notification lookup failed',
+                error.code
+            );
+        }
+
+        try {
+            contractRenewalNotifications = await require(
+                '../utils/contract-renewal-notifications'
+            ).inbox(db.promise(), actor);
+        } catch (error) {
+            console.error(
+                'Contract Renewal notification lookup failed',
+                error.code
+            );
+        }
+    }
+
+    if (actor && String(actor).toLowerCase() === String(userId).toLowerCase()) {
+        try {
+            payrollNotifications = await require(
+                '../utils/payroll-payment-notifications'
+            ).inbox(db.promise(), actor);
+        } catch (error) {
+            console.error(
+                'Payroll notification lookup failed',
                 error.code
             );
         }
@@ -54,7 +80,9 @@ router.get('/api/notifications', async (req, res) => {
                 db.query(otQuery, [userId], (err4, otResults) => {
                     const notifications = [
                         ...transfers,
-                        ...hiringNotifications
+                        ...hiringNotifications,
+                        ...contractRenewalNotifications,
+                        ...payrollNotifications
                     ];
 
                     const combine = [

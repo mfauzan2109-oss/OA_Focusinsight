@@ -191,65 +191,9 @@ router.post('/api/submit-overtime', upload.none(), (req, res) => {
     });
 });
 
-router.post('/api/submit-salary-adjustment', upload.single('attachment'), (req, res) => {
-    const {
-        requested_by, request_date, department,
-        employee_id, employee_name, employee_department, position,
-        employment_type, employment_date, next_position,
-        current_basic_salary, adjustment_type, proposed_basic_salary,
-        effective_date, justification
-    } = req.body;
-
-    if (!employee_id || !proposed_basic_salary || !adjustment_type || !effective_date) {
-        return res.status(400).json({ success: false, message: 'Employee ID, Adjustment Type, Proposed Basic Salary, and Effective Date are required.' });
-    }
-
-    const currentSalaryNum = safeNum(current_basic_salary);
-    const proposedSalaryNum = safeNum(proposed_basic_salary);
-    const adjustmentAmount = proposedSalaryNum - currentSalaryNum;
-    const adjustmentPercentage = currentSalaryNum > 0 ? (adjustmentAmount / currentSalaryNum) * 100 : 0;
-
-    const attachment_path = req.file ? `uploads/${req.file.filename}` : null;
-
-    const query = `
-        INSERT INTO \`salary_adjustments\`
-        (\`requested_by\`, \`requested_by_name\`, \`request_date\`, \`department\`,
-         \`employee_id\`, \`employee_name\`, \`employee_department\`, \`position\`,
-         \`employment_type\`, \`employment_date\`, \`next_position\`,
-         \`current_basic_salary\`, \`adjustment_type\`, \`proposed_basic_salary\`,
-         \`adjustment_amount\`, \`adjustment_percentage\`, \`effective_date\`,
-         \`justification\`, \`supporting_document\`, \`status\`, \`created_at\`)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())
-    `;
-
-    db.query(query, [
-        safeVal(requested_by, 20),
-        safeVal(req.body.requested_by_name, 100),
-        safeVal(request_date, 20) || new Date().toISOString().split('T')[0],
-        safeVal(department, 100),
-        safeVal(employee_id, 20),
-        safeVal(employee_name, 100),
-        safeVal(employee_department, 100),
-        safeVal(position, 100),
-        safeVal(employment_type, 50),
-        safeVal(employment_date, 50),
-        safeVal(next_position, 100),
-        currentSalaryNum,
-        safeVal(adjustment_type, 50),
-        proposedSalaryNum,
-        adjustmentAmount,
-        adjustmentPercentage,
-        safeVal(effective_date, 20),
-        safeVal(justification, 0),
-        attachment_path
-    ], (err, result) => {
-        if (err) {
-            console.error('Salary Adjustment SQL Error:', err);
-            return res.status(500).json({ success: false, message: 'Database Error: ' + err.message });
-        }
-        return res.json({ success: true, message: 'Salary adjustment request submitted successfully!', id: result.insertId });
-    });
-});
+// Salary Adjustment submission is handled by p1-request.routes.js.
+// The legacy handler was removed to prevent duplicate routes
+// and authorization bypass.
 
 // NOTE: probation confirmations are now fully handled by routes/probation.routes.js
 // (mounted before this router, so it always wins this path) - that route enforces
@@ -257,162 +201,128 @@ router.post('/api/submit-salary-adjustment', upload.single('attachment'), (req, 
 // workflow, none of which this old handler did. Removed 2026-09-22 to avoid
 // two competing implementations of the same endpoint sitting in the codebase.
 
-router.post('/api/submit-contract-renewal', upload.single('attachment'), (req, res) => {
-    const {
-        requested_by, requester_position, request_date, department,
-        employee_id, employee_name, employee_department, position,
-        current_start_date, current_end_date, current_duration, current_salary,
-        proposed_start_date, proposed_end_date, proposed_duration, proposed_salary,
-        reason_for_renewal,
-        performance_summary, attendance_status, employee_remarks,
-        discipline_status, renewal_recommendation, supervisor_recommendation
-    } = req.body;
-
-    if (!employee_id || !employee_name) {
-        return res.status(400).json({ success: false, message: 'Employee ID and Employee Name are required.' });
-    }
-    if (!current_start_date || !current_end_date || !current_duration || !current_salary) {
-        return res.status(400).json({ success: false, message: 'Please complete all Current Contract Details fields.' });
-    }
-    if (!proposed_start_date || !proposed_end_date || !proposed_duration || !proposed_salary || !reason_for_renewal) {
-        return res.status(400).json({ success: false, message: 'Please complete all Proposed Renewal Details fields.' });
-    }
-    if (!performance_summary || !attendance_status || !discipline_status || !renewal_recommendation || !supervisor_recommendation) {
-        return res.status(400).json({ success: false, message: 'Please complete all required Employee Assessment fields.' });
-    }
-
-    const attachment_path = req.file ? `uploads/${req.file.filename}` : null;
-
-    const query = `
-        INSERT INTO \`contract_renewals\`
-        (\`requested_by\`, \`requester_position\`, \`department\`, \`request_date\`,
-         \`employee_id\`, \`employee_name\`, \`employee_department\`, \`position\`,
-         \`current_start_date\`, \`current_end_date\`, \`current_duration\`, \`current_salary\`,
-         \`proposed_start_date\`, \`proposed_end_date\`, \`proposed_duration\`, \`proposed_salary\`,
-         \`reason_for_renewal\`,
-         \`performance_summary\`, \`attendance_status\`, \`employee_remarks\`,
-         \`discipline_status\`, \`renewal_recommendation\`, \`supervisor_recommendation\`,
-         \`supporting_document\`, \`status\`, \`created_at\`)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())
-    `;
-
-    db.query(query, [
-        safeVal(requested_by, 20),
-        safeVal(requester_position, 100),
-        safeVal(department, 100),
-        safeVal(request_date, 20) || new Date().toISOString().split('T')[0],
-        safeVal(employee_id, 50),
-        safeVal(employee_name, 100),
-        safeVal(employee_department, 100),
-        safeVal(position, 100),
-        safeVal(current_start_date, 20),
-        safeVal(current_end_date, 20),
-        safeVal(current_duration, 50),
-        safeVal(current_salary, 50),
-        safeVal(proposed_start_date, 20),
-        safeVal(proposed_end_date, 20),
-        safeVal(proposed_duration, 50),
-        safeVal(proposed_salary, 50),
-        safeVal(reason_for_renewal, 0),
-        safeVal(performance_summary, 0),
-        safeVal(attendance_status, 50),
-        safeVal(employee_remarks, 0),
-        safeVal(discipline_status, 50),
-        safeVal(renewal_recommendation, 50),
-        safeVal(supervisor_recommendation, 0),
-        attachment_path
-    ], (err, result) => {
-        if (err) {
-            console.error('Contract Renewal SQL Error:', err);
-            return res.status(500).json({ success: false, message: 'Database Error: ' + err.message });
-        }
-        return res.json({ success: true, message: 'Contract renewal form submitted successfully!', id: result.insertId });
-    });
-});
+// Contract Renewal submission is handled by
+// routes/contract-renewal.routes.js.
 
 // Simplified statutory approximations (Malaysia). NOTE: these are simplified
 // flat-rate approximations for display/record purposes only - they are not a
 // substitute for the official EPF/PERKESO/LHDN contribution tables, which are
 // bracket-based and depend on age, citizenship, and other factors. Verify
 // against current official tables before relying on this for actual payroll.
-function calcStatutoryDeductions(gross) {
-    const epf = Math.round(gross * 0.11 * 100) / 100;      // Employee EPF ~11%
-    const socso = Math.round(gross * 0.005 * 100) / 100;   // Employee SOCSO ~0.5% (Category 1 approx)
-    const eis = Math.round(gross * 0.002 * 100) / 100;     // Employee EIS 0.2%
-    return { epf, socso, eis };
-}
+const { requireHRAccess } = require('../middleware/auth');
+const payrollUpload = require('../middleware/payroll-payment-upload');
 
-router.post('/api/submit-payroll-payment', upload.single('attachment'), (req, res) => {
-    const {
-        requested_by, requester_position, request_date, department,
-        payment_type, payment_period, payee_name, employee_id,
-        gross_amount, payment_description,
-        bank_name, bank_account_number, requested_payment_date, cost_center,
-        tax_amount, remarks
-    } = req.body;
+const {
+    validatePayroll,
+    verifyPayee
+} = require('../utils/payroll-payment');
 
-    if (!payment_type || !payment_period || !payee_name || !employee_id) {
-        return res.status(400).json({ success: false, message: 'Please complete all Payment Details fields.' });
-    }
-    const gross = safeNum(gross_amount);
-    if (!gross || gross <= 0) {
-        return res.status(400).json({ success: false, message: 'Amount (RM) must be a valid positive number.' });
-    }
-    if (!payment_description) {
-        return res.status(400).json({ success: false, message: 'Payment Description is required.' });
-    }
-    if (!bank_name || !bank_account_number || !requested_payment_date || !cost_center) {
-        return res.status(400).json({ success: false, message: 'Please complete all Bank & Payment Information fields.' });
-    }
+const {
+    savePayrollWithWorkflow
+} = require('../utils/payroll-payment-workflow');
 
-    const { epf, socso, eis } = calcStatutoryDeductions(gross);
-    const tax = safeNum(tax_amount) || 0;
-    const netPay = Math.round((gross - epf - socso - eis - tax) * 100) / 100;
+const {
+    calculateStatutoryDeductions
+} = require('../utils/payroll-statutory-deductions');
 
-    const attachment_path = req.file ? `uploads/${req.file.filename}` : null;
+router.post(
+    '/api/submit-payroll-payment',
+    requireHRAccess,
+    payrollUpload,
+    async (req, res) => {
+        let committed = false;
 
-    const query = `
-        INSERT INTO \`payroll_payment_requests\`
-        (\`requested_by\`, \`requester_position\`, \`department\`, \`request_date\`,
-         \`payment_type\`, \`payment_period\`, \`payee_name\`, \`employee_id\`,
-         \`gross_amount\`, \`payment_description\`,
-         \`bank_name\`, \`bank_account_number\`, \`requested_payment_date\`, \`cost_center\`,
-         \`epf_amount\`, \`socso_amount\`, \`eis_amount\`, \`tax_amount\`, \`net_pay\`,
-         \`remarks\`, \`supporting_document\`, \`status\`, \`created_at\`)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())
-    `;
+        try {
+            const data = validatePayroll(req.body);
 
-    db.query(query, [
-        safeVal(requested_by, 20),
-        safeVal(requester_position, 100),
-        safeVal(department, 100),
-        safeVal(request_date, 20) || new Date().toISOString().split('T')[0],
-        safeVal(payment_type, 50),
-        safeVal(payment_period, 20),
-        safeVal(payee_name, 100),
-        safeVal(employee_id, 50),
-        gross,
-        safeVal(payment_description, 0),
-        safeVal(bank_name, 100),
-        safeVal(bank_account_number, 50),
-        safeVal(requested_payment_date, 20),
-        safeVal(cost_center, 100),
-        epf, socso, eis, tax, netPay,
-        safeVal(remarks, 0),
-        attachment_path
-    ], (err, result) => {
-        if (err) {
-            console.error('Payroll Payment SQL Error:', err);
-            return res.status(500).json({ success: false, message: 'Database Error: ' + err.message });
+            if (!await payrollUpload.validateFileContent(req.file)) {
+                const error = new Error('Invalid attachment content.');
+                error.status = 400;
+                throw error;
+            }
+
+            const result = await savePayrollWithWorkflow({
+                sessionUserId: req.session.user.user_id,
+
+                saveRequest: async (connection, { actor }) => {
+                    const payroll = await verifyPayee(connection, data);
+
+                    const deductions =
+                        await calculateStatutoryDeductions(
+                            connection,
+                            payroll
+                        );
+
+                    const attachment =
+                        `private_uploads/payroll-payment/${req.file.filename}`;
+
+                    return connection.query(`
+                        INSERT INTO payroll_payment_requests SET ?
+                    `, [{
+                        requested_by: actor.user_id,
+                        requester_position: actor.position,
+                        department: actor.department,
+                        request_date: new Intl.DateTimeFormat('en-CA', {
+                            timeZone: 'Asia/Kuala_Lumpur',
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit'
+                        }).format(new Date()),
+                        ...payroll,
+                        epf_amount: deductions.epf,
+                        socso_amount: deductions.socso,
+                        eis_amount: deductions.eis,
+                        tax_amount: deductions.tax,
+                        net_pay: deductions.net_pay,
+                        supporting_document: attachment,
+                        status: 'Pending',
+                        payment_status: 'Unpaid'
+                    }]);
+                }
+            });
+
+            committed = true;
+
+            return res.status(201).json({
+                success: true,
+                message: 'Payroll payment request submitted successfully.',
+                id: result.insertId
+            });
+
+        } catch (error) {
+            if (!committed) {
+                await payrollUpload.removeAttachment(req.file);
+            }
+
+            if (
+                error.code === 'ER_DUP_ENTRY' &&
+                String(error.message).includes('uq_payroll_submission')
+            ) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'This form was already submitted.'
+                });
+            }
+
+            const status = Number.isInteger(error.status) &&
+                error.status >= 400 && error.status <= 599
+                ? error.status
+                : 500;
+
+            console.warn(
+                'Payroll submission failed:',
+                error.code || status
+            );
+
+            return res.status(status).json({
+                success: false,
+                message: status < 500 || status === 503
+                    ? error.message
+                    : 'Unable to submit Payroll request.'
+            });
         }
-        return res.json({
-            success: true,
-            message: 'Payroll payment request submitted successfully!',
-            id: result.insertId,
-            summary: { gross_amount: gross, epf, socso, eis, tax, net_pay: netPay }
-        });
-    });
-});
+    }
+);
 
 router.post('/api/submit-job-transfer', requireLogin, upload.single('attachment'), async (req, res) => {
     const {
@@ -561,7 +471,10 @@ router.get('/api/request-details', (req, res) => {
     } else if (reqType.includes('probation')) {
         query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`probation_confirmations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('contract')) {
-        query = `SELECT f.*, COALESCE(NULLIF(TRIM(f.employee_department), ''), f.department) AS department, u.phone_no, u.email FROM \`contract_renewals\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
+        return res.status(410).json({
+            success: false,
+            message: 'Please use the new Contract Renewal details API.'
+        });
     } else if (reqType.includes('resign')) {
         query = `SELECT f.*, u.phone_no, u.email FROM \`resignations\` f LEFT JOIN users u ON LOWER(f.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE f.id = ?`;
     } else if (reqType.includes('manpower') || reqType.includes('outsourc')) {

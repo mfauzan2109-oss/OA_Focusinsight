@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll Payment Processing | FocusInsight</title>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/finance/payroll-processing.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body hidden>
+    <div id="financeLoadingScreen" role="status" style="
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #bcdbe5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    ">
+        <div style="
+            background: #ffffff;
+            padding: 32px;
+            border-radius: 16px;
+            max-width: 420px;
+            margin: 20px;
+        ">
+            <h2 id="financeLoadingTitle">Loading...</h2>
+            <p id="financeLoadingMessage" style="margin-top: 12px; color: #64748b;">
+                Verifying access. Please wait.
+            </p>
+            <div id="financeLoadingActions" hidden style="margin-top: 20px;">
+                <button type="button" onclick="location.reload()">Retry</button>
+                <a href="/dashboard.html" style="margin-left: 12px;">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="/images/company-logo.jpg" alt="FocusInsight">
+        </div>
+
+        <a href="/profile.html" class="user-profile">
+            <div class="profile-avatar">
+                <i class="bx bx-user"></i>
+            </div>
+            <div>
+                <strong id="sidebarName">Loading...</strong>
+                <p id="sidebarMeta"></p>
+            </div>
+        </a>
+
+        <nav>
+            <a href="/dashboard.html" class="nav-item">
+                <i class="bx bx-grid-alt"></i> Dashboard
+            </a>
+            <a href="/my-request.html" class="nav-item">
+                <i class="bx bx-file"></i> My Request
+            </a>
+            <a href="/finance/payroll-processing.html" class="nav-item active">
+                <i class="bx bx-wallet"></i> Payroll Payment Processing
+            </a>
+            <a href="/application-center.html" class="nav-item">
+                <i class="bx bx-calendar-check"></i> Application Center
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button id="logoutButton" class="nav-item" type="button">
+                <i class="bx bx-log-out"></i> Sign Out
+            </button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="financeContent" hidden>
+        <header class="page-header">
+            <div>
+                <h1>Payroll Payment Processing</h1>
+                <p>Manage approved Payroll payments and transaction records.</p>
+            </div>
+            <button id="refreshButton" class="secondary-button" type="button">
+                <i class="bx bx-refresh"></i> Refresh
+            </button>
+        </header>
+
+        <div id="pageMessage" role="status" aria-live="polite" hidden></div>
+
+        <section class="metrics-grid" aria-label="Payment summary">
+            <article class="metric-card">
+                <span>Awaiting Payment</span>
+                <strong id="unpaidCount">0</strong>
+            </article>
+            <article class="metric-card">
+                <span>Paid Requests</span>
+                <strong id="paidCount">0</strong>
+            </article>
+            <article class="metric-card">
+                <span>Total Paid</span>
+                <strong id="totalPaid">RM0.00</strong>
+            </article>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Approved Payroll Requests</h2>
+                <div class="filters">
+                    <input id="searchInput" type="search"
+                        placeholder="Search employee or request ID"
+                        aria-label="Search Payroll requests">
+
+                    <select id="statusFilter" aria-label="Payment status">
+                        <option value="all">All Requests</option>
+                        <option value="Unpaid">Unpaid</option>
+                        <option value="Paid">Paid</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Employee</th>
+                            <th>Payment Type</th>
+                            <th>Period</th>
+                            <th>Net Pay</th>
+                            <th>Payment Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payrollTableBody">
+                        <tr>
+                            <td colspan="7">Loading Payroll requests...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <dialog id="paymentDialog">
+            <div class="dialog-header">
+                <h2 id="detailTitle">Payroll Payment Details</h2>
+                <button id="closeDialogButton" type="button"
+                    aria-label="Close payment details">
+                    <i class="bx bx-x"></i>
+                </button>
+            </div>
+
+            <div class="dialog-body">
+                <div id="detailMessage" role="status" aria-live="polite" hidden></div>
+
+                <section>
+                    <h3>Payroll Information</h3>
+                    <dl id="payrollDetails" class="detail-grid"></dl>
+                </section>
+
+                <section>
+                    <h3>Bank Information</h3>
+                    <dl id="bankDetails" class="detail-grid"></dl>
+                </section>
+
+                <section>
+                    <h3>Supporting Document</h3>
+                    <div id="supportingDocument"></div>
+                </section>
+
+                <section>
+                    <h3>Approval History</h3>
+                    <div id="approvalTimeline"></div>
+                </section>
+
+                <section id="paymentAuditSection" hidden>
+                    <h3>Payment Record</h3>
+                    <dl id="paymentAudit" class="detail-grid"></dl>
+                </section>
+
+                <form id="paymentForm" hidden>
+                    <h3>Confirm Payment</h3>
+
+                    <label for="actualPaymentDate">Actual Payment Date</label>
+                    <input id="actualPaymentDate" type="date" required>
+
+                    <label for="paymentReference">Payment Reference</label>
+                    <input id="paymentReference" type="text"
+                        maxlength="100" required>
+
+                    <label for="paymentRemarks">Remarks</label>
+                    <textarea id="paymentRemarks"
+                        maxlength="2000" rows="3"></textarea>
+
+                    <p class="payment-notice">
+                        Confirm only after the actual payment has been completed.
+                        This action records payment information and does not
+                        transfer money.
+                    </p>
+
+                    <button id="confirmPaymentButton" type="submit"
+                        class="primary-button" disabled>
+                        Confirm Payment
+                    </button>
+                </form>
+            </div>
+        </dialog>
+    </main>
+
+    <script src="/assets/js/role-access.js"></script>
+    <script src="/assets/js/finance/payroll-processing.js"></script>
+</body>
+</html>

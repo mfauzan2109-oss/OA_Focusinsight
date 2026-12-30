@@ -2,6 +2,25 @@
 <html lang="en">
 
 <head>
+    <script>
+        (function () {
+            const position = String(
+                sessionStorage.getItem('position') || ''
+            ).trim().toLowerCase();
+
+            if (position === 'ceo' || position === 'chairman') {
+                document.documentElement.classList.add('executive-view');
+            }
+        })();
+    </script>
+
+    <style>
+        html.executive-view .nav-menu a[href="my-request.html"],
+        html.executive-view .nav-menu a[href="application-center.html"],
+        html.executive-view .nav-menu a[href="approval-history.html"] {
+            display: none !important;
+        }
+    </style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OA Portal - Request Details</title>
@@ -1368,14 +1387,21 @@
         }
 
         @media (max-width: 700px) {
+
             .tv-fields,
             .tv-two-col {
                 grid-template-columns: 1fr;
             }
         }
 
-        .tv-table td .edit-input { min-width: 110px; }
-        .lv-total td { font-weight: 700; border-top: 2px solid #b7e4cf; }
+        .tv-table td .edit-input {
+            min-width: 110px;
+        }
+
+        .lv-total td {
+            font-weight: 700;
+            border-top: 2px solid #b7e4cf;
+        }
 
         /* ================= PRINT STYLES FOR CLEAN PDF ================= */
         @media print {
@@ -1415,35 +1441,196 @@
         }
 
         /* ================= PROBATION CONFIRMATION ================= */
-        .pb-sub { font-size: 12px; font-weight: 700; color: #1d4ed8; line-height: 1.7; margin-bottom: 12px; }
-        .pb-tag { color: #dc2626; font-weight: 700; font-size: 13px; text-transform: none; letter-spacing: 0; }
-        .pb-table-wrap { overflow-x: auto; margin-bottom: 14px; }
-        .pb-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 400px; }
-        .pb-table th, .pb-table td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: center; }
-        .pb-table td:first-child { text-align: left; font-weight: 500; color: #1f2937; }
-        .pb-table th { background: #f8fafc; font-weight: 600; color: #334155; }
-        .pb-radio { width: 16px; height: 16px; border: 1.5px solid #1f2937; border-radius: 50%; display: inline-block; vertical-align: middle; background: #fff; position: relative; }
-        button.pb-radio { padding: 0; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer; transition: transform .1s, box-shadow .1s; }
-        button.pb-radio:hover { transform: scale(1.15); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
-        button.pb-radio:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-        .pb-table td.pb-cell { padding: 0; }
-        .pb-table td.pb-cell .pb-hit { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 8px 10px; cursor: pointer; }
-        .pb-radio.on { border-color: #475569; background: #cbd5e1; }
-        .pb-radio.on::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #334155; }
-        .pb-score-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-        .pb-pass { font-size: 13px; font-weight: 700; color: #1d4ed8; }
-        .pb-total { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: #1d4ed8; }
-        .pb-total .tv-value { min-width: 150px; justify-content: center; font-weight: 600; background: #fff; }
-        .pb-total .tv-value.fail { color: #dc2626; }
-        .pb-reco { border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; background: #fff; }
-        .pb-reco h5 { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
-        .pb-opt { display: flex; align-items: center; gap: 10px; padding: 3px 0 3px 14px; font-size: 13px; color: #475569; }
-        .pb-opt.on { color: #0f172a; font-weight: 700; }
-        .pb-opt.on .pb-radio { border-color: #16a34a; background: #dcfce7; }
-        .pb-opt.on .pb-radio::after { background: #16a34a; }
-        .pb-reco .tv-field { margin-top: 14px; max-width: 320px; }
-        .pb-long { min-height: 110px; align-items: flex-start; }
-        @media (max-width: 720px) { .pb-two { grid-template-columns: 1fr !important; } }
+        .pb-sub {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1d4ed8;
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+
+        .pb-tag {
+            color: #dc2626;
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .pb-table-wrap {
+            overflow-x: auto;
+            margin-bottom: 14px;
+        }
+
+        .pb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 400px;
+        }
+
+        .pb-table th,
+        .pb-table td {
+            border: 1px solid #94a3b8;
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .pb-table td:first-child {
+            text-align: left;
+            font-weight: 500;
+            color: #1f2937;
+        }
+
+        .pb-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .pb-radio {
+            width: 16px;
+            height: 16px;
+            border: 1.5px solid #1f2937;
+            border-radius: 50%;
+            display: inline-block;
+            vertical-align: middle;
+            background: #fff;
+            position: relative;
+        }
+
+        button.pb-radio {
+            padding: 0;
+            margin: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            transition: transform .1s, box-shadow .1s;
+        }
+
+        button.pb-radio:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+        }
+
+        button.pb-radio:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+        }
+
+        .pb-table td.pb-cell {
+            padding: 0;
+        }
+
+        .pb-table td.pb-cell .pb-hit {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: 8px 10px;
+            cursor: pointer;
+        }
+
+        .pb-radio.on {
+            border-color: #475569;
+            background: #cbd5e1;
+        }
+
+        .pb-radio.on::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background: #334155;
+        }
+
+        .pb-score-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .pb-pass {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+
+        .pb-total {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+
+        .pb-total .tv-value {
+            min-width: 150px;
+            justify-content: center;
+            font-weight: 600;
+            background: #fff;
+        }
+
+        .pb-total .tv-value.fail {
+            color: #dc2626;
+        }
+
+        .pb-reco {
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px 16px;
+            background: #fff;
+        }
+
+        .pb-reco h5 {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .pb-opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 0 3px 14px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .pb-opt.on {
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .pb-opt.on .pb-radio {
+            border-color: #16a34a;
+            background: #dcfce7;
+        }
+
+        .pb-opt.on .pb-radio::after {
+            background: #16a34a;
+        }
+
+        .pb-reco .tv-field {
+            margin-top: 14px;
+            max-width: 320px;
+        }
+
+        .pb-long {
+            min-height: 110px;
+            align-items: flex-start;
+        }
+
+        @media (max-width: 720px) {
+            .pb-two {
+                grid-template-columns: 1fr !important;
+            }
+        }
     </style>
 </head>
 
@@ -1464,6 +1651,7 @@
         </a>
 
         <nav class="nav-menu">
+            <a href="dashboard.html" class="nav-item"><i class='bx bx-grid-alt'></i> Dashboard</a>
             <a href="approval-queue.html" class="nav-item" id="approvalQueueItem" style="display: none;">
                 <i class='bx bx-check-shield'></i>
                 <span>Approval Queue</span>
@@ -1475,11 +1663,27 @@
                 <span>Approval History</span>
             </a>
 
-            <a href="dashboard.html" class="nav-item"><i class='bx bx-grid-alt'></i> Dashboard</a>
-            <a href="my-request.html" class="nav-item active"><i class='bx bx-file'></i> My Request</a>
-            <a href="application-center.html" class="nav-item"><i class='bx bx-calendar-check'></i> Application
+            <a href="my-request.html" class="nav-item" style="display:none;"><i class='bx bx-file'></i> My Request</a>
+            <a href="application-center.html" class="nav-item" style="display:none;"><i class='bx bx-calendar-check'></i> Application
                 Center</a>
         </nav>
+        <script>
+            (function () {
+                const params = new URLSearchParams(window.location.search);
+
+                const activePage = params.get('from') === 'approval-history'
+                    ? 'approval-history.html'
+                    : 'my-request.html';
+
+                document.querySelectorAll('.nav-menu .nav-item')
+                    .forEach(item => {
+                        item.classList.toggle(
+                            'active',
+                            item.getAttribute('href') === activePage
+                        );
+                    });
+            })();
+        </script>
 
         <div class="sidebar-footer">
             <a href="index.html" class="nav-item logout-item"><i class='bx bx-log-out'></i> Sign Out</a>
@@ -1600,19 +1804,19 @@
             </div>
 
             <div class="travel-grid">
-            <div class="card">
-                <div class="travel-card-title">Booking Details</div>
-                <div class="travel-subtitle"><i class="fa-solid fa-paperclip"></i> Uploaded Attachments</div>
-                <div id="travel-attachments"></div>
+                <div class="card">
+                    <div class="travel-card-title">Booking Details</div>
+                    <div class="travel-subtitle"><i class="fa-solid fa-paperclip"></i> Uploaded Attachments</div>
+                    <div id="travel-attachments"></div>
 
-                <div class="travel-subtitle" style="margin-top: 18px;">Remarks</div>
-                <div class="remarks-box" id="travel-remarks">No remarks provided.</div>
-            </div>
+                    <div class="travel-subtitle" style="margin-top: 18px;">Remarks</div>
+                    <div class="remarks-box" id="travel-remarks">No remarks provided.</div>
+                </div>
 
-            <div class="card">
-                <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline</div>
-                <div class="tl-list" id="travel-timeline"></div>
-            </div>
+                <div class="card">
+                    <div class="travel-card-title"><i class="fa-regular fa-circle-check"></i> Approval Timeline</div>
+                    <div class="tl-list" id="travel-timeline"></div>
+                </div>
             </div>
         </div>
 
@@ -1776,14 +1980,16 @@
                 <i class="fa-solid fa-bell"></i> Send Reminder
             </button>
 
-            <button id="btnSendEmail" class="btn btn-secondary" onclick="alert('Notification email triggered successfully.')"><i
-                    class="fa-regular fa-envelope"></i> Send to Email</button>
+            <button id="btnSendEmail" class="btn btn-secondary"
+                onclick="alert('Notification email triggered successfully.')"><i class="fa-regular fa-envelope"></i>
+                Send to Email</button>
 
             <a href="my-request.html" class="back-link-bottom"><i class="fa-solid fa-chevron-left"></i> Back to My
                 Request</a>
         </div>
     </main>
 
+    <script src="/assets/js/role-access.js"></script>
     <script src="/assets/js/p1-details.js"></script>
     <script>
         let currentRequestId = null;
@@ -1928,6 +2134,70 @@
             });
 
             const urlParams = new URLSearchParams(window.location.search);
+
+            const fromApprovalHistory =
+                urlParams.get('from') === 'approval-history';
+
+            const executiveAccess = window.OARoleAccess.getRoleAccess(
+                sessionStorage.getItem('userId'),
+                sessionStorage.getItem('department'),
+                sessionStorage.getItem('position')
+            );
+
+            const isExecutiveViewer =
+                executiveAccess.isCEO || executiveAccess.isChairman;
+
+            if (!isExecutiveViewer) {
+                document.querySelectorAll(
+                    '.nav-menu a[href="my-request.html"], ' +
+                    '.nav-menu a[href="application-center.html"]'
+                ).forEach(link => {
+                    link.style.display = 'flex';
+                });
+            }
+
+            if (isExecutiveViewer) {
+                document.querySelectorAll(
+                    '.nav-menu a[href="my-request.html"], ' +
+                    '.nav-menu a[href="application-center.html"]'
+                ).forEach(link => link.remove());
+
+                document.querySelectorAll(
+                    '.btn.btn-secondary, .back-link-bottom'
+                ).forEach(link => {
+                    if (link.getAttribute('href') === 'my-request.html') {
+                        link.href = 'dashboard.html';
+                        link.innerHTML =
+                            '<i class="fa-solid fa-arrow-left"></i> Back to Dashboard';
+                    }
+                });
+
+                const notificationFooter = document.querySelector(
+                    '.noti-footer a[href="my-request.html"]'
+                );
+
+                if (notificationFooter) {
+                    notificationFooter.href = 'dashboard.html';
+                    notificationFooter.textContent = 'Back to Dashboard';
+                }
+            } else if (fromApprovalHistory) {
+                document.querySelectorAll(
+                    '.btn.btn-secondary, .back-link-bottom'
+                ).forEach(link => {
+                    if (link.getAttribute('href') === 'my-request.html') {
+                        link.href = 'approval-history.html';
+                        link.innerHTML =
+                            '<i class="fa-solid fa-arrow-left"></i> Back to Approval History';
+                    }
+                });
+
+                document.querySelectorAll('.nav-item.active')
+                    .forEach(item => item.classList.remove('active'));
+
+                document.getElementById('approvalHistoryItem')
+                    ?.classList.add('active');
+            }
+
             const reqId = urlParams.get('id');
             const reqType = urlParams.get('type') || 'Leave';
 
@@ -1941,7 +2211,11 @@
                 const response = await fetch(`/api/request-details?id=${encodeURIComponent(reqId)}&type=${encodeURIComponent(reqType)}`);
                 const result = await response.json();
 
-                if (result.cc_notice && P1Details.kind(reqType) === 'hiring approval') {
+                if (
+                    result.cc_notice &&
+                    ['hiring approval', 'contract renewal']
+                        .includes(P1Details.kind(reqType))
+                ) {
                     const notice = document.createElement('p');
                     notice.textContent = result.message;
                     document.querySelector('main').replaceChildren(notice);
@@ -1997,7 +2271,26 @@
                                 : `${item.type || 'Form'} (${item.form_no || ''})`;
 
                             const notiItem = document.createElement('a');
-                            notiItem.href = `request-details.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
+                            const isExecutiveReview =
+                                (position.toLowerCase().includes('ceo') || position.toLowerCase().includes('chief executive') || formattedUserId.startsWith('CEO') ||
+                                    position.toLowerCase().includes('chairman') || formattedUserId.startsWith('CHAIR')) &&
+                                ['Hiring Approval', 'Contract Renewal'].includes(item.type) &&
+                                item.kind === 'review' && [3, 4].includes(Number(item.step_order));
+                            const reviewParam = item.type === 'Contract Renewal' ? 'renewal' : 'hiring';
+                            const isPayrollReview =
+                                item.type === 'Payroll Payment Request' &&
+                                item.kind === 'review';
+
+                            const payrollPage =
+                                Number(item.step_order) === 1
+                                    ? 'approval-queue.html'
+                                    : 'ceo-approval.html';
+
+                            notiItem.href = isPayrollReview
+                                ? `${payrollPage}?payroll=${encodeURIComponent(item.id)}`
+                                : isExecutiveReview
+                                ? `ceo-approval.html?${reviewParam}=${encodeURIComponent(item.id)}`
+                                : `request-details.html?id=${item.id}&type=${encodeURIComponent(item.type || '')}`;
                             notiItem.className = `noti-card ${cardClass}`;
                             notiItem.innerHTML = `
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
@@ -2047,13 +2340,39 @@
 
             document.getElementById('emp-name').innerText = data.employee_name || data['Employee Name'] || '—';
             document.getElementById('emp-id').innerText = data.employee_id || data['Employee ID'] || '—';
-            document.getElementById('emp-dept').innerText = data.department || data['Department'] || '—';
+            document.getElementById('emp-dept').innerText =
+                P1Details.kind(type) === 'payroll payment request'
+                    ? (data.employee_department || '—')
+                    : (data.department || data['Department'] || '—');
 
             document.getElementById('summary-type').innerText = type;
             const rawDate = data.created_at || data['Created At'] || data['Start Date'] || '';
-            document.getElementById('summary-date').innerText = rawDate ? new Date(rawDate).toISOString().split('T')[0] : '—';
+            document.getElementById('summary-date').innerText =
+                P1Details.kind(type) === 'payroll payment request' &&
+                rawDate && !Number.isNaN(Date.parse(rawDate))
+                    ? new Date(rawDate).toLocaleString('en-GB', {
+                        timeZone: 'Asia/Kuala_Lumpur',
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                    })
+                    : (rawDate && !Number.isNaN(Date.parse(rawDate))
+                        ? new Date(rawDate).toISOString().split('T')[0]
+                        : '—');
 
             let amountDisplay = 'N/A';
+
+            if (P1Details.kind(type) === 'payroll payment request' &&
+                data.gross_amount != null &&
+                Number.isFinite(Number(data.gross_amount))) {
+                amountDisplay = 'RM ' + Number(data.gross_amount).toLocaleString('en-MY', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
             if (data.adjustment_amount != null) amountDisplay = `RM ${Number(data.adjustment_amount).toFixed(2)}`;
             else if (data.total_amount) amountDisplay = `RM ${parseFloat(data.total_amount).toFixed(2)}`;
             else if (data.total_claim) amountDisplay = `RM ${parseFloat(data.total_claim).toFixed(2)}`;
@@ -2219,7 +2538,10 @@
                     '<strong>Stage 1 Approval:</strong> Pending Review';
             }
 
-            document.getElementById('req-reason').innerText = data.justification || data.reason_remarks || data.reason || data['Reason'] || 'No description provided.';
+            document.getElementById('req-reason').innerText =
+                P1Details.kind(type) === 'payroll payment request'
+                    ? (data.payment_description || 'No description provided.')
+                    : (data.justification || data.reason_remarks || data.reason || data['Reason'] || 'No description provided.');
 
             const docPath = data.supporting_document || data['Supporting Documen'] || data.attachment_path || data.attachment;
             const attachmentLink = document.getElementById('attachment-link');
@@ -2228,10 +2550,12 @@
             const attachmentIcon = document.getElementById('attachment-icon');
 
             if (docPath && docPath.trim() !== '' && docPath !== 'null') {
-                const cleanFileName = docPath.split('/').pop().split('\\').pop();
+                const cleanFileName = data.supporting_document_name ||
+                    docPath.split('/').pop().split('\\').pop();
                 const fileExt = cleanFileName.split('.').pop().toLowerCase();
 
-                const fullFileUrl = docPath.startsWith('http') ? docPath : `/${docPath}`;
+                const fullFileUrl = docPath.startsWith('http') || docPath.startsWith('/')
+                    ? docPath : `/${docPath}`;
 
                 attachmentLink.href = fullFileUrl;
                 attachmentLink.style.pointerEvents = 'auto';
@@ -2263,6 +2587,17 @@
 
             const container = document.getElementById('dynamic-fields-container');
             const calcBlock = document.getElementById('calculation-block');
+
+            const isPayroll = P1Details.kind(type) === 'payroll payment request';
+            const bodyGrid = container.closest('.form-body-grid');
+
+            if (bodyGrid && calcBlock.parentElement) {
+                bodyGrid.style.gridTemplateColumns = isPayroll
+                    ? 'minmax(0, 1fr)' : '';
+
+                calcBlock.parentElement.style.display = isPayroll
+                    ? 'none' : '';
+            }
             container.innerHTML = '';
             let fieldsHTML = '';
 
@@ -3188,7 +3523,7 @@
 
         // ================= DISBURSEMENT REQUEST DETAIL VIEW =================
         const DB_COLS = [['invoice_date', 'Invoice Date', 'date'], ['invoice_no', 'Invoice No.', 'text'], ['supplier_name', 'Supplier Name', 'text'],
-                         ['description', 'Description', 'text'], ['amount', 'Amount', 'number'], ['remark', 'Reason / Remark', 'text']];
+        ['description', 'Description', 'text'], ['amount', 'Amount', 'number'], ['remark', 'Reason / Remark', 'text']];
 
         function dbParseItems(data) {
             let raw = tvPick(data, 'items', 'disbursement_items', 'expenses');
@@ -3202,8 +3537,10 @@
         function renderDisbForm(data, editing) {
             const root = document.getElementById('disb-form-content');
             if (!window._db) {
-                window._db = { proj_name: String(tvPick(data, 'proj_name', 'project_name')), model_no: String(tvPick(data, 'model_no', 'model_number')),
-                               person_in_charge: String(tvPick(data, 'person_in_charge')), items: dbParseItems(data) };
+                window._db = {
+                    proj_name: String(tvPick(data, 'proj_name', 'project_name')), model_no: String(tvPick(data, 'model_no', 'model_number')),
+                    person_in_charge: String(tvPick(data, 'person_in_charge')), items: dbParseItems(data)
+                };
             }
             const st = window._db;
             root.replaceChildren();
@@ -3750,76 +4087,92 @@
         });
 
         async function checkApprovalQueueAccess(userId, department, position) {
-            const queueItem = document.getElementById('approvalQueueItem');
-            const pos = (position || '').toLowerCase();
-            const dept = (department || '').toLowerCase();
+            const roleAccess = window.OARoleAccess.getRoleAccess(
+                userId, department, position
+            );
 
-            if (pos.includes('manager') || pos.includes('ceo') || pos.includes('supervisor') || dept === 'management' || userId.toUpperCase().startsWith('MGR')) {
-                if (queueItem) queueItem.style.display = 'flex';
-                try {
-                    const res = await fetch(`/api/approval-queue?user_id=${userId}&department=${department}&position=${position}`);
-                    const data = await res.json();
-                    if (data.success && data.data) {
-                        const pendingCount = data.data.filter(i => (i.status || '').toLowerCase() === 'pending').length;
-                        const badge = document.getElementById('approvalQueueBadge');
-                        if (badge && pendingCount > 0) {
-                            badge.textContent = pendingCount;
-                            badge.style.display = 'inline-block';
-                        }
+            const queueItem = document.getElementById('approvalQueueItem');
+
+            if (queueItem) {
+                queueItem.style.display =
+                    roleAccess.canViewApprovalQueue ? 'flex' : 'none';
+
+                queueItem.href = roleAccess.approvalQueueUrl;
+            }
+
+            if (!roleAccess.canViewApprovalQueue) return;
+
+            try {
+                const res = await fetch('/api/approval-queue');
+                const data = await res.json();
+
+                if (data.success && Array.isArray(data.data)) {
+                    const pendingCount = data.data.filter(i =>
+                        i.can_approve !== false &&
+                        String(i.status || '').trim().toLowerCase().includes('pending')
+                    ).length;
+
+                    const badge = document.getElementById('approvalQueueBadge');
+
+                    if (badge) {
+                        badge.textContent = pendingCount;
+                        badge.style.display =
+                            pendingCount > 0 ? 'inline-block' : 'none';
                     }
-                } catch (e) {
-                    console.error('Approval queue badge check failed:', e);
                 }
+            } catch (e) {
+                console.error('Approval queue badge check failed:', e);
             }
         }
+
     </script>
     <script src="/assets/js/session-guard.js"></script>
-<script>
-// Approval History link: visible to VGM and Managers only
-(function () {
-    function showApprovalHistory() {
-        var link = document.getElementById('approvalHistoryItem');
-        if (!link) return;
-        var pos = (sessionStorage.getItem('position') || '').toLowerCase();
-        var id = (sessionStorage.getItem('userId') || '').toUpperCase();
-        if (pos.indexOf('vgm') !== -1 || pos.indexOf('manager') !== -1 || id.indexOf('MGR') === 0) {
-            link.style.display = 'flex';
-        }
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showApprovalHistory);
-    else showApprovalHistory();
-})();
-</script>
-<script>
-// Profile picture: loaded from the server (same source as profile.html)
-(function () {
-    function loadProfilePicture() {
-        var userId = (sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '').toUpperCase();
-        if (!userId) return;
-        var targets = [document.getElementById('sidebarAvatarContainer'), document.getElementById('topAvatar')].filter(Boolean);
-        if (!targets.length) return;
+    <script>
+        // Approval History link: visible to VGM and Managers only
+        (function () {
+            function showApprovalHistory() {
+                const link = document.getElementById('approvalHistoryItem');
+                if (!link) return;
 
-        fetch('/api/profile/' + encodeURIComponent(userId))
-            .then(function (res) { return res.json(); })
-            .then(function (profData) {
-                if (!(profData.success && profData.data && profData.data.profile_picture)) return;
-                var pic = profData.data.profile_picture;
-                var src = pic.startsWith('http') ? pic : '/' + pic;
-                var imgHTML = '<img src="' + src + '" alt="Profile Picture" data-profile-img style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">';
-                targets.forEach(function (el) {
-                    el.innerHTML = imgHTML;
-                    // If another script later replaces it with initials, put the picture back
-                    new MutationObserver(function () {
-                        if (!el.querySelector('img[data-profile-img]')) el.innerHTML = imgHTML;
-                    }).observe(el, { childList: true });
-                });
-            })
-            .catch(function (err) { console.error('Error loading profile:', err); });
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadProfilePicture);
-    else loadProfilePicture();
-})();
-</script>
+                const roleAccess = window.OARoleAccess.getRoleAccess();
+
+                link.style.display =
+                    roleAccess.canViewApprovalHistory ? 'flex' : 'none';
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showApprovalHistory);
+            else showApprovalHistory();
+        })();
+    </script>
+    <script>
+        // Profile picture: loaded from the server (same source as profile.html)
+        (function () {
+            function loadProfilePicture() {
+                var userId = (sessionStorage.getItem('userId') || sessionStorage.getItem('user_id') || '').toUpperCase();
+                if (!userId) return;
+                var targets = [document.getElementById('sidebarAvatarContainer'), document.getElementById('topAvatar')].filter(Boolean);
+                if (!targets.length) return;
+
+                fetch('/api/profile/' + encodeURIComponent(userId))
+                    .then(function (res) { return res.json(); })
+                    .then(function (profData) {
+                        if (!(profData.success && profData.data && profData.data.profile_picture)) return;
+                        var pic = profData.data.profile_picture;
+                        var src = pic.startsWith('http') ? pic : '/' + pic;
+                        var imgHTML = '<img src="' + src + '" alt="Profile Picture" data-profile-img style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">';
+                        targets.forEach(function (el) {
+                            el.innerHTML = imgHTML;
+                            // If another script later replaces it with initials, put the picture back
+                            new MutationObserver(function () {
+                                if (!el.querySelector('img[data-profile-img]')) el.innerHTML = imgHTML;
+                            }).observe(el, { childList: true });
+                        });
+                    })
+                    .catch(function (err) { console.error('Error loading profile:', err); });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadProfilePicture);
+            else loadProfilePicture();
+        })();
+    </script>
 </body>
 
 </html>
