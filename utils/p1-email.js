@@ -25,7 +25,8 @@ function dedupeByEmail(rows) {
 async function resolveApproverRecipients(
     connection,
     role,
-    department = null
+    department = null,
+    assignedPmId = null
 ) {
     const cleanRole = norm(role);
 
@@ -55,6 +56,10 @@ async function resolveApproverRecipients(
             AND LOWER(TRIM(department)) = LOWER(TRIM(?))
         `;
         params.push(department);
+        if (assignedPmId != null) {
+            sql += ' AND user_id = ?';
+            params.push(assignedPmId);
+        }
 
     } else if (cleanRole === 'vgm') {
         sql += `

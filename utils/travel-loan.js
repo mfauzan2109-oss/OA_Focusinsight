@@ -54,7 +54,7 @@ function validate(body) {
 
 async function queue(connection, user) {
     const [rows] = await connection.query(`
-        SELECT l.id, l.employee_id, l.employee_name, l.department,
+        SELECT l.id, l.assigned_pm_id, l.employee_id, l.employee_name, l.department,
                l.created_at AS date_submitted, l.last_reminder_sent,
                l.status, l.amount_requested, s.step_order, s.approver_role,
                'Loan' AS request_type, 'loans' AS table_source,
@@ -113,12 +113,13 @@ async function inbox(connection, actorId) {
 async function details(connection, actorId, id) {
     const actor = await freshUser(connection, actorId);
     const [[record]] = await connection.query(`
-        SELECT l.id, l.employee_id, l.employee_name, l.department, l.company_name,
+        SELECT l.id, l.assigned_pm_id, pm.name AS assigned_pm_name, l.employee_id, l.employee_name, l.department, l.company_name,
                l.status, l.created_at, l.last_reminder_sent, l.loan_type,
                l.amount_requested, l.disbursement_method,
                l.account_holder, l.account_number, l.bank_details, l.supporting_document,
                u.phone_no, u.email, p.proj_name, p.model_no, p.person_in_charge
         FROM loans l
+        LEFT JOIN users pm ON pm.user_id = l.assigned_pm_id
         LEFT JOIN loan_project_details p ON p.loan_id = l.id
         LEFT JOIN users u ON u.user_id = l.employee_id
         WHERE l.id = ? AND l.loan_type = 'Travel'
@@ -132,12 +133,16 @@ async function details(connection, actorId, id) {
           ON u.user_id = s.acted_by COLLATE utf8mb4_general_ci
         WHERE s.loan_id = ? ORDER BY s.step_order
     `, [id]);
+    require('./project-manager').annotateSteps(record, steps);
     const owner = norm(actor.user_id) === norm(record.employee_id);
     const participant = steps.some(step => norm(step.acted_by) === norm(actor.user_id));
     const current = steps.find(step => step.status === 'Pending');
     const canApprove = !owner && record.status === 'Pending' && canAct(actor, record, current);
 
     if (!owner && !participant && !canApprove) {
+        if (record.assigned_pm_id != null && norm(actor.position) === 'project manager') {
+            throw problem(403, 'Access denied.');
+        }
         const [[cc]] = await connection.query(`
             SELECT 1 FROM loan_notifications
             WHERE loan_id = ? AND recipient_id = ? AND kind = 'cc'

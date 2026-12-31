@@ -2,6 +2,7 @@
 
 const mysql = require('mysql2/promise');
 const db = require('../config/database');
+const projectManagers = require('./project-manager');
 const { sendEmail } = require('./email-service');
 const { resolveApproverRecipients } = require('./p1-email');
 
@@ -71,6 +72,8 @@ async function saveWithApprovalSteps({
     values,
     roles,
     department,
+    requesterId,
+    assignedPmId,
     afterInsert = null
 }) {
     const config = TARGETS[type];
@@ -112,9 +115,13 @@ async function saveWithApprovalSteps({
     try {
         await connection.beginTransaction();
 
+        // Use the same validated account for the parent row and first-stage email.
+        const pmId = roles.includes('Project Manager')
+            ? await projectManagers.selectedId(connection, requesterId, department, assignedPmId)
+            : null;
         const [result] = await connection.query(
             insertQuery,
-            values
+            typeof values === 'function' ? values(pmId) : values
         );
 
         if (typeof afterInsert === 'function') {
@@ -150,7 +157,8 @@ async function saveWithApprovalSteps({
             const recipients = await resolveApproverRecipients(
                 connection,
                 firstRole,
-                department
+                department,
+                pmId
             );
 
             if (!recipients.length) {

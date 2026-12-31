@@ -74,14 +74,15 @@ router.post('/api/submit-loan', requireLogin, receiveDocument, endpoint(async (r
     try {
         result = await saveWithApprovalSteps({
             type: 'loan', department: user.department, roles,
+            requesterId: user.user_id, assignedPmId: req.body.assigned_pm_id,
             insertQuery: `
                 INSERT INTO loans
-                    (employee_id, employee_name, department, company_name,
+                    (assigned_pm_id, employee_id, employee_name, department, company_name,
                      loan_type, amount_requested, disbursement_method,
                      account_holder, account_number, bank_details, supporting_document)
-                VALUES (?, ?, ?, ?, 'Travel', ?, 'Bank Transfer', ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, 'Travel', ?, 'Bank Transfer', ?, ?, ?, ?)
             `,
-            values: [user.user_id, user.name, user.department, user.company_name,
+            values: pmId => [pmId, user.user_id, user.name, user.department, user.company_name,
                 form.amount, form.holder, form.account, form.bank, document],
             afterInsert: async (connection, { insertId }) => {
                 if (form.project || form.model || form.pic) {

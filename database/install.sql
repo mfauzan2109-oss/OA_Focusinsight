@@ -62,6 +62,8 @@ SOURCE sql/probation_assessment_migration.sql;
 SOURCE sql/resignations_migration.sql;
 SOURCE sql/salary_adjustments_next_position.sql;
 SOURCE sql/overtime_break_minutes.sql;
+SOURCE sql/overtime_pm_assignment.sql;
+SOURCE sql/first_approver_pm_assignment.sql;
 
 -- Approval workflows
 SOURCE database/p1_disbursement_workflow.sql;

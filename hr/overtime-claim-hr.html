@@ -617,6 +617,14 @@
                             <td class="k">Department</td>
                             <td class="v"><input type="text" id="empDept" name="department" readonly></td>
                         </tr>
+                        <tr>
+                            <td class="k"><label for="assignedPm">Project Manager *</label></td>
+                            <td class="v" colspan="3">
+                                <select id="assignedPm" name="assigned_pm_id" required>
+                                    <option value="">Loading Project Managers…</option>
+                                </select>
+                            </td>
+                        </tr>
                     </table>
                     <input type="hidden" id="basicSalary" name="basic_salary">
 
@@ -1337,6 +1345,7 @@
                 employee_id: userId,
                 employee_name: username,
                 department: department,
+                assigned_pm_id: document.getElementById('assignedPm').value,
                 claim_period: document.getElementById('otPeriod').value,
                 items: entries.map(r => ({
                     ot_date: r.key,
@@ -1379,5 +1388,6 @@
     });
     </script>
     <script src="/assets/js/session-guard.js"></script>
+    <script src="/assets/js/project-manager.js"></script>
 </body>
 </html>

@@ -492,6 +492,12 @@
                         <label for="travel-pic">Person in Charge</label>
                         <input type="text" id="travel-pic" name="person_in_charge" placeholder="e.g. John Tan">
                     </div>
+                    <div class="input-group">
+                        <label for="assignedPm">Project Manager <span class="required">*</span></label>
+                        <select id="assignedPm" name="assigned_pm_id" required>
+                            <option value="">Loading Project Managers…</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="employee-toolbar">
@@ -1623,6 +1629,7 @@
         });
     </script>
 <script src="/assets/js/session-guard.js"></script>
+<script src="/assets/js/project-manager.js"></script>
 <script>
 // Approval History link: visible to VGM and Managers only
 (function () {

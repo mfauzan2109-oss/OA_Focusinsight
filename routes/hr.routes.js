@@ -254,8 +254,8 @@ router.get('/api/hr/transfers-to-apply', requireHRAccess, async (req, res) => {
 
 router.get('/api/hr/processing-lists', requireHRAccess, (req, res) => {
     // Select last_reminder_sent to detect and format reminder timestamps
-    const disSql = `SELECT id, employee_id, employee_name, 'Disbursement Application' AS request_type, created_at, last_reminder_sent FROM disbursements WHERE status = 'Pending' OR status = 'PENDING'`;
-    const travelSql = `SELECT id, employee_id, employee_name, 'Travel Application' AS request_type, created_at, last_reminder_sent FROM travel WHERE status = 'Pending' OR status = 'PENDING'`;
+    const disSql = `SELECT id, employee_id, employee_name, 'Disbursement Application' AS request_type, created_at, last_reminder_sent FROM disbursements WHERE UPPER(status) = 'PENDING' AND assigned_pm_id IS NULL`;
+    const travelSql = `SELECT id, employee_id, employee_name, 'Travel Application' AS request_type, created_at, last_reminder_sent FROM travel WHERE UPPER(status) = 'PENDING' AND assigned_pm_id IS NULL`;
 
     // Helper function to format relative time strings for reminders
     function formatTimeAgo(dateStr) {
@@ -341,7 +341,7 @@ router.post('/api/hr/submit-booking-to-ceo', upload.single('quotation_file'), re
         params.push(quotationPath);
     }
 
-    query += ` WHERE id = ?`;
+    query += ` WHERE id = ? AND (assigned_pm_id IS NULL OR status = 'Approved')`;
     params.push(request_id);
 
     db.query(query, params, (err, result) => {
@@ -349,6 +349,7 @@ router.post('/api/hr/submit-booking-to-ceo', upload.single('quotation_file'), re
             console.error('Submit Booking To CEO Error:', err);
             return res.status(500).json({ success: false, message: 'Failed to forward booking to CEO: ' + err.message });
         }
+        if (!result.affectedRows) return res.status(403).json({ success: false, message: 'Complete the approval workflow first.' });
         return res.json({ success: true, message: 'Booking details verified and forwarded to CEO successfully!' });
     });
 });
@@ -370,7 +371,7 @@ router.put('/api/hr/process-action', requireHRAccess, (req, res) => {
         return res.status(400).json({ success: false, message: 'Invalid table.' });
     }
 
-    const query = `UPDATE \`${table}\` SET status = ? WHERE id = ?`;
+    const query = `UPDATE \`${table}\` SET status = ? WHERE id = ? AND assigned_pm_id IS NULL`;
 
     db.query(query, [action, id], (err, result) => {
         if (err) {
@@ -378,7 +379,7 @@ router.put('/api/hr/process-action', requireHRAccess, (req, res) => {
             return res.status(500).json({ success: false, message: 'Database error: ' + err.message });
         }
         if (result.affectedRows === 0) {
-            return res.status(404).json({ success: false, message: `No record found in '${table}' with that ID.` });
+            return res.status(403).json({ success: false, message: 'Use the assigned approval workflow for this request.' });
         }
         return res.json({ success: true, message: `Status updated to ${action}` });
     });

@@ -57,7 +57,7 @@ const TARGETS = {
         notificationForeignKey: 'travel_id',
 
         parentQuery: `
-            SELECT id, employee_id, department, status
+            SELECT id, employee_id, department, status, assigned_pm_id
             FROM travel
             WHERE id = ?
             FOR UPDATE
@@ -81,7 +81,7 @@ const TARGETS = {
         notificationForeignKey: 'disbursement_id',
 
         parentQuery: `
-        SELECT id, employee_id, department, status
+        SELECT id, employee_id, department, status, assigned_pm_id
         FROM disbursements
         WHERE id = ?
         FOR UPDATE
@@ -104,7 +104,7 @@ const TARGETS = {
         notificationsTable: 'loan_notifications',
         notificationForeignKey: 'loan_id',
         parentQuery: `
-            SELECT id, employee_id, department, status FROM loans
+            SELECT id, employee_id, department, status, assigned_pm_id FROM loans
             WHERE id = ? AND loan_type = 'Travel' FOR UPDATE
         `,
         updateParentQuery: `
@@ -122,7 +122,7 @@ const TARGETS = {
         notificationForeignKey: 'overtime_id',
 
         parentQuery: `
-        SELECT id, employee_id, department, status
+        SELECT id, employee_id, department, status, assigned_pm_id
         FROM overtime
         WHERE id = ?
         FOR UPDATE
@@ -196,11 +196,43 @@ function canAct(user, record, step) {
     if (role === 'project manager') {
         return (
             norm(user.position) === 'project manager' &&
-            norm(user.department) === norm(record.department)
+            norm(user.department) === norm(record.department) &&
+            (record.assigned_pm_id == null || norm(user.user_id) === norm(record.assigned_pm_id))
         );
     }
 
     return false;
+}
+
+// The approval queue and notification bell must agree on the current reviewer.
+async function pendingClaims(connection, user) {
+    const pending = [];
+    // Identifiers are fixed here. Loan has its own summary and CC access rules.
+    for (const [type, table, amount, label] of [
+        ['travel', 'travel', 'total_amount', 'Travel'],
+        ['disbursement', 'disbursements', 'total_amount', 'Disbursement'],
+        ['overtime', 'overtime', 'total_claim', 'Overtime']
+    ]) {
+        const { stepsTable, foreignKey } = TARGETS[type];
+        const [rows] = await connection.query(`
+            SELECT r.id, r.employee_id, r.employee_name, r.department, r.assigned_pm_id,
+                r.created_at AS date_submitted, r.last_reminder_sent, r.status, r.${amount},
+                COALESCE((SELECT MAX(a.acted_at) FROM ${stepsTable} a
+                    WHERE a.${foreignKey} = r.id), r.created_at) AS activity_at,
+                s.step_order, s.approver_role, s.status AS step_status
+            FROM ${table} r JOIN ${stepsTable} s ON s.${foreignKey} = r.id
+            WHERE r.status = 'Pending' AND s.status = 'Pending'
+              AND (s.approver_role <> 'Project Manager' OR r.assigned_pm_id IS NULL OR r.assigned_pm_id = ?)
+        `, [user.user_id]);
+        for (const row of rows) {
+            if (!canAct(user, row, { approver_role: row.approver_role, status: row.step_status })) continue;
+            pending.push({
+                ...row, request_type: label, table_source: table, can_approve: true,
+                amount: 'RM ' + Number(row[amount] || 0).toFixed(2)
+            });
+        }
+    }
+    return pending;
 }
 
 async function freshUser(connection, userId, lock = false) {
@@ -478,7 +510,8 @@ async function decide(
                 const recipients = await resolveApproverRecipients(
                     connection,
                     next.approver_role,
-                    record.department
+                    record.department,
+                    record.assigned_pm_id
                 );
 
                 if (!recipients.length) {
@@ -579,6 +612,7 @@ module.exports = {
     TARGETS,
     norm,
     canAct,
+    pendingClaims,
     freshUser,
     validatePending,
     decide

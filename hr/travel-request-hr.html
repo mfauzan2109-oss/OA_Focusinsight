@@ -604,6 +604,12 @@
                         <label>Person in Charge</label>
                         <input type="text" id="pic" name="person_in_charge" class="form-control" placeholder="e.g. John Tan">
                     </div>
+                    <div class="form-group">
+                        <label for="assignedPm">Project Manager <span class="required">*</span></label>
+                        <select id="assignedPm" name="assigned_pm_id" class="form-control" required>
+                            <option value="">Loading Project Managers…</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="employee-toolbar">
@@ -1229,5 +1235,6 @@
     });
     </script>
 <script src="/assets/js/session-guard.js"></script>
+<script src="/assets/js/project-manager.js"></script>
 </body>
 </html>

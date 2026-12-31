@@ -8,10 +8,22 @@ const upload = require('../middleware/upload');
 const { normalizeFilePath, safeVal } = require('../utils/helpers');
 const claims = require('../utils/travel-disbursement');
 const p1Approval = require('../utils/p1-approval');
+const projectManagers = require('../utils/project-manager');
 const transferApproval = require('../utils/job-transfer-approval');
 const salaryApproval = require('../utils/salary-adjustment-approval');
 const resignationApproval = require('../utils/resignation-approval');
 const router = express.Router();
+
+router.get('/api/project-managers', requireLogin, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const data = await projectManagers.list(db.promise(), req.session.user.user_id);
+        res.json({ success: true, data });
+    } catch (error) {
+        console.error('PM lookup failed:', error.code);
+        res.status(500).json({ success: false, message: 'Unable to load Project Managers.' });
+    }
+});
 
 // RM per travel day, matching the existing Travel form.
 router.get('/api/allowance-rates', requireLogin, (req, res) => {
@@ -52,7 +64,7 @@ const handleTravelSubmission = (req, res) => {
     const query = `
         INSERT INTO \`travel\`
         (
-            \`employee_id\`, \`employee_name\`, \`assigned_employees\`, \`department\`, \`company_name\`,
+            \`assigned_pm_id\`, \`employee_id\`, \`employee_name\`, \`assigned_employees\`, \`department\`, \`company_name\`,
             \`allowance_type\`, \`claim_month\`, \`total_amount\`, \`reason\`, \`supporting_document\`,
             \`travel_destination\`, \`travel_mode\`, \`departure_destination\`, \`arrival_destination\`,
             \`expected_departure_date\`, \`expected_arrival_date\`, \`estimated_return_date\`, \`mileage\`,
@@ -64,7 +76,7 @@ const handleTravelSubmission = (req, res) => {
             \`hotel_cost\`, \`status\`, \`created_at\`
         )
         VALUES (
-            ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?,
             ?, ?, ?, ?,
             ?, ?, ?, ?,
@@ -100,9 +112,11 @@ const handleTravelSubmission = (req, res) => {
 
     saveWithApprovalSteps({
         type: 'travel',
+        requesterId: employee_id,
+        assignedPmId: req.body.assigned_pm_id,
         afterInsert: trip.afterInsert,
         insertQuery: query,
-        values,
+        values: pmId => [pmId, ...values],
         roles,
         department
     })
@@ -120,6 +134,7 @@ const handleTravelSubmission = (req, res) => {
         })
         .catch(err => {
             if (req.file) void claims.cleanup([req.file]);
+            if (err.status === 400) return res.status(400).json({ success: false, message: err.message });
             console.error('Travel workflow error:', err.code);
 
             return res.status(500).json({
@@ -141,10 +156,12 @@ router.post(
             if (claim.total > 3000) roles.push('CEO', 'Chairman');
             const result = await saveWithApprovalSteps({
                 type: 'disbursement',
+                requesterId: user.user_id,
+                assignedPmId: req.body.assigned_pm_id,
                 insertQuery: `INSERT INTO disbursements
-                    (employee_id, employee_name, department, company_name, total_amount, status, created_at)
-                    VALUES (?, ?, ?, ?, ?, 'Pending', NOW())`,
-                values: [user.user_id, user.name, user.department, user.company_name || 'focusinsight', claim.total],
+                    (assigned_pm_id, employee_id, employee_name, department, company_name, total_amount, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, 'Pending', NOW())`,
+                values: pmId => [pmId, user.user_id, user.name, user.department, user.company_name || 'focusinsight', claim.total],
                 roles,
                 department: user.department,
                 afterInsert: (connection, row) => claim.save(connection, row.insertId, req.expenseFiles)
@@ -367,6 +384,7 @@ router.post(
                 INSERT INTO overtime
                 (
                     employee_id,
+                    assigned_pm_id,
                     employee_name,
                     department,
                     company_name,
@@ -388,7 +406,7 @@ router.post(
                     created_at
                 )
                 VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     'Pending',
                     NOW()
                 )
@@ -409,8 +427,11 @@ router.post(
 
                 insertQuery: query,
 
-                values: [
+                requesterId: employee_id,
+                assignedPmId: body.assigned_pm_id,
+                values: pmId => [
                     employee_id,
+                    pmId,
                     employee_name,
                     department,
                     req.session.user.company_name || 'focusinsight',
@@ -485,6 +506,7 @@ router.post(
             });
 
         } catch (err) {
+            if (err.status === 400) return invalid(err.message);
             console.error('Overtime workflow error:', err.code || err.name);
 
             return res.status(500).json({
@@ -1201,6 +1223,7 @@ function attachApprovalSteps(record, reqType, done) {
             record.approval_steps = [];
         } else {
             record.approval_steps = rows || [];
+            projectManagers.annotateSteps(record, record.approval_steps);
         }
         done();
     });
@@ -1251,14 +1274,15 @@ function requestDetails(req, res) {
     if (reqType.includes('leave')) {
         query = `SELECT l.*, u.phone_no, u.email FROM \`leave\` l LEFT JOIN users u ON LOWER(l.\`Employee ID\`) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE l.ID = ? OR l.\`Employee ID\` = ?`;
     } else if (reqType.includes('disbursement')) {
-        query = `SELECT d.*, p.proj_name, p.model_no, p.person_in_charge, u.phone_no, u.email
+        query = `SELECT d.*, pm.name AS assigned_pm_name, p.proj_name, p.model_no, p.person_in_charge, u.phone_no, u.email
             FROM disbursements d
+            LEFT JOIN users pm ON pm.user_id = d.assigned_pm_id
             LEFT JOIN disbursement_project_details p ON p.disbursement_id = d.id
             LEFT JOIN users u ON LOWER(d.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci)
             WHERE d.id = ?`;
     } else if (reqType.includes('travel')) {
         // Retain the original names for existing clients and expose the form's field names.
-        query = `SELECT t.*, t.company_name AS company, p.proj_name, p.model_no, p.person_in_charge,
+        query = `SELECT t.*, pm.name AS assigned_pm_name, t.company_name AS company, p.proj_name, p.model_no, p.person_in_charge,
             DATE_FORMAT(t.expected_departure_date, '%Y-%m-%d') AS expected_departure,
             DATE_FORMAT(t.expected_arrival_date, '%Y-%m-%d') AS expected_arrival,
             DATE_FORMAT(t.estimated_return_date, '%Y-%m-%d') AS return_date,
@@ -1274,11 +1298,16 @@ function requestDetails(req, res) {
             t.return_checked_baggage AS ret_baggage, t.return_flight_cost AS ret_price, t.hotel_cost AS hotel_price,
             u.phone_no, u.email
             FROM travel t
+            LEFT JOIN users pm ON pm.user_id = t.assigned_pm_id
             LEFT JOIN travel_form_details p ON p.travel_id = t.id
             LEFT JOIN users u ON LOWER(t.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci)
             WHERE t.id = ?`;
     } else if (isOvertime) {
-        query = `SELECT o.*, u.phone_no, u.email FROM \`overtime\` o LEFT JOIN users u ON LOWER(o.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE o.id = ?`;
+        query = `SELECT o.*, u.phone_no, u.email, pm.name AS assigned_pm_name
+            FROM overtime o
+            LEFT JOIN users u ON LOWER(o.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci)
+            LEFT JOIN users pm ON pm.user_id = o.assigned_pm_id
+            WHERE o.id = ?`;
     } else if (isSalary) {
         query = `
         SELECT
@@ -1446,6 +1475,13 @@ function requestDetails(req, res) {
             ) &&
             sessionDepartment === recordDepartment;
 
+        // A PM's department alone no longer grants access to another PM's claim.
+        if (record.assigned_pm_id != null && !isOwner && sessionPosition === 'project manager') {
+            if (p1Approval.norm(record.assigned_pm_id) !== sessionUserId) {
+                return res.status(403).json({ success: false, message: 'Access denied.' });
+            }
+        }
+
         // HOD titles are absent from the legacy manager check. Match the queue's
         // current step before granting these users access to a pending request.
         let pendingHead = false;
@@ -1560,6 +1596,7 @@ function requestDetails(req, res) {
                     });
                 }
 
+                projectManagers.annotateSteps(record, steps);
                 record.approval_steps = steps;
                 return res.json({ success: true, data: record });
             });

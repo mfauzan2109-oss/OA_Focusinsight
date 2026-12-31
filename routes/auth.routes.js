@@ -3,6 +3,19 @@ const express = require('express');
 const db = require('../config/database');
 
 const router = express.Router();
+const p1Approval = require('../utils/p1-approval');
+
+async function claimInbox(connection, actor) {
+    const user = await p1Approval.freshUser(connection, actor);
+    const pending = await p1Approval.pendingClaims(connection, user);
+    return pending.filter(row => row.last_reminder_sent ||
+        p1Approval.norm(row.approver_role) === 'project manager').map(row => ({
+        id: row.id, type: row.request_type, form_no: `REQ-${row.request_type.toUpperCase()}-${row.id}`,
+        kind: 'review', status: 'Pending', step_order: row.step_order,
+        employee_name: row.employee_name, is_reminder: Boolean(row.last_reminder_sent),
+        time: new Date(row.last_reminder_sent || row.activity_at).toISOString().slice(0, 10)
+    }));
+}
 
 router.get('/api/notifications', require('../middleware/auth').requireLogin, async (req, res) => {
     if (['employee_id', 'department', 'position'].some(key =>
@@ -24,6 +37,12 @@ router.get('/api/notifications', require('../middleware/auth').requireLogin, asy
     let payrollNotifications = [];
     if (actor.toLowerCase() !== userId.toLowerCase()) {
         return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    let claimNotifications = [];
+    try {
+        claimNotifications = await claimInbox(db.promise(), actor);
+    } catch (error) {
+        console.error('Claim notification lookup failed', error.code);
     }
     let loanNotifications = [], recruitmentNotifications = [];
     let printingNotifications = [];
@@ -112,6 +131,7 @@ router.get('/api/notifications', require('../middleware/auth').requireLogin, asy
             db.query(travelQuery, [userId], (err3, travelResults) => {
                 db.query(otQuery, [userId], (err4, otResults) => {
                     const notifications = [
+                        ...claimNotifications,
                         ...loanNotifications,
                         ...recruitmentNotifications,
                         ...manpowerNotifications,
@@ -181,51 +201,35 @@ router.get('/api/notifications', require('../middleware/auth').requireLogin, asy
 
                     const isGlobalApprover = userPos.includes('ceo') || userDept.toLowerCase() === 'management' || userId.toUpperCase().startsWith('CEO');
                     const deptParams = isGlobalApprover ? [] : [userDept];
-                    const deptClause = isGlobalApprover ? '' : ` AND LOWER(TRIM(department)) = LOWER(TRIM(?))`;
                     const deptClauseLeave = isGlobalApprover ? '' : ` AND LOWER(TRIM(Department)) = LOWER(TRIM(?))`;
 
                     const rLeaveQuery = `SELECT ID as id, 'Leave' as request_type, \`Employee Name\` as employee_name, \`Created At\` as created_at, last_reminder_sent FROM \`leave\` WHERE TRIM(Status) = 'Pending' AND last_reminder_sent IS NOT NULL${deptClauseLeave}`;
-                    const rDisQuery = `SELECT id, 'Disbursement' as request_type, employee_name, created_at, last_reminder_sent FROM \`disbursements\` WHERE TRIM(status) = 'Pending' AND last_reminder_sent IS NOT NULL${deptClause}`;
-                    const rTravelQuery = `SELECT id, 'Travel' as request_type, employee_name, created_at, last_reminder_sent FROM \`travel\` WHERE TRIM(status) = 'Pending' AND last_reminder_sent IS NOT NULL${deptClause}`;
-                    const rOtQuery = `SELECT id, 'Overtime' as request_type, employee_name, created_at, last_reminder_sent FROM \`overtime\` WHERE TRIM(status) = 'Pending' AND last_reminder_sent IS NOT NULL${deptClause}`;
 
                     db.query(rLeaveQuery, deptParams, (rErr1, rLeaveResults) => {
-                        db.query(rDisQuery, deptParams, (rErr2, rDisResults) => {
-                            db.query(rTravelQuery, deptParams, (rErr3, rTravelResults) => {
-                                db.query(rOtQuery, deptParams, (rErr4, rOtResults) => {
-                                    const reminderRows = [
-                                        ...(rLeaveResults || []),
-                                        ...(rDisResults || []),
-                                        ...(rTravelResults || []),
-                                        ...(rOtResults || [])
-                                    ];
+                        const reminderRows = rLeaveResults || [];
+                        reminderRows.forEach(item => {
+                            let reminderTime = '—';
+                            try { reminderTime = new Date(item.last_reminder_sent).toISOString().split('T')[0]; } catch (e) { }
 
-                                    reminderRows.forEach(item => {
-                                        let reminderTime = '—';
-                                        try { reminderTime = new Date(item.last_reminder_sent).toISOString().split('T')[0]; } catch (e) { }
-
-                                        notifications.push({
-                                            id: item.id,
-                                            type: item.request_type,
-                                            form_no: `REQ-${item.request_type.toUpperCase()}-${item.id}`,
-                                            status: 'Pending',
-                                            time: reminderTime,
-                                            is_reminder: true,
-                                            employee_name: item.employee_name,
-                                            message: `${item.employee_name}: Reminder sent`
-                                        });
-                                    });
-
-                                    notifications.sort((a, b) => {
-                                        if (a.time === '—') return 1;
-                                        if (b.time === '—') return -1;
-                                        return b.time.localeCompare(a.time);
-                                    });
-
-                                    return res.json({ success: true, notifications });
-                                });
+                            notifications.push({
+                                id: item.id,
+                                type: item.request_type,
+                                form_no: `REQ-${item.request_type.toUpperCase()}-${item.id}`,
+                                status: 'Pending',
+                                time: reminderTime,
+                                is_reminder: true,
+                                employee_name: item.employee_name,
+                                message: `${item.employee_name}: Reminder sent`
                             });
                         });
+
+                        notifications.sort((a, b) => {
+                            if (a.time === '—') return 1;
+                            if (b.time === '—') return -1;
+                            return b.time.localeCompare(a.time);
+                        });
+
+                        return res.json({ success: true, notifications });
                     });
                 });
             });
