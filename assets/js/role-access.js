@@ -27,11 +27,12 @@
         const isIT = /\b(it|information technology)\b/i.test(dept);
         const isExecutive = isCEO || isChairman;
 
+        const isSpecialist = pos === 'hr specialist' && ['hr', 'human resources'].includes(dept);
         const canViewApprovalQueue =
-            isHOD || isManager || isVGM || isExecutive;
+            isHOD || isManager || isVGM || isExecutive || isSpecialist;
 
         const canViewApprovalHistory =
-            !isExecutive && (isHOD || isManager || isVGM);
+            isSpecialist || ['project manager', 'manager', 'head of department', 'hod', 'vgm', 'ceo', 'chairman'].includes(pos);
 
         return {
             isHOD,

@@ -1,6 +1,9 @@
 // Shared by the Approval Queue and both Request Details pages.
 window.P1Details = (() => {
     const fields = {
+        'loan': ['loan_type', 'amount_requested', 'proj_name', 'model_no', 'person_in_charge',
+            'disbursement_method', 'account_holder', 'account_number', 'bank_details'],
+        'recruitment requisition': ['requester_department', 'requester_position'],
         'hiring approval': [
             'hiring_department',
             'candidate_name',
@@ -84,6 +87,8 @@ window.P1Details = (() => {
 
     function kind(type) {
         const key = String(type).trim().toLowerCase().replace(/[-_]/g, ' ');
+        if (['travel loan', 'loan application', 'travel loan application'].includes(key)) return 'loan';
+        if (key === 'recruitment') return 'recruitment requisition';
         if (key === 'probation') return 'probation confirmation';
         if (key === 'hiring approval form') return 'hiring approval';
         if (key === 'contract renewal form' ||
@@ -133,7 +138,7 @@ return Object.hasOwn(fields, key) ? key : null;
             }
         }
         if (value == null || value === '') return '—';
-        if (key.endsWith('_salary') || key === 'adjustment_amount') return 'RM ' + Number(value).toFixed(2);
+        if (key === 'amount_requested' || key.endsWith('_salary') || key === 'adjustment_amount') return 'RM ' + Number(value).toFixed(2);
         if (['gross_amount', 'epf_amount', 'socso_amount',
             'eis_amount', 'tax_amount', 'net_pay'].includes(key)) {
             return 'RM ' + Number(value).toFixed(2);
@@ -168,7 +173,7 @@ if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
         }
         const keys = key === 'job transfer'
             ? fields[key]
-            : ['hiring approval', 'contract renewal', 'payroll payment request'].includes(key)
+            : ['loan', 'recruitment requisition', 'hiring approval', 'contract renewal', 'payroll payment request'].includes(key)
                 ? ['request_date', ...fields[key]]
                 : ['request_date', 'position', 'employment_type',
                     'employment_date', ...fields[key]];
@@ -176,16 +181,39 @@ if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
             keys.push(...Object.keys(data).filter(k => k.startsWith('assessment_')));
         }
         for (const field of keys) {
+            if (key === 'loan' && data.summary_only && data[field] == null) continue;
             if (!queue && ['reason', 'justification'].includes(field)) continue;
             if (key === 'probation confirmation' && data[field] == null) continue;
             const label = field === 'hr_remarks' ? 'HR Remarks'
                 : field.replace(/^assessment_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
             add(label, display(field, data[field]));
         }
+        if (key === 'recruitment requisition') {
+            for (const [index, position] of (data.positions || []).entries()) {
+                const prefix = 'Position ' + (index + 1) + ' · ';
+                for (const field of ['position_title', 'department', 'vacancies', 'required_start_date',
+                    'recruitment_type', 'employee_being_replaced', 'employment_type', 'work_location',
+                    'reason_for_recruitment', 'job_description', 'key_responsibilities', 'qualification',
+                    'skills', 'experience', 'salary_range', 'budget_cost_center', 'hiring_priority',
+                    'recruitment_source', 'position_type', 'reporting_to', 'salary_min', 'salary_max',
+                    'budget', 'benefits', 'justification']) {
+                    if (position[field] == null || position[field] === '') continue;
+                    const label = field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                    add(prefix + label, display(field, position[field]));
+                }
+                if (position.document_url) {
+                    const link = node('a', 'doc-link-btn', position.supporting_document || 'View attachment');
+                    link.href = position.document_url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    add(prefix + 'Supporting document', '').replaceChildren(link);
+                }
+            }
+        }
         if (!queue) return;
 
-        const box = add('Supporting Document', 'No attachment');
-        if (data.supporting_document) {
+        const box = key === 'recruitment requisition' ? null : add('Supporting Document', 'No attachment');
+        if (box && data.supporting_document) {
             const link = node('a', 'doc-link-btn', 'View Attachment');
             link.href = '/' + data.supporting_document.replace(/^[/\\]+/, '');
             link.target = '_blank';
@@ -250,5 +278,26 @@ if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';
         if (data.status === 'Approved') document.getElementById('req-reason').after(text);
     }
 
-    return { kind, renderFields, renderTimeline, setupTransferActions };
+    function renderOvertimeDays(root, data) {
+        if (!Array.isArray(data.ot_items) || !data.ot_items.length) return false;
+        const grid = node('div', 'detail-fields-grid');
+        const rm = value => 'RM ' + Number(value).toFixed(2);
+        for (const row of data.ot_items) {
+            const group = node('div', 'detail-field');
+            const box = node('div', 'field-box', [
+                row.start_time + ' – ' + row.end_time + ' (' + row.break_minutes + ' min break)',
+                row.payable_hours + ' hours · ' + rm(row.ot_pay),
+                'Meal ' + rm(row.meal_allowance) + ' · Afternoon ' + rm(row.afternoon_allowance) + ' · Night ' + rm(row.night_allowance),
+                row.reason, 'Total ' + rm(row.item_total)
+            ].join('\n'));
+            box.style.whiteSpace = 'pre-wrap';
+            box.style.overflowWrap = 'anywhere';
+            group.append(node('label', '', display('ot_date', row.ot_date) + ' · ' + row.day_type), box);
+            grid.append(group);
+        }
+        root.replaceChildren(grid, node('strong', '', 'Total claim ' + rm(data.total_claim)));
+        return true;
+    }
+
+    return { kind, renderOvertimeDays, renderFields, renderTimeline, setupTransferActions };
 })();

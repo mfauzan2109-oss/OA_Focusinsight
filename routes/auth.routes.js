@@ -4,14 +4,15 @@ const db = require('../config/database');
 
 const router = express.Router();
 
-router.get('/api/notifications', async (req, res) => {
+router.get('/api/notifications', require('../middleware/auth').requireLogin, async (req, res) => {
     if (['employee_id', 'department', 'position'].some(key =>
         req.query[key] != null && typeof req.query[key] !== 'string')) {
         return res.status(400).json({ success: false, message: 'Invalid notification parameters.' });
     }
     const userId = req.query.employee_id;
-    const userDept = (req.query.department || '').trim();
-    const userPos = (req.query.position || '').trim().toLowerCase();
+    const actor = req.session.user.user_id;
+    const userDept = (req.session.user.department || '').trim();
+    const userPos = (req.session.user.position || '').trim().toLowerCase();
 
     if (!userId) {
         return res.status(400).json({ success: false, message: 'Employee ID is required.' });
@@ -21,7 +22,20 @@ router.get('/api/notifications', async (req, res) => {
     let hiringNotifications = [];
     let contractRenewalNotifications = [];
     let payrollNotifications = [];
-    const actor = req.session?.user?.user_id;
+    if (actor.toLowerCase() !== userId.toLowerCase()) {
+        return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    let loanNotifications = [], recruitmentNotifications = [];
+    try {
+        loanNotifications = await require('../utils/travel-loan').inbox(db.promise(), actor);
+    } catch (error) {
+        console.error('Travel Loan notification lookup failed', error.code);
+    }
+    try {
+        recruitmentNotifications = await require('../utils/recruitment-workflow').inbox(db.promise(), actor);
+    } catch (error) {
+        console.error('Recruitment notification lookup failed', error.code);
+    }
     if (actor && String(actor).toLowerCase() === String(userId).toLowerCase()) {
         res.set('Cache-Control', 'no-store');
         try {
@@ -79,6 +93,8 @@ router.get('/api/notifications', async (req, res) => {
             db.query(travelQuery, [userId], (err3, travelResults) => {
                 db.query(otQuery, [userId], (err4, otResults) => {
                     const notifications = [
+                        ...loanNotifications,
+                        ...recruitmentNotifications,
                         ...transfers,
                         ...hiringNotifications,
                         ...contractRenewalNotifications,

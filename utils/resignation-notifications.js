@@ -3,13 +3,13 @@
 async function enqueueOutcome(connection, record, status) {
     if (!['Approved', 'Rejected'].includes(status)) return;
     const [requesters] = await connection.query(
-        'SELECT user_id FROM users WHERE LOWER(user_id) = LOWER(?) FOR SHARE', [record.requested_by]);
+        'SELECT user_id FROM users WHERE LOWER(user_id) = LOWER(?) LOCK IN SHARE MODE', [record.requested_by]);
     if (requesters.length !== 1) throw new Error('Resignation requester account is missing.');
     const recipients = new Map([[requesters[0].user_id.toLowerCase(), { id: requesters[0].user_id, kind: 'outcome' }]]);
     if (status === 'Approved') {
         const [cc] = await connection.query(`SELECT c.user_id, u.user_id AS resolved_id
             FROM resignation_cc_recipients c LEFT JOIN users u ON u.user_id = c.user_id
-            ORDER BY c.user_id FOR SHARE`);
+            ORDER BY c.user_id LOCK IN SHARE MODE`);
         for (const recipient of cc) {
             if (!recipient.resolved_id) throw new Error('Configured resignation CC account is missing.');
             const key = recipient.resolved_id.toLowerCase();

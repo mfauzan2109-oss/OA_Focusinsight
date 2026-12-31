@@ -2,6 +2,9 @@
 
 -- Core
 SOURCE database/base_schema.sql;
+SOURCE sql/travel_disbursement_details.sql;
+SOURCE database/travel_loan_schema.sql;
+SOURCE database/p1_loan_workflow.sql;
 
 -- Feature tables
 SOURCE sql/announcements.sql;
@@ -30,6 +33,7 @@ SOURCE sql/recruitment_positions.sql;
 -- Additive upgrades
 SOURCE sql/profile_picture.sql;
 SOURCE sql/recruitment_positions_migration.sql;
+SOURCE sql/recruitment_integration.sql;
 SOURCE sql/leave_date_entries_migration.sql;
 SOURCE sql/hiring_approvals_migration.sql;
 SOURCE sql/hiring_approval_integration.sql;

@@ -2,6 +2,10 @@
 
 Use MySQL 8 with InnoDB. Run the MySQL command-line client from the repository root. The client resolves SOURCE paths relative to that directory. Use a dedicated database account and a new schema name. Passwords are prompted interactively.
 
+## Fresh installation using Node
+
+From the repository root run `node database/setup.js oa_fresh` with the MySQL connection settings in your environment. This command reads `database/install.sql`, creates only a new database and refuses the live database name. Use `--demo` only for disposable development data.
+
 ## Fresh installation in PowerShell
 
 ~~~powershell
@@ -13,25 +17,28 @@ if ($LASTEXITCODE -ne 0) { throw 'Check the first SQL error before continuing.' 
 & $mysql -u root -p oa_fresh -e "SELECT DATABASE(), COUNT(*) AS tables_created FROM information_schema.tables WHERE table_schema=DATABASE(); SELECT COUNT(*) AS foreign_keys FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE(); SELECT workflow_type, COUNT(*) AS steps FROM workflows GROUP BY workflow_type;"
 ~~~
 
-Expect 52 tables and 15 foreign keys. The configured workflows have five Hiring Approval steps, five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Loan tables are excluded.
+The configured workflows have five Hiring Approval steps, five Resignation steps and four Salary Adjustment steps. Other workflows use their application-defined routes. A new schema contains no users, leave balances, request records or environment-specific CC recipients. Configure accounts and CC recipients separately before using the application. Travel Loan uses the loans table with a separate project record and approval steps. Personal Loan remains disabled.
 
 ## Execution order
 
 The authoritative list is [install.sql](install.sql). Do not run the directories alphabetically.
 
-1. Create shared tables and the Leave, Travel, Overtime and Disbursement parents, followed by Disbursement items.
+1. Create shared tables and the Leave, Travel, Overtime and Disbursement parents, followed by Disbursement items and Travel Loan tables. The additive `sql/travel_disbursement_details.sql` script stores project and flight fields and private expense documents.
 2. Create independent feature tables including Probation, Salary Adjustment, Resignation, Job Transfer, Hiring, Contract Renewal, Payroll, Printing, Recruitment, Manpower, Visa, leave balances and announcements.
 3. Create Job Transfer approval steps, then run `sql/job_transfer_integration.sql` for the employee location, HR application audit fields, CC recipients and notifications. Create Leave entries, Manpower positions and Recruitment positions after their parents.
-4. Apply the following additive migrations in order. Each script checks the selected schema for each column and adds only missing columns.
+4. Apply the following additive migrations in order. These scripts add missing columns, related tables and workflow records. The Payroll integration and processing scripts run directly after the Payroll parent table.
    - `sql/profile_picture.sql`
    - `sql/recruitment_positions_migration.sql`
+   - `sql/recruitment_integration.sql`
    - `sql/leave_date_entries_migration.sql`
    - `sql/hiring_approvals_migration.sql`
    - `sql/hiring_approval_integration.sql`
+   - `sql/contract_renewal_integration.sql`
+   - `sql/contract_renewal_active.sql`
    - `sql/probation_assessment_migration.sql`
    - `sql/resignations_migration.sql`
    - `sql/salary_adjustments_next_position.sql`
-   - `sql/overtime_break_minutes.sql`
+   - `sql/overtime_break_minutes.sql` adds the daily rows for multi-day claims. Historical claims remain readable.
 
 5. Create approval steps, CC recipients and notifications for Disbursement, Leave and Travel, Overtime, Probation, Resignation and Salary Adjustment. Seed each configurable workflow only when that workflow type is absent.
 

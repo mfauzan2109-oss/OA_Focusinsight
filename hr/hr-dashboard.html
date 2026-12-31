@@ -645,6 +645,8 @@
 
             <div class="sidebar-section-title">My Workspace</div>
             <a href="application-form-hr.html" class="nav-item"><i class='bx bx-file'></i> Application Form</a>
+            <a href="../approval-queue.html" class="nav-item" id="hrApprovalQueue" style="display:none"><i class='bx bx-check-shield'></i> Approval Queue</a>
+            <a href="../approval-history.html" class="nav-item" id="hrApprovalHistory" style="display:none"><i class='bx bx-history'></i> Approval History</a>
             <a href="my-request-hr.html" class="nav-item"><i class='bx bx-list-ul'></i> My Request</a>
 
         </nav>
@@ -839,6 +841,11 @@
             const position = sessionStorage.getItem('position') || '';
 
             const formattedUserId = userId.toUpperCase();
+            if (['hr', 'human resources'].includes(department.trim().toLowerCase()) &&
+                ['hr specialist', 'manager', 'head of department', 'hod', 'project manager'].includes(position.trim().toLowerCase())) {
+                document.getElementById('hrApprovalQueue').style.display = 'flex';
+                document.getElementById('hrApprovalHistory').style.display = 'flex';
+            }
 
             // 1. Sidebar & Banner User Setup
             document.getElementById('sidebarName').textContent = username || '—';

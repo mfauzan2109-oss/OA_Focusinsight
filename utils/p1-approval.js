@@ -97,6 +97,23 @@ const TARGETS = {
         notificationPrefix: 'DISBURSEMENT'
     },
 
+    loan: {
+        stepsTable: 'loan_approval_steps',
+        foreignKey: 'loan_id',
+        ccTable: 'loan_cc_recipients',
+        notificationsTable: 'loan_notifications',
+        notificationForeignKey: 'loan_id',
+        parentQuery: `
+            SELECT id, employee_id, department, status FROM loans
+            WHERE id = ? AND loan_type = 'Travel' FOR UPDATE
+        `,
+        updateParentQuery: `
+            UPDATE loans SET status = ?
+            WHERE id = ? AND loan_type = 'Travel' AND status = 'Pending'
+        `,
+        notificationPrefix: 'LOAN'
+    },
+
     overtime: {
         stepsTable: 'overtime_approval_steps',
         foreignKey: 'overtime_id',
@@ -193,7 +210,7 @@ async function freshUser(connection, userId, lock = false) {
         FROM users
         WHERE LOWER(user_id) = LOWER(?)
         LIMIT 1
-        ${lock ? 'FOR SHARE' : ''}
+        ${lock ? 'LOCK IN SHARE MODE' : ''}
         `,
         [userId]
     );
@@ -346,6 +363,10 @@ async function decide(
         );
 
         const current = validatePending(steps);
+
+        if (type === 'loan' && norm(user.user_id) === norm(record.employee_id)) {
+            throw problem(403, 'You cannot approve your own Travel Loan.');
+        }
 
         if (!canAct(user, record, current)) {
             throw problem(

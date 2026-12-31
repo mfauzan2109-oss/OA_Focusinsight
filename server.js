@@ -101,8 +101,13 @@ app.use(async (req, res, next) => {
      SELECT id FROM contract_renewals
      WHERE TRIM(LEADING '/' FROM REPLACE(supporting_document, CHAR(92), '/')) = ?
 
+     UNION ALL
+
+     SELECT id FROM loans
+     WHERE TRIM(LEADING '/' FROM REPLACE(supporting_document, CHAR(92), '/')) = ?
+
      LIMIT 1`,
-            Array(3).fill('uploads/' + path.posix.basename(file)));
+            Array(4).fill('uploads/' + path.posix.basename(file)));
         if (protectedFile) return res.sendStatus(404);
         next();
     } catch {

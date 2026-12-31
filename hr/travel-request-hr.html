@@ -1178,6 +1178,14 @@
             formData.append('employee_id', userId);
             formData.append('employee_name', username);
             formData.append('department', department);
+            const travellers = Array.from(empTableBody.querySelectorAll('tr'), row => ({
+                employee_id: row.querySelector('.emp-id').value.trim(),
+                name: row.querySelector('.emp-name').value.trim(),
+                contact: row.querySelector('.emp-phone').value.trim(),
+                email: row.querySelector('.emp-email').value.trim(),
+                purpose: row.querySelector('.emp-purpose').value
+            }));
+            formData.set('assigned_employees', JSON.stringify(travellers));
 
             try {
                 const response = await fetch('/api/submit-travel', {

@@ -3,116 +3,7 @@ const router = express.Router();
 const db = require('../config/database');
 const upload = require('../middleware/upload');
 
-// ==========================================================================
-// LEGACY FORMS — carried over from the pre-refactor version
-// (recruitment requisition, manpower outsourcing, resignation,
-// India e-business visa application). Consolidated here rather than as
-// four separate files to match this project's domain-grouped route style.
-// ==========================================================================
-
-// ==========================================================================
-// API ROUTE: SUBMIT RECRUITMENT REQUISITION FORM
-// ==========================================================================
-router.post('/api/submit-recruitment', (req, res) => {
-    const {
-        requested_by, requester_id, requester_department,
-        requester_position, request_date, positions
-    } = req.body;
-
-    if (!requester_id) {
-        return res.status(400).json({ success: false, message: 'Requester ID is required.' });
-    }
-
-    if (!Array.isArray(positions) || positions.length === 0) {
-        return res.status(400).json({ success: false, message: 'At least one position is required.' });
-    }
-
-    const invalidPos = positions.find(p => !(p.position_title || p.job_title) || !(p.department || requester_department) || !p.vacancies);
-    if (invalidPos) {
-        return res.status(400).json({ success: false, message: 'Job Title, Department, and Vacancies are required for every position.' });
-    }
-
-    // Server-side manager verification — never trust the frontend's redirect alone,
-    // since this endpoint could otherwise be called directly (e.g. via Postman/curl).
-    const roleCheckQuery = `SELECT position FROM users WHERE LOWER(user_id) = LOWER(?)`;
-    db.query(roleCheckQuery, [requester_id], (roleErr, roleResults) => {
-        if (roleErr) {
-            console.error('Recruitment Role Check Error:', roleErr);
-            return res.status(500).json({ success: false, message: 'Database error verifying requester role.' });
-        }
-
-        const dbPosition = (roleResults[0] && roleResults[0].position) || '';
-        const isManager = requester_id.toUpperCase().startsWith('MGR') ||
-                          /manager/i.test(dbPosition);
-
-        if (!isManager) {
-            return res.status(403).json({ success: false, message: 'Access Denied: Only managers can submit a recruitment requisition.' });
-        }
-
-        submitRecruitment(req, res);
-    });
-});
-
-function submitRecruitment(req, res) {
-    const {
-        requested_by, requester_id, requester_department,
-        requester_position, request_date, positions
-    } = req.body;
-
-    const parentQuery = `
-        INSERT INTO \`recruitment_requests\`
-        (\`requested_by\`, \`requester_id\`, \`requester_department\`, \`requester_position\`, \`request_date\`, \`status\`, \`created_at\`)
-        VALUES (?, ?, ?, ?, ?, 'Pending', NOW())
-    `;
-
-    db.query(parentQuery, [
-        requested_by || null,
-        requester_id,
-        requester_department || null,
-        requester_position || null,
-        request_date || null
-    ], (err, parentResult) => {
-        if (err) {
-            console.error('Recruitment Request SQL Error:', err);
-            return res.status(500).json({ success: false, message: 'Database Error: ' + err.message });
-        }
-
-        const requestId = parentResult.insertId;
-
-        // The current form uses position_title. Keep the older job_title payload compatible.
-        const positionsQuery = `
-            INSERT INTO recruitment_positions (
-                request_id, position_title, department, vacancies, employment_type,
-                recruitment_type, employee_being_replaced, work_location, required_start_date,
-                reason_for_recruitment, job_description, key_responsibilities, qualification,
-                skills, experience, salary_range, budget_cost_center, hiring_priority,
-                recruitment_source, supporting_document, position_type, reporting_to,
-                salary_min, salary_max, budget, benefits, justification
-            ) VALUES ?
-        `;
-
-        const positionValues = positions.map(p => [
-            requestId, p.position_title || p.job_title, p.department || requester_department,
-            parseInt(p.vacancies, 10) || 1, p.employment_type || null,
-            p.recruitment_type || null, p.employee_being_replaced || null,
-            p.work_location || null, p.required_start_date || null,
-            p.reason_for_recruitment || null, p.job_description || null,
-            p.key_responsibilities || null, p.qualification || null, p.skills || null,
-            p.experience || null, p.salary_range || null, p.budget_cost_center || null,
-            p.hiring_priority || null, p.recruitment_source || null, p.supporting_document || null,
-            p.position_type || null, p.reporting_to || null, p.salary_min ?? null,
-            p.salary_max ?? null, p.budget ?? null, p.benefits || null, p.justification || null
-        ]);
-
-        db.query(positionsQuery, [positionValues], (posErr) => {
-            if (posErr) {
-                console.error('Recruitment Positions SQL Error:', posErr);
-                return res.status(500).json({ success: false, message: 'Failed to save position details: ' + posErr.message });
-            }
-            return res.json({ success: true, message: 'Recruitment requisition submitted successfully!', requestId });
-        });
-    });
-}
+// Recruitment is handled by recruitment.routes.js.
 
 // ==========================================================================
 // API ROUTE: SUBMIT MANPOWER OUTSOURCING REQUEST
@@ -277,7 +168,7 @@ router.post('/api/submit-resignation', upload.single('attachment'), (req, res) =
 // ==========================================================================
 // API ROUTE: SUBMIT INDIAN E-BUSINESS VISA APPLICATION
 // ==========================================================================
-router.post('/api/submit-india-visa-application',
+router.post('/api/submit-visa-application',
     upload.fields([
         { name: 'photo', maxCount: 1 },
         { name: 'passport_page', maxCount: 1 },
@@ -319,7 +210,7 @@ router.post('/api/submit-india-visa-application',
         const invitationPath = `uploads/${files.invitation_letter[0].filename}`;
 
         const query = `
-            INSERT INTO \`india_visa_applications\`
+            INSERT INTO \`visa_applications\`
             (\`employee_id\`, \`full_name\`, \`department\`, \`position\`, \`ic_passport_no\`, \`phone_no\`,
              \`company_email\`, \`religion\`, \`edu_qualification\`, \`course_qualification\`,
              \`port_of_arrival\`, \`present_address\`, \`permanent_address\`,

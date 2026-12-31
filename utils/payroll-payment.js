@@ -4,6 +4,7 @@ const { problem } = require('./payroll-payment-workflow');
 
 const PAYMENT_TYPES = [
     'Salary',
+    'Casual Wages',
     'Allowance',
     'Overtime',
     'Bonus',

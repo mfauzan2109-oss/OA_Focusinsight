@@ -42,6 +42,7 @@ function isHistoryApprover(user) {
     const position = norm(user.position);
 
     return [
+        'project manager',
         'manager',
         'head of department',
         'hod',
@@ -337,11 +338,29 @@ JOIN payroll_payment_steps s
 WHERE LOWER(s.acted_by) = LOWER(?)
   AND s.status IN ('Approved', 'Rejected')
 
+        UNION ALL
+
+        SELECT CONCAT('REQ-LOAN-', l.id), l.id, 'Loan', l.employee_id,
+            l.employee_name, l.department, l.amount_requested, l.created_at,
+            s.status, s.acted_at, s.remarks, s.step_order, s.approver_role
+        FROM loans l JOIN loan_approval_steps s ON s.loan_id = l.id
+        WHERE l.loan_type = 'Travel' AND LOWER(s.acted_by) = LOWER(?)
+          AND s.status IN ('Approved', 'Rejected')
+
+        UNION ALL
+
+        SELECT CONCAT('REQ-RECRUITMENT-', r.id), r.id, 'Recruitment Requisition',
+            r.requester_id, r.requested_by, r.requester_department, NULL, r.created_at,
+            s.status, s.acted_at, s.remarks, s.step_order, s.approver_role
+        FROM recruitment_requests r JOIN recruitment_steps s ON s.request_id = r.id
+        WHERE LOWER(s.acted_by) = LOWER(?)
+          AND s.status IN ('Approved', 'Rejected')
+
     ) history
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(11).fill(actorUserId);
+            const params = Array(13).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(
@@ -354,14 +373,8 @@ WHERE LOWER(s.acted_by) = LOWER(?)
                     .trim()
                     .toLowerCase();
 
-            const visibleRows = specialist || executive
-                ? historyRows.filter(row =>
-                    row.request_type === 'Hiring Approval' ||
-                    row.request_type === 'Contract Renewal' ||
-                    row.request_type === 'Payroll Payment Request' ||
-                    (specialist && row.request_type === 'Job Transfer')
-                )
-                : historyRows;
+            // Each UNION branch is scoped to a decision made by this signed-in actor.
+            const visibleRows = historyRows;
             let filteredRows = visibleRows;
 
             if (search) {

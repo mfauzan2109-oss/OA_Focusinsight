@@ -5,7 +5,8 @@ const { saveWithApprovalSteps } = require('../utils/p1-workflow');
 const db = require('../config/database');
 const { requireLogin, requireHRAccess } = require('../middleware/auth');
 const upload = require('../middleware/upload');
-const { normalizeFilePath, safeVal, safeNum } = require('../utils/helpers');
+const { normalizeFilePath, safeVal } = require('../utils/helpers');
+const claims = require('../utils/travel-disbursement');
 const p1Approval = require('../utils/p1-approval');
 const transferApproval = require('../utils/job-transfer-approval');
 const salaryApproval = require('../utils/salary-adjustment-approval');
@@ -14,7 +15,7 @@ const router = express.Router();
 
 // RM per travel day, matching the existing Travel form.
 router.get('/api/allowance-rates', requireLogin, (req, res) => {
-    res.json({ travel: 150 });
+    res.json({ travel: claims.dailyRate });
 });
 
 const handleTravelSubmission = (req, res) => {
@@ -36,16 +37,17 @@ const handleTravelSubmission = (req, res) => {
     const depDateVal = safeVal(req.body.expected_departure || req.body.expected_departure_date, 20);
     const claim_month = safeVal(req.body.claim_month, 20) || (depDateVal ? depDateVal.substring(0, 7) : new Date().toISOString().substring(0, 7));
 
-    let total_amount = safeNum(req.body.total_amount);
+    let trip;
+    try {
+        trip = claims.travel(req.body, req.session.user);
+    } catch (error) {
+        if (req.file) void claims.cleanup([req.file]);
+        return res.status(error.status || 400).json({ success: false, message: error.message });
+    }
     const venueAddress = safeVal(req.body.venue_address, 0);
     const reason = safeVal(req.body.reason, 0) || `Company: ${company_name} | Venue: ${venueAddress || 'N/A'}`;
 
     const attachment_path = req.file ? `uploads/${req.file.filename}` : null;
-
-    let assigned_employees = safeVal(req.body.assigned_employees || req.body.employees_json, 0);
-    if (assigned_employees && typeof assigned_employees === 'object') {
-        assigned_employees = JSON.stringify(assigned_employees);
-    }
 
     const query = `
         INSERT INTO \`travel\`
@@ -76,16 +78,16 @@ const handleTravelSubmission = (req, res) => {
     `;
 
     const values = [
-        employee_id, employee_name, assigned_employees, department, company_name,
-        allowance_type, claim_month, total_amount, reason, attachment_path,
+        employee_id, employee_name, trip.members, department, company_name,
+        allowance_type, claim_month, trip.total, reason, attachment_path,
         travelDestination, travelMode, safeVal(req.body.departure_destination, 255), safeVal(req.body.arrival_destination, 255),
         safeVal(req.body.expected_departure || req.body.expected_departure_date, 20), safeVal(req.body.expected_arrival || req.body.expected_arrival_date, 20), safeVal(req.body.return_date || req.body.estimated_return_date, 20), safeVal(req.body.mileage, 50),
-        safeVal(req.body.accommodation || req.body.required_accommodation, 10) || 'Yes', safeVal(req.body.primary_contact, 150), safeVal(req.body.phone_number || req.body.contact_phone, 50), venueAddress,
+        trip.accommodation, safeVal(req.body.primary_contact, 150), safeVal(req.body.phone_number || req.body.contact_phone, 50), venueAddress,
         safeVal(req.body.dep_channel, 255), safeVal(req.body.dep_time, 20), safeVal(req.body.dep_arr_time, 20), safeVal(req.body.dep_airline, 100), safeVal(req.body.dep_airline_type, 50) || 'Direct flight',
-        safeVal(req.body.dep_baggage, 50) || '25kg', safeNum(req.body.dep_price), safeVal(req.body.ret_channel, 255), safeVal(req.body.ret_time, 20),
+        safeVal(req.body.dep_baggage, 50) || '25kg', trip.depPrice, safeVal(req.body.ret_channel, 255), safeVal(req.body.ret_time, 20),
         safeVal(req.body.ret_arr_time, 20), safeVal(req.body.ret_airline, 100), safeVal(req.body.ret_airline_type, 50) || 'Direct flight', safeVal(req.body.ret_baggage, 50) || '25kg',
-        safeNum(req.body.ret_price), safeVal(req.body.hotel_channel, 255), safeVal(req.body.hotel_name, 150), safeVal(req.body.hotel_duration, 50), safeVal(req.body.hotel_nights, 50),
-        safeNum(req.body.hotel_price)
+        trip.retPrice, safeVal(req.body.hotel_channel, 255), safeVal(req.body.hotel_name, 150), safeVal(req.body.hotel_duration, 50), safeVal(req.body.hotel_nights, 50),
+        trip.hotel
     ];
 
     const roles = [
@@ -98,6 +100,7 @@ const handleTravelSubmission = (req, res) => {
 
     saveWithApprovalSteps({
         type: 'travel',
+        afterInsert: trip.afterInsert,
         insertQuery: query,
         values,
         roles,
@@ -116,7 +119,8 @@ const handleTravelSubmission = (req, res) => {
             });
         })
         .catch(err => {
-            console.error('Travel workflow error:', err);
+            if (req.file) void claims.cleanup([req.file]);
+            console.error('Travel workflow error:', err.code);
 
             return res.status(500).json({
                 success: false,
@@ -128,150 +132,30 @@ const handleTravelSubmission = (req, res) => {
 router.post(
     '/api/submit-disbursement',
     requireLogin,
-    upload.single('attachment'),
+    claims.upload,
     async (req, res) => {
-        const employee_id = req.session.user.user_id;
-        const employee_name = req.session.user.name;
-        const department = req.session.user.department;
-
-        const rawAmount = req.body.total_amount || '0';
-        const total_amount =
-            parseFloat(
-                rawAmount
-                    .toString()
-                    .replace(/[^0-9.]/g, '')
-            ) || 0.00;
-
-        const attachment_path =
-            req.file
-                ? `uploads/${req.file.filename}`
-                : null;
-
-        let expenseItems = [];
-
+        const user = req.session.user;
         try {
-            expenseItems = JSON.parse(
-                req.body.items || '[]'
-            );
-        } catch (parseErr) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid format for expense items.'
-            });
-        }
-
-        if (!Array.isArray(expenseItems)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Expense items must be an array.'
-            });
-        }
-
-        const masterQuery = `
-            INSERT INTO disbursements
-            (
-                employee_id,
-                employee_name,
-                department,
-                total_amount,
-                supporting_document,
-                status,
-                created_at
-            )
-            VALUES (?, ?, ?, ?, ?, 'Pending', NOW())
-        `;
-
-        const roles = [
-            'Project Manager',
-            'Head of Department',
-            'VGM'
-        ];
-
-        if (total_amount > 3000) {
-            roles.push(
-                'CEO',
-                'Chairman'
-            );
-        }
-
-        try {
+            const claim = claims.disbursement(req.body);
+            const roles = ['Project Manager', 'Head of Department', 'VGM'];
+            if (claim.total > 3000) roles.push('CEO', 'Chairman');
             const result = await saveWithApprovalSteps({
                 type: 'disbursement',
-
-                insertQuery: masterQuery,
-
-                values: [
-                    employee_id,
-                    employee_name,
-                    department,
-                    total_amount,
-                    attachment_path
-                ],
-
+                insertQuery: `INSERT INTO disbursements
+                    (employee_id, employee_name, department, company_name, total_amount, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, 'Pending', NOW())`,
+                values: [user.user_id, user.name, user.department, user.company_name || 'focusinsight', claim.total],
                 roles,
-
-                department,
-                afterInsert: async (
-                    connection,
-                    masterResult
-                ) => {
-                    if (expenseItems.length === 0) {
-                        return;
-                    }
-
-                    const itemsQuery = `
-                        INSERT INTO disbursement_items
-                        (
-                            disbursement_id,
-                            invoice_date,
-                            invoice_no,
-                            supplier_name,
-                            description,
-                            amount,
-                            remark
-                        )
-                        VALUES ?
-                    `;
-
-                    const itemsValues =
-                        expenseItems.map(item => [
-                            masterResult.insertId,
-                            item.invoice_date,
-                            item.invoice_no,
-                            item.supplier_name,
-                            item.description,
-                            parseFloat(
-                                String(item.amount || 0)
-                                    .replace(/[^0-9.]/g, '')
-                            ) || 0.00,
-                            item.remark || ''
-                        ]);
-
-                    await connection.query(
-                        itemsQuery,
-                        [itemsValues]
-                    );
-                }
+                department: user.department,
+                afterInsert: (connection, row) => claim.save(connection, row.insertId, req.expenseFiles)
             });
-
-            return res.json({
-                success: true,
-                id: result.insertId,
-                message:
-                    'Disbursement submitted successfully!'
-            });
-
-        } catch (err) {
-            console.error(
-                'Disbursement workflow error:',
-                err
-            );
-
-            return res.status(500).json({
-                success: false,
-                message:
-                    'Failed to submit disbursement.'
-            });
+            return res.json({ success: true, id: result.insertId, message: 'Disbursement submitted successfully!' });
+        } catch (error) {
+            if (error.status === 400) return res.status(400).json({ success: false, message: error.message });
+            console.error('Disbursement workflow error:', error.code);
+            return res.status(500).json({ success: false, message: 'Failed to submit disbursement.' });
+        } finally {
+            await claims.cleanup(req.expenseFiles);
         }
     }
 );
@@ -290,239 +174,203 @@ router.post(
     handleTravelSubmission
 );
 
+// ==========================================================================
+// OVERTIME: one claim per submit. The monthly sheet can contain many dates; they are saved as
+//   - one row in `overtime`        (the claim itself: totals, goes through the approval steps)
+//   - N rows in `overtime_items`   (one per date)
+// All calculations are done here so the numbers cannot be edited from the browser.
+// The old single-day payload (ot_date, start_time, end_time ...) is still accepted.
+// ==========================================================================
+const OT_MEAL_ALLOWANCE = 5.00;        // OT allowance, automatic for 3 hrs or more of payable OT
+const OT_NIGHT_ALLOWANCE = 50.00;      // per ticked day
+const OT_AFTERNOON_ALLOWANCE = 25.00;  // per ticked day
+const OT_MAX_DAYS = 31;
+
 router.post(
     '/api/submit-overtime',
     requireLogin,
     upload.none(),
     async (req, res) => {
 
-        const {
-            ot_date,
-            day_type,
-            start_time,
-            end_time,
-            reason,
-            night_allowance_check,
-            meal_allowance_check
-        } = req.body;
-
         const employee_id = req.session.user.user_id;
         const employee_name = req.session.user.name;
         const department = req.session.user.department;
+        const body = req.body || {};
 
-        if (!ot_date || !start_time || !end_time || !reason) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'OT Date, Start Time, End Time and Reason are required.'
-            });
+        const invalid = message => res.status(400).json({ success: false, message });
+
+        // The monthly form sends an array. Keep the original flat form working,
+        // but never fall back to a single claim if the supplied sheet is invalid.
+        let rawItems = body.items;
+        if (rawItems === undefined) {
+            rawItems = [{
+                ...body,
+                is_holiday: body.is_holiday ?? /^(holiday|sunday|public holiday)$/i.test(String(body.day_type || '').trim())
+            }];
+        } else if (typeof rawItems === 'string') {
+            try { rawItems = JSON.parse(rawItems); }
+            catch { return invalid('Invalid overtime rows.'); }
+        }
+        if (!Array.isArray(rawItems) || !rawItems.length || rawItems.length > OT_MAX_DAYS) {
+            return invalid(`Please enter overtime for between 1 and ${OT_MAX_DAYS} dates.`);
+        }
+
+        let claimPeriod = body.claim_period;
+        if (claimPeriod !== undefined && (typeof claimPeriod !== 'string' ||
+            !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(claimPeriod))) {
+            return invalid('Invalid overtime claim period.');
         }
 
         function timeToMinutes(time) {
-            const parts = String(time).split(':');
+            const match = typeof time === 'string' && /^([01]?\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(time);
+            return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+        }
 
-            if (parts.length < 2) {
-                return null;
+        function flag(value) {
+            if (value === undefined) return false;
+            if (!['string', 'number', 'boolean'].includes(typeof value)) return null;
+            const key = String(value).trim().toLowerCase();
+            if (['1', 'true', 'yes', 'on'].includes(key)) return true;
+            if (['0', 'false', 'no', 'off', ''].includes(key)) return false;
+            return null;
+        }
+
+        const pad = n => String(n).padStart(2, '0');
+        const fmtTime = mins => `${pad(Math.floor(mins / 60) % 24)}:${pad(mins % 60)}:00`;
+
+        // Validate the entire sheet before starting the transaction.
+        const seenDates = new Set();
+        const parsed = [];
+        for (const [index, row] of rawItems.entries()) {
+            const date = row && row.ot_date;
+            const d = typeof date === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(date)
+                ? new Date(`${date}T00:00:00Z`) : null;
+            if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== date) {
+                return invalid(`Row ${index + 1}: invalid date.`);
+            }
+            if (seenDates.has(date)) return invalid(`${date}: the same date appears more than once.`);
+            seenDates.add(date);
+
+            // The sheet runs from the 21st of the preceding month through the 20th.
+            const month = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (d.getUTCDate() > 20 ? 1 : 0), 1));
+            const period = month.toISOString().slice(0, 7);
+            if (!claimPeriod) claimPeriod = period;
+            if (month.getUTCFullYear() > 9999 || claimPeriod !== period) {
+                return invalid(`${date}: outside the selected claim period.`);
             }
 
-            const hours = parseInt(parts[0], 10);
-            const minutes = parseInt(parts[1], 10);
-
-            if (
-                Number.isNaN(hours) ||
-                Number.isNaN(minutes) ||
-                hours < 0 ||
-                hours > 23 ||
-                minutes < 0 ||
-                minutes > 59
-            ) {
-                return null;
+            const startMinutes = timeToMinutes(row.start_time);
+            const endMinutes = timeToMinutes(row.end_time);
+            if (startMinutes === null || endMinutes === null || startMinutes === endMinutes) {
+                return invalid(`${date}: invalid overtime time.`);
+            }
+            const totalMinutes = (endMinutes - startMinutes + 1440) % 1440; // allow crossing midnight
+            const reason = typeof row.reason === 'string' ? row.reason.trim() : '';
+            if (!reason || Buffer.byteLength(reason) > 65535) {
+                return invalid(`${date}: enter a valid reason for overtime.`);
             }
 
-            return (hours * 60) + minutes;
-        }
+            // Default to an hour per full five hours, allowing an explicit zero override.
+            let breakMinutes = Math.floor(totalMinutes / 300) * 60;
+            const value = row.break_minutes;
+            if (value !== undefined && value !== null && value !== '') {
+                if (!(Number.isInteger(value) || (typeof value === 'string' && /^\d+$/.test(value))) ||
+                    Number(value) < 0 || Number(value) >= totalMinutes) {
+                    return invalid(`${date}: enter whole break minutes shorter than the overtime duration.`);
+                }
+                breakMinutes = Number(value);
+            }
 
-        const startMinutes =
-            timeToMinutes(start_time);
-
-        let endMinutes =
-            timeToMinutes(end_time);
-
-        if (
-            startMinutes === null ||
-            endMinutes === null
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid overtime time.'
+            const holiday = flag(row.is_holiday);
+            const night = flag(row.night_allowance_check);
+            const afternoon = flag(row.afternoon_allowance_check);
+            if ([holiday, night, afternoon].includes(null)) {
+                return invalid(`${date}: invalid holiday or allowance selection.`);
+            }
+            parsed.push({
+                date, startMinutes, totalMinutes, breakMinutes,
+                isHoliday: d.getUTCDay() === 0 || holiday,
+                night, afternoon, reason
             });
         }
-
-        if (endMinutes < startMinutes) {
-            endMinutes += 24 * 60;
-        }
-
-        const totalMinutes =
-            endMinutes - startMinutes;
-
-        if (totalMinutes <= 0) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    'End Time must be after Start Time.'
-            });
-        }
-
-        const totalHours =
-            totalMinutes / 60;
-
-        const cleanDayType =
-            String(day_type || '')
-                .trim()
-                .toLowerCase();
-
-        const isHoliday =
-            cleanDayType === 'holiday';
-
-        const nightRequested =
-            ['1', 'true', 'on'].includes(
-                String(
-                    night_allowance_check || ''
-                ).toLowerCase()
-            );
-
-        const mealRequested =
-            ['1', 'true', 'on'].includes(
-                String(
-                    meal_allowance_check || ''
-                ).toLowerCase()
-            );
+        parsed.sort((x, y) => x.date.localeCompare(y.date));
 
         try {
-            const salaryQuery = `
-                SELECT basic_salary
-                FROM users
-                WHERE LOWER(user_id) = LOWER(?)
-                LIMIT 1
-            `;
+            // ---- 3. Salary -> hourly rate ----
+            const salaryResults = await new Promise((resolve, reject) => {
+                db.query(
+                    `SELECT basic_salary FROM users WHERE LOWER(user_id) = LOWER(?) LIMIT 1`,
+                    [employee_id],
+                    (err, rows) => (err ? reject(err) : resolve(rows))
+                );
+            });
 
-            const salaryResults =
-                await new Promise(
-                    (resolve, reject) => {
-                        db.query(
-                            salaryQuery,
-                            [employee_id],
-                            (err, rows) => {
-                                if (err) {
-                                    return reject(err);
-                                }
+            if (!salaryResults || salaryResults.length === 0) {
+                return res.status(404).json({ success: false, message: 'Employee record not found.' });
+            }
 
-                                resolve(rows);
-                            }
-                        );
+            const basicSalary = parseFloat(salaryResults[0].basic_salary) || 0;
+
+            const rateFor = isHoliday => {
+                if (basicSalary > 0) {
+                    if (basicSalary <= 3999.99) {
+                        const multiplier = isHoliday ? 2.0 : 1.5;
+                        return { hourly: (basicSalary / 26 / 8) * multiplier, code: `${multiplier.toFixed(1)}x` };
                     }
-                );
-
-            if (
-                !salaryResults ||
-                salaryResults.length === 0
-            ) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        'Employee record not found.'
-                });
-            }
-
-            const basicSalary =
-                parseFloat(
-                    salaryResults[0].basic_salary
-                ) || 0;
-
-            let hourlyRate = 0;
-            let otRateCode = '';
-
-            if (basicSalary > 0) {
-                if (basicSalary <= 3999.99) {
-                    const ORP =
-                        basicSalary / 26 / 8;
-
-                    const multiplier =
-                        isHoliday
-                            ? 2.0
-                            : 1.5;
-
-                    hourlyRate =
-                        ORP * multiplier;
-
-                    otRateCode =
-                        `${multiplier.toFixed(1)}x`;
-
-                } else {
-                    hourlyRate =
-                        isHoliday
-                            ? 20.00
-                            : 15.00;
-
-                    otRateCode =
-                        isHoliday
-                            ? 'Fixed RM20'
-                            : 'Fixed RM15';
+                    return { hourly: isHoliday ? 20.00 : 15.00, code: isHoliday ? 'Fixed RM20' : 'Fixed RM15' };
                 }
+                return { hourly: 0, code: `${(isHoliday ? 2.0 : 1.5).toFixed(1)}x` };
+            };
 
-            } else {
-                const multiplier =
-                    isHoliday
-                        ? 2.0
-                        : 1.5;
+            // ---- 4. Calculate each row ----
+            const round2 = n => Number(n.toFixed(2));
+            const items = parsed.map(p => {
+                const payableHours = (p.totalMinutes - p.breakMinutes) / 60;
+                const rate = rateFor(p.isHoliday);
+                const otPay = round2(payableHours * rate.hourly);
+                const meal = payableHours >= 3 ? OT_MEAL_ALLOWANCE : 0;
+                const night = p.night ? OT_NIGHT_ALLOWANCE : 0;
+                const afternoon = p.afternoon ? OT_AFTERNOON_ALLOWANCE : 0;
+                return {
+                    date: p.date,
+                    start: fmtTime(p.startMinutes),
+                    end: fmtTime(p.startMinutes + p.totalMinutes),
+                    dayType: p.isHoliday ? 'holiday' : 'weekdays',
+                    rateCode: rate.code,
+                    breakMinutes: p.breakMinutes,
+                    payableHours: round2(payableHours),
+                    otPay,
+                    meal,
+                    night,
+                    afternoon,
+                    reason: p.reason,
+                    total: round2(otPay + meal + night + afternoon)
+                };
+            });
 
-                otRateCode =
-                    `${multiplier.toFixed(1)}x`;
-            }
+            const sum = fn => items.reduce((acc, i) => acc + fn(i), 0);
+            const totalClaim = round2(sum(i => i.total));
+            const totalOtPay = round2(sum(i => i.otPay));
+            const totalPayableHours = parsed.reduce((mins, p) => mins + p.totalMinutes - p.breakMinutes, 0) / 60;
+            const totalBreakMinutes = sum(i => i.breakMinutes);
 
-            const otPayment =
-                totalHours * hourlyRate;
+            const first = items[0];
+            const last = items[items.length - 1];
+            const single = items.length === 1;
 
-            const mealAllowance =
-                mealRequested &&
-                    totalHours >= 3
-                    ? 5.00
-                    : 0.00;
+            const headerReason = single
+                ? first.reason
+                : `Overtime claim: ${items.length} days (${first.date} to ${last.date})`;
 
-            const nightAllowance =
-                nightRequested
-                    ? 20.00
-                    : 0.00;
-
-            const totalClaim =
-                otPayment +
-                mealAllowance +
-                nightAllowance;
-
-            const period =
-                `${totalHours.toFixed(1)} hrs`;
-
-            // 30 minutes break for every 5 consecutive hours (Employment Act 1955).
-            // Calculated here so the stored value cannot be edited from the browser.
-            const breakMinutes =
-                Math.floor(totalHours / 5) * 30;
-
-            const cleanOtPayment =
-                Number(
-                    otPayment.toFixed(2)
-                );
-
-            const cleanTotalClaim =
-                Number(
-                    totalClaim.toFixed(2)
-                );
-
+            // ---- 5. Save the claim + its rows in one transaction ----
             const query = `
                 INSERT INTO overtime
                 (
                     employee_id,
                     employee_name,
                     department,
+                    company_name,
+                    claim_period,
                     ot_date,
                     start_time,
                     end_time,
@@ -532,6 +380,7 @@ router.post(
                     ot_rate,
                     night_allowance,
                     meal_allowance,
+                    afternoon_allowance,
                     break_minutes,
                     reason,
                     total_claim,
@@ -539,7 +388,7 @@ router.post(
                     created_at
                 )
                 VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     'Pending',
                     NOW()
                 )
@@ -551,76 +400,101 @@ router.post(
                 'VGM'
             ];
 
-            if (cleanTotalClaim > 3000) {
-                roles.push(
-                    'CEO',
-                    'Chairman'
-                );
+            if (totalClaim > 3000) {
+                roles.push('CEO', 'Chairman');
             }
 
-            const result =
-                await saveWithApprovalSteps({
-                    type: 'overtime',
+            const result = await saveWithApprovalSteps({
+                type: 'overtime',
 
-                    insertQuery: query,
+                insertQuery: query,
 
-                    values: [
-                        employee_id,
-                        employee_name,
-                        department,
-                        ot_date,
-                        start_time,
-                        end_time,
-                        period,
-                        isHoliday
-                            ? 'holiday'
-                            : 'weekdays',
-                        cleanOtPayment,
-                        otRateCode,
-                        nightRequested ? 1 : 0,
-                        mealRequested &&
-                            totalHours >= 3
-                            ? 1
-                            : 0,
-                        breakMinutes,
-                        reason,
-                        cleanTotalClaim
-                    ],
+                values: [
+                    employee_id,
+                    employee_name,
+                    department,
+                    req.session.user.company_name || 'focusinsight',
+                    claimPeriod,
+                    first.date,
+                    first.start,
+                    first.end,
+                    `${totalPayableHours.toFixed(1)} hrs`,
+                    single ? first.dayType : 'monthly',
+                    totalOtPay,
+                    single ? first.rateCode : 'Monthly',
+                    items.some(i => i.night > 0) ? 1 : 0,
+                    items.some(i => i.meal > 0) ? 1 : 0,
+                    items.some(i => i.afternoon > 0) ? 1 : 0,
+                    totalBreakMinutes,
+                    headerReason,
+                    totalClaim
+                ],
 
-                    roles,
+                roles,
 
-                    department
-                });
+                department,
+
+                afterInsert: async (connection, headerResult) => {
+                    const rows = items.map(i => [
+                        headerResult.insertId,
+                        i.date,
+                        i.start,
+                        i.end,
+                        i.dayType,
+                        i.breakMinutes,
+                        i.payableHours,
+                        i.otPay,
+                        i.meal,
+                        i.night,
+                        i.afternoon,
+                        i.reason,
+                        i.total
+                    ]);
+
+                    await connection.query(
+                        `
+                        INSERT INTO overtime_items
+                        (
+                            overtime_id,
+                            ot_date,
+                            start_time,
+                            end_time,
+                            day_type,
+                            break_minutes,
+                            payable_hours,
+                            ot_pay,
+                            meal_allowance,
+                            night_allowance,
+                            afternoon_allowance,
+                            reason,
+                            item_total
+                        )
+                        VALUES ?
+                        `,
+                        [rows]
+                    );
+                }
+            });
 
             return res.json({
                 success: true,
-                message:
-                    'Overtime claim submitted successfully!',
-                id: result.insertId
+                message: 'Overtime claim submitted successfully!',
+                id: result.insertId,
+                days: items.length,
+                total_claim: totalClaim
             });
 
         } catch (err) {
-            console.error(
-                'Overtime workflow error:',
-                err
-            );
+            console.error('Overtime workflow error:', err.code || err.name);
 
             return res.status(500).json({
                 success: false,
-                message:
-                    'Failed to submit overtime claim.'
+                message: 'Failed to submit overtime claim.'
             });
         }
     }
 );
 
-// Loan module discontinued.
-router.post('/api/submit-loan', requireLogin, (req, res) => {
-    return res.status(410).json({
-        success: false,
-        message: 'Loan application is no longer available.'
-    });
-});
 router.get('/api/salary-adjustment/employee/:id', requireLogin, async (req, res) => {
     res.set('Cache-Control', 'no-store');
 
@@ -1112,7 +986,7 @@ router.post(
 
 router.post(
     '/api/submit-resignation',
-    requireHRAccess,
+    requireLogin,
     upload.single('attachment'),
     (req, res) => {
 
@@ -1121,7 +995,11 @@ router.post(
         const requesterPosition = req.session.user.position;
         const requesterDepartment = req.session.user.department;
 
-        const employeeId = safeVal(req.body.employee_id, 20);
+        const employeeId = requesterId;
+        if (req.body.employee_id != null &&
+            String(req.body.employee_id).trim().toLowerCase() !== requesterId.toLowerCase()) {
+            return res.status(403).json({ success: false, message: 'You can only submit your own resignation.' });
+        }
 
         const lastWorkingDate =
             safeVal(req.body.last_working_date, 20);
@@ -1135,8 +1013,7 @@ router.post(
         const reason =
             safeVal(req.body.reason, 0);
 
-        const hrRemarks =
-            safeVal(req.body.hr_remarks, 0);
+        const hrRemarks = null;
 
         const supportingDocument =
             req.file
@@ -1349,9 +1226,15 @@ function sendWorkflowDetails(res, record, key) {
 router.get('/api/request-details', requireLogin, requestDetails);
 router.post('/api/job-transfers/:id/email', requireLogin, requestDetails);
 router.get('/api/job-transfers/:id/document', requireLogin, requestDetails);
+router.get('/api/disbursements/:id/documents/:documentId', requireLogin, requestDetails);
 
 function requestDetails(req, res) {
-    const { id, type } = req.params.id ? { id: req.params.id, type: 'Job Transfer' } : req.query;
+    const { id, type } = req.params.id
+        ? { id: req.params.id, type: req.params.documentId ? 'Disbursement' : 'Job Transfer' }
+        : req.query;
+    if (req.params.documentId && (!/^[1-9]\d*$/.test(id) || !/^[1-9]\d*$/.test(req.params.documentId))) {
+        return res.status(400).json({ success: false, message: 'Invalid attachment ID.' });
+    }
 
     if (!id || !type) {
         return res.status(400).json({ success: false, message: 'Both Request ID and Type parameters are required.' });
@@ -1359,6 +1242,7 @@ function requestDetails(req, res) {
 
     let query = '';
     const reqType = String(type).trim().toLowerCase();
+    const isOvertime = /^overtime(?:[ _-](?:claim|request))?$/.test(reqType);
     const isTransfer = /^job[ _-]transfer$/.test(reqType);
     const isSalary = /^salary[ _-]adjustment$/.test(reqType);
     let isResignation = false;
@@ -1367,10 +1251,33 @@ function requestDetails(req, res) {
     if (reqType.includes('leave')) {
         query = `SELECT l.*, u.phone_no, u.email FROM \`leave\` l LEFT JOIN users u ON LOWER(l.\`Employee ID\`) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE l.ID = ? OR l.\`Employee ID\` = ?`;
     } else if (reqType.includes('disbursement')) {
-        query = `SELECT d.*, u.phone_no, u.email FROM \`disbursements\` d LEFT JOIN users u ON LOWER(d.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE d.id = ?`;
+        query = `SELECT d.*, p.proj_name, p.model_no, p.person_in_charge, u.phone_no, u.email
+            FROM disbursements d
+            LEFT JOIN disbursement_project_details p ON p.disbursement_id = d.id
+            LEFT JOIN users u ON LOWER(d.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci)
+            WHERE d.id = ?`;
     } else if (reqType.includes('travel')) {
-        query = `SELECT t.*, u.phone_no, u.email FROM \`travel\` t LEFT JOIN users u ON LOWER(t.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE t.id = ?`;
-    } else if (reqType.includes('overtime')) {
+        // Retain the original names for existing clients and expose the form's field names.
+        query = `SELECT t.*, t.company_name AS company, p.proj_name, p.model_no, p.person_in_charge,
+            DATE_FORMAT(t.expected_departure_date, '%Y-%m-%d') AS expected_departure,
+            DATE_FORMAT(t.expected_arrival_date, '%Y-%m-%d') AS expected_arrival,
+            DATE_FORMAT(t.estimated_return_date, '%Y-%m-%d') AS return_date,
+            t.required_accommodation AS accommodation, t.contact_phone AS phone_number,
+            p.dep_departure_dest, p.dep_arrival_dest,
+            DATE_FORMAT(p.dep_date, '%Y-%m-%d') AS dep_date, DATE_FORMAT(p.dep_arr_date, '%Y-%m-%d') AS dep_arr_date,
+            t.departure_channel AS dep_channel, t.departure_time AS dep_time, t.arrival_time AS dep_arr_time,
+            t.airline AS dep_airline, t.flight_type AS dep_airline_type, t.checked_baggage AS dep_baggage,
+            t.flight_cost AS dep_price, p.ret_departure_dest, p.ret_arrival_dest,
+            DATE_FORMAT(p.ret_date, '%Y-%m-%d') AS ret_date, DATE_FORMAT(p.ret_arr_date, '%Y-%m-%d') AS ret_arr_date,
+            t.return_channel AS ret_channel, t.return_departure_time AS ret_time, t.return_arrival_time AS ret_arr_time,
+            t.return_airline AS ret_airline, t.return_flight_type AS ret_airline_type,
+            t.return_checked_baggage AS ret_baggage, t.return_flight_cost AS ret_price, t.hotel_cost AS hotel_price,
+            u.phone_no, u.email
+            FROM travel t
+            LEFT JOIN travel_form_details p ON p.travel_id = t.id
+            LEFT JOIN users u ON LOWER(t.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci)
+            WHERE t.id = ?`;
+    } else if (isOvertime) {
         query = `SELECT o.*, u.phone_no, u.email FROM \`overtime\` o LEFT JOIN users u ON LOWER(o.employee_id) = LOWER(u.user_id COLLATE utf8mb4_general_ci) WHERE o.id = ?`;
     } else if (isSalary) {
         query = `
@@ -1591,13 +1498,31 @@ function requestDetails(req, res) {
             return sendWorkflowDetails(res, record, 'resignation');
         }
 
-        // 3. Fetch itemized expense rows for Disbursements
+        // Check the same request permissions before returning either metadata or private file content.
         if (reqType.includes('disbursement')) {
-            const childQuery = `SELECT * FROM \`disbursement_items\` WHERE disbursement_id = ?`;
-            db.query(childQuery, [record.id], (childErr, itemResults) => {
-                record.items = itemResults || [];
-                attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
-            });
+            res.set('Cache-Control', 'no-store');
+            try {
+                const connection = db.promise();
+                if (req.params.documentId) {
+                    const [[file]] = await connection.execute(`SELECT file_name, mime_type, content
+                        FROM disbursement_documents WHERE disbursement_id = ? AND id = ?`,
+                        [record.id, req.params.documentId]);
+                    if (!file) return res.sendStatus(404);
+                    res.set('X-Content-Type-Options', 'nosniff');
+                    return res.attachment(file.file_name).type(file.mime_type).send(file.content);
+                }
+                [record.items] = await connection.query(
+                    'SELECT * FROM disbursement_items WHERE disbursement_id = ? ORDER BY id', [record.id]);
+                [record.attachments] = await connection.query(`
+                    SELECT file_name AS name, OCTET_LENGTH(content) AS size,
+                           CONCAT('/api/disbursements/', disbursement_id, '/documents/', id) AS path
+                    FROM disbursement_documents WHERE disbursement_id = ? ORDER BY id`, [record.id]);
+                if (record.attachments.length) record.supporting_document = record.attachments[0].path;
+                return attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
+            } catch (error) {
+                console.error('Disbursement detail lookup failed:', error.code);
+                return res.status(500).json({ success: false, message: 'Unable to load the expenses.' });
+            }
         }
         // 4. Parse assigned employees for Travel requests
         else if (reqType.includes('travel')) {
@@ -1648,7 +1573,25 @@ function requestDetails(req, res) {
             });
         }
 
-        // 5. Leave and Overtime: attach approval history; other types return as before
+        // Only attach rows to the authorized overtime claim. Historical claims
+        // have no child rows and are rendered from their stored header instead.
+        else if (isOvertime) {
+            res.set('Cache-Control', 'no-store');
+            db.query(
+                'SELECT * FROM overtime_items WHERE overtime_id = ? ORDER BY ot_date, start_time',
+                [record.id],
+                (err, rows) => {
+                    if (err) {
+                        console.error('Overtime detail lookup failed:', err.code);
+                        return res.status(500).json({ success: false, message: 'Unable to load overtime details.' });
+                    }
+                    record.ot_items = rows;
+                    return attachApprovalSteps(record, 'overtime', () => res.json({ success: true, data: record }));
+                }
+            );
+        }
+
+        // Attach approval history for the remaining supported request types.
         else {
             attachApprovalSteps(record, reqType, () => res.json({ success: true, data: record }));
         }
@@ -1972,6 +1915,24 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
                                                 success: false,
                                                 message: 'Failed to load Payroll requests.'
                                             });
+                                        }
+                                        try {
+                                            const connection = db.promise();
+                                            const [probationRows] = await connection.query(`
+                                                SELECT p.id, p.employee_id, p.employee_name,
+                                                    u.name AS requester_name, 'Probation Confirmation' AS request_type,
+                                                    p.employee_name AS details, p.status, p.created_at,
+                                                    DATE_FORMAT(p.created_at, '%Y-%m-%d') AS date_submitted,
+                                                    NULL AS amount, NULL AS last_reminder_sent
+                                                FROM probation_confirmations p
+                                                LEFT JOIN users u ON u.user_id = p.requested_by
+                                                WHERE p.requested_by = ?`, [req_user_id]);
+                                            combinedData.push(...probationRows,
+                                                ...await require('../utils/travel-loan').myRequests(connection, req_user_id),
+                                                ...await require('../utils/recruitment-workflow').myRequests(connection, req_user_id));
+                                        } catch (error) {
+                                            console.error('My Requests lookup failed:', error.code);
+                                            return res.status(500).json({ success: false, message: 'Failed to load requests.' });
                                         }
                                         (jobRows || []).forEach(row => {
                                             combinedData.push({

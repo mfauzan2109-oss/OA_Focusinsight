@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (!username || !position) {
         alert("Access Denied! Please log in first.");
-        window.location.href = "index.html";
+        window.location.href = "../index.html";
         return;
     }
 

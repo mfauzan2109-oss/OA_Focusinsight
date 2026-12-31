@@ -590,7 +590,7 @@
                 // 2. Job Requirement
                 jobDescription: '', keyResponsibilities: '', qualification: '', skills: '', experience: '',
                 // 3. Compensation & Budget
-                salaryRange: '', budgetCostCenter: '', hiringPriority: 'Medium', recruitmentSource: 'Internal',
+                salaryRange: '', budgetCostCenter: '', hiringPriority: 'Medium', recruitmentSource: 'Employee Recommendation',
                 supportingDocumentName: '',
                 openSections: { 1: true, 2: false, 3: false }
             };
@@ -641,6 +641,12 @@
             }, 50);
         }
 
+        function escapeInput(value) {
+            const node = document.createElement('span');
+            node.textContent = value;
+            return node.innerHTML.replace(/"/g, '&quot;');
+        }
+
         function renderPositions() {
             const container = document.getElementById('positionsContainer');
             container.innerHTML = positions.map((pos, idx) => `
@@ -658,7 +664,7 @@
                         <div class="accordion-body ${pos.openSections[1] ? 'open' : ''}">
                             <div class="input-group">
                                 <label>Position Title<span class="required">*</span></label>
-                                <input type="text" value="${pos.positionTitle}" placeholder="e.g. Software Engineer" oninput="updatePositionField(${pos.id}, 'positionTitle', this.value)">
+                                <input type="text" value="${escapeInput(pos.positionTitle)}" placeholder="e.g. Software Engineer" oninput="updatePositionField(${pos.id}, 'positionTitle', this.value)">
                             </div>
                             <div class="form-grid form-grid-2">
                                 <div class="input-group">
@@ -671,7 +677,7 @@
                                 <div class="input-group">
                                     <label>Employee being replaced<span class="required">*</span></label>
                                     <div class="input-with-icon">
-                                        <input type="text" value="${pos.employeeReplaced}" placeholder="Search employee" oninput="updatePositionField(${pos.id}, 'employeeReplaced', this.value)">
+                                        <input type="text" value="${escapeInput(pos.employeeReplaced)}" placeholder="Search employee" oninput="updatePositionField(${pos.id}, 'employeeReplaced', this.value)">
                                         <i class='bx bx-search'></i>
                                     </div>
                                 </div>
@@ -695,7 +701,7 @@
                             <div class="form-grid form-grid-2">
                                 <div class="input-group">
                                     <label>Work Location<span class="required">*</span></label>
-                                    <input type="text" value="${pos.workLocation}" placeholder="e.g. Kuala Lumpur HQ" oninput="updatePositionField(${pos.id}, 'workLocation', this.value)">
+                                    <input type="text" value="${escapeInput(pos.workLocation)}" placeholder="e.g. Kuala Lumpur HQ" oninput="updatePositionField(${pos.id}, 'workLocation', this.value)">
                                 </div>
                                 <div class="input-group">
                                     <label>Required Start Date<span class="required">*</span></label>
@@ -704,7 +710,7 @@
                             </div>
                             <div class="input-group">
                                 <label>Reason for Recruitment<span class="required">*</span></label>
-                                <textarea rows="3" placeholder="Please provide your reason." oninput="updatePositionField(${pos.id}, 'reason', this.value)">${pos.reason}</textarea>
+                                <textarea rows="3" placeholder="Please provide your reason." oninput="updatePositionField(${pos.id}, 'reason', this.value)">${escapeInput(pos.reason)}</textarea>
                             </div>
                         </div>
                     </div>
@@ -717,23 +723,23 @@
                         <div class="accordion-body ${pos.openSections[2] ? 'open' : ''}">
                             <div class="input-group">
                                 <label>Job Description<span class="required">*</span></label>
-                                <textarea rows="3" placeholder="Please provide job description." oninput="updatePositionField(${pos.id}, 'jobDescription', this.value)">${pos.jobDescription}</textarea>
+                                <textarea rows="3" placeholder="Please provide job description." oninput="updatePositionField(${pos.id}, 'jobDescription', this.value)">${escapeInput(pos.jobDescription)}</textarea>
                             </div>
                             <div class="input-group">
                                 <label>Key Responsibilities<span class="required">*</span></label>
-                                <textarea rows="3" placeholder="Please provide key responsibilities." oninput="updatePositionField(${pos.id}, 'keyResponsibilities', this.value)">${pos.keyResponsibilities}</textarea>
+                                <textarea rows="3" placeholder="Please provide key responsibilities." oninput="updatePositionField(${pos.id}, 'keyResponsibilities', this.value)">${escapeInput(pos.keyResponsibilities)}</textarea>
                             </div>
                             <div class="input-group">
                                 <label>Minimum Qualification<span class="required">*</span></label>
-                                <input type="text" value="${pos.qualification}" placeholder="e.g. Bachelor's Degree" oninput="updatePositionField(${pos.id}, 'qualification', this.value)">
+                                <input type="text" value="${escapeInput(pos.qualification)}" placeholder="e.g. Bachelor's Degree" oninput="updatePositionField(${pos.id}, 'qualification', this.value)">
                             </div>
                             <div class="input-group">
                                 <label>Required Skills<span class="required">*</span></label>
-                                <textarea rows="2" placeholder="e.g. Python, SQL, Machine Vision" oninput="updatePositionField(${pos.id}, 'skills', this.value)">${pos.skills}</textarea>
+                                <textarea rows="2" placeholder="e.g. Python, SQL, Machine Vision" oninput="updatePositionField(${pos.id}, 'skills', this.value)">${escapeInput(pos.skills)}</textarea>
                             </div>
                             <div class="input-group">
                                 <label>Required Experience<span class="required">*</span></label>
-                                <textarea rows="2" placeholder="e.g. 2-3 years" oninput="updatePositionField(${pos.id}, 'experience', this.value)">${pos.experience}</textarea>
+                                <textarea rows="2" placeholder="e.g. 2-3 years" oninput="updatePositionField(${pos.id}, 'experience', this.value)">${escapeInput(pos.experience)}</textarea>
                             </div>
                         </div>
                     </div>
@@ -747,11 +753,11 @@
                             <div class="form-grid form-grid-2">
                                 <div class="input-group">
                                     <label>Salary Range (RM)<span class="required">*</span></label>
-                                    <input type="text" value="${pos.salaryRange}" placeholder="e.g. 3,000 - 5,000" oninput="updatePositionField(${pos.id}, 'salaryRange', this.value)">
+                                    <input type="text" value="${escapeInput(pos.salaryRange)}" placeholder="e.g. 3,000 - 5,000" oninput="updatePositionField(${pos.id}, 'salaryRange', this.value)">
                                 </div>
                                 <div class="input-group">
                                     <label>Budget / Cost Center<span class="required">*</span></label>
-                                    <input type="text" value="${pos.budgetCostCenter}" placeholder="e.g. CC-1023" oninput="updatePositionField(${pos.id}, 'budgetCostCenter', this.value)">
+                                    <input type="text" value="${escapeInput(pos.budgetCostCenter)}" placeholder="e.g. CC-1023" oninput="updatePositionField(${pos.id}, 'budgetCostCenter', this.value)">
                                 </div>
                             </div>
                             <div class="form-grid form-grid-2">
@@ -780,7 +786,7 @@
                                     <i class='bx bx-cloud-upload'></i>
                                     Drag & drop or <span class="browse-link">Browse files</span>
                                     <div class="file-hint">PDF, JPG, PNG up to 5MB</div>
-                                    ${pos.supportingDocumentName ? `<div class="file-selected-name"><i class='bx bx-check-circle'></i> ${pos.supportingDocumentName}</div>` : ''}
+                                    ${pos.supportingDocumentName ? `<div class="file-selected-name"><i class='bx bx-check-circle'></i> ${escapeInput(pos.supportingDocumentName)}</div>` : ''}
                                     <input type="file" id="fileInput-${pos.id}" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" onclick="event.stopPropagation()" onchange="handleFileSelect(${pos.id}, this.files)">
                                 </div>
                             </div>
@@ -831,7 +837,7 @@
                 <div class="summary-card">
                     <div>
                         <div class="summary-card-title">Position ${idx + 1}</div>
-                        <div class="summary-card-body">${pos.positionTitle || 'Untitled Position'}</div>
+                        <div class="summary-card-body">${escapeInput(pos.positionTitle || 'Untitled Position')}</div>
                         <div class="summary-card-meta">${pos.vacancies || 0} vacancy${pos.vacancies == 1 ? '' : 'ies'} . ${pos.recruitmentType}</div>
                     </div>
                     <button type="button" class="summary-edit-link" onclick="editPosition(${pos.id})">[edit]</button>
@@ -895,11 +901,12 @@
             btnSubmit.textContent = 'Submitting...';
 
             try {
-                const res = await fetch('/api/submit-recruitment', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                const data = new FormData();
+                data.append('payload', JSON.stringify(payload));
+                positions.forEach((pos, index) => {
+                    if (pos.supportingDocumentFile) data.append('document_' + index, pos.supportingDocumentFile);
                 });
+                const res = await fetch('/api/submit-recruitment', { method: 'POST', body: data });
                 const result = await res.json();
 
                 if (result.success) {

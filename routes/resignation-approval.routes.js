@@ -136,16 +136,10 @@ router.put('/api/approval-queue/:type/:id', requireLogin, (req, res, next) => {
         )(req, res);
     }
 
-    if (type === 'loan') {
-        return res.status(410).json({
-            success: false,
-            message: 'Loan application is no longer available.'
-        });
-    }
-
     if (
         type === 'leave' ||
         type === 'travel' ||
+        type === 'loan' ||
         type === 'disbursement' ||
         type === 'overtime'
     ) {
@@ -522,6 +516,8 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
             can_approve: true
         });
     }
+    combined.push(...await require('../utils/travel-loan').queue(connection, user));
+    combined.push(...await require('../utils/recruitment-workflow').queue(connection, user));
     combined.sort((a, b) => (new Date(b.date_submitted).getTime() || 0) - (new Date(a.date_submitted).getTime() || 0));
     return { success: true, data: combined };
 }));

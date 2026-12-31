@@ -163,7 +163,7 @@ async function freshUser(connection, userId, lock = false) {
         FROM users
         WHERE user_id = ?
         LIMIT 1
-        ${lock ? 'FOR SHARE' : ''}
+        ${lock ? 'LOCK IN SHARE MODE' : ''}
         `,
         [userId]
     );

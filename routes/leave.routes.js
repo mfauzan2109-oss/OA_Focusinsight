@@ -533,11 +533,55 @@ async function getLeaveBalances(userId) {
     return { year, data };
 }
 
+// ---------------------------------------------------------------------------
+// Probation: staff on probation can only apply for these leave types.
+// ---------------------------------------------------------------------------
+const PROBATION_ALLOWED_TYPES = ['sick', 'hospitalization', 'unpaid', 'replacement'];
+
+// Reads the users row defensively because the probation column name is not known:
+// a text status column containing "probation", a yes/1 flag, or a probation end date in the future.
+async function isOnProbation(userId) {
+    try {
+        const rows = await dbQuery('SELECT * FROM users WHERE LOWER(user_id) = LOWER(?) LIMIT 1', [userId]);
+        const u = rows && rows[0];
+        if (!u) return false;
+
+        const textCols = ['employment_status', 'employment_type', 'employee_status', 'emp_status', 'staff_status', 'probation_status', 'status'];
+        for (const c of textCols) {
+            if (u[c] != null && String(u[c]).toLowerCase().includes('probation')) return true;
+        }
+
+        const flagCols = ['is_probation', 'on_probation', 'probation'];
+        for (const c of flagCols) {
+            if (u[c] != null && ['1', 'yes', 'true', 'y'].includes(String(u[c]).toLowerCase())) return true;
+        }
+
+        const endCols = ['probation_end_date', 'probation_end', 'probation_until'];
+        for (const c of endCols) {
+            if (u[c]) {
+                const end = new Date(u[c]);
+                if (!isNaN(end) && end >= new Date(new Date().setHours(0, 0, 0, 0))) return true;
+            }
+        }
+        return false;
+    } catch (err) {
+        console.error('Probation check failed:', err.message);
+        return false;
+    }
+}
+
 router.get('/api/leave-balance', requireLogin, async (req, res) => {
     // Always the logged-in user; the employee_id query param the forms send is ignored.
     try {
-        const result = await getLeaveBalances(req.session.user.user_id);
-        return res.json({ success: true, data: result.data });
+        const userId = req.session.user.user_id;
+        const result = await getLeaveBalances(userId);
+        const probation = await isOnProbation(userId);
+        return res.json({
+            success: true,
+            data: result.data,
+            probation,
+            probation_allowed_types: probation ? PROBATION_ALLOWED_TYPES : null
+        });
     } catch (err) {
         console.error('Leave Balance Error:', err);
         return res.status(500).json({ success: false, message: 'Database error.' });
@@ -676,6 +720,15 @@ router.post('/api/submit-leave', requireLogin, upload.single('attachment'), asyn
                 }))
             )
             : null;
+
+    // Probation staff may only apply for sick / hospitalization / unpaid / replacement leave.
+    if (await isOnProbation(employee_id) &&
+        !PROBATION_ALLOWED_TYPES.includes(String(leave_type || '').trim().toLowerCase())) {
+        return res.status(400).json({
+            success: false,
+            message: 'During probation you can only apply for Sick, Hospitalization, Unpaid or Replacement leave.'
+        });
+    }
 
     try {
         const balanceError = await checkLeaveBalance(employee_id, leave_type, leaveEntries);

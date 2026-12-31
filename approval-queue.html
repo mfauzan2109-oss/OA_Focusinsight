@@ -1491,7 +1491,7 @@
         selectedStepOrder = null;
         for (const id of ['approveBtn', 'rejectBtn']) {
           document.getElementById(id).disabled =
-            ['hiring approval', 'contract renewal', 'payroll payment request']
+            ['hiring approval', 'contract renewal', 'payroll payment request', 'loan', 'recruitment requisition']
               .includes(P1Details.kind(reqType));
         }
         const container = document.getElementById('dynamicFormContainer');
@@ -1533,7 +1533,7 @@
           document.getElementById('detailSubmitted').textContent = formattedSubmittedDate;
 
           if (
-            ['hiring approval', 'contract renewal', 'payroll payment request']
+            ['hiring approval', 'contract renewal', 'payroll payment request', 'loan', 'recruitment requisition']
               .includes(P1Details.kind(reqType)) &&
             selectedStepOrder
           ) {
@@ -1545,9 +1545,12 @@
           }
 
           const docPath = data.supporting_document || data['Supporting Documen'];
-          const docHTML = docPath
-            ? `<a href="/${docPath}" target="_blank" class="doc-link-btn"><i class='bx bx-file'></i> View Attachment</a>`
-            : `<span style="color: #94a3b8;">No Attachment</span>`;
+          const files = Array.isArray(data.attachments) && data.attachments.length
+            ? data.attachments : (docPath ? [{ path: docPath }] : []);
+          const docHTML = files.length ? files.map(file => {
+            const path = String(file.path || file.file_path || '').replace(/^[/\\]+/, '');
+            return `<a href="/${escHtmlRem(path)}" target="_blank" rel="noopener" class="doc-link-btn"><i class='bx bx-file'></i> ${escHtmlRem(file.name || 'View Attachment')}</a>`;
+          }).join(' ') : '<span style="color: #94a3b8;">No Attachment</span>';
 
           const lowerType = reqType.toLowerCase();
           let htmlFields = '';
@@ -1579,11 +1582,11 @@
                   <tr>
                     <td>${idx + 1}</td>
                     <td>${item.invoice_date ? new Date(item.invoice_date).toISOString().split('T')[0] : '—'}</td>
-                    <td>${item.invoice_no || '—'}</td>
-                    <td>${item.supplier_name || '—'}</td>
-                    <td>${item.description || '—'}</td>
+                    <td>${escHtmlRem(item.invoice_no || '—')}</td>
+                    <td>${escHtmlRem(item.supplier_name || '—')}</td>
+                    <td>${escHtmlRem(item.description || '—')}</td>
                     <td>RM ${parseFloat(item.amount || 0).toFixed(2)}</td>
-                    <td>${item.remark || '—'}</td>
+                    <td>${escHtmlRem(item.remark || '—')}</td>
                   </tr>
                 `;
               });
@@ -1626,11 +1629,11 @@
                 empRows += `
                   <tr>
                     <td>${idx + 1}</td>
-                    <td>${emp.employee_id || '—'}</td>
-                    <td>${emp.name || '—'}</td>
-                    <td>${emp.phone_no || '—'}</td>
-                    <td>${emp.email || '—'}</td>
-                    <td>${emp.purpose_of_travel || 'Business trip'}</td>
+                    <td>${escHtmlRem(emp.employee_id || '—')}</td>
+                    <td>${escHtmlRem(emp.name || '—')}</td>
+                    <td>${escHtmlRem(emp.phone_no || emp.contact || '—')}</td>
+                    <td>${escHtmlRem(emp.email || '—')}</td>
+                    <td>${escHtmlRem(emp.purpose_of_travel || emp.purpose || 'Business trip')}</td>
                   </tr>
                 `;
               });
@@ -1676,6 +1679,7 @@
           }
           // D. OVERTIME CLAIM DETAILS
           else if (lowerType.includes('overtime')) {
+            if (P1Details.renderOvertimeDays(container, data)) return;
             htmlFields = `
               <div class="detail-fields-grid">
                 <div class="detail-field"><label>OT Date</label><div class="field-box">${data.ot_date ? new Date(data.ot_date).toISOString().split('T')[0] : '—'}</div></div>
@@ -2145,7 +2149,7 @@
         }
 
         if (
-          ['hiring approval', 'contract renewal', 'payroll payment request']
+          ['hiring approval', 'contract renewal', 'payroll payment request', 'loan', 'recruitment requisition']
             .includes(P1Details.kind(selectedType)) &&
           !selectedStepOrder
         ) {

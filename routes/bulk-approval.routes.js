@@ -65,6 +65,8 @@ function normalizeType(value) {
         return 'travel';
     }
 
+    if (['loan', 'travel loan', 'loan application'].includes(type)) return 'loan';
+
     if (
         type === 'disbursement' ||
         type === 'disbursement request'
@@ -153,6 +155,7 @@ async function processDecision(
         type === 'leave' ||
         type === 'travel' ||
         type === 'disbursement' ||
+        type === 'loan' ||
         type === 'overtime'
     ) {
         return p1Approval.decide(

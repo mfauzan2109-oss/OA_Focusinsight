@@ -18,6 +18,7 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
         (SELECT COUNT(*) FROM disbursements WHERE TRIM(status) = 'Pending') +
         (SELECT COUNT(*) FROM travel WHERE TRIM(status) = 'Pending') +
         (SELECT COUNT(*) FROM overtime WHERE TRIM(status) = 'Pending') +
+        (SELECT COUNT(*) FROM loans WHERE loan_type = 'Travel' AND status = 'Pending') +
         (SELECT COUNT(*) FROM job_transfer_requests WHERE status = 'Pending') +
         (SELECT COUNT(*) FROM hiring_approvals WHERE status = 'Pending') +
         (SELECT COUNT(*) FROM contract_renewals WHERE status = 'Pending') +
@@ -30,6 +31,10 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
         (SELECT COUNT(*) FROM disbursements WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
         (SELECT COUNT(*) FROM travel WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
         (SELECT COUNT(*) FROM overtime WHERE LOWER(TRIM(status)) LIKE '%approve%' AND DATE_FORMAT(created_at, '%Y-%m') = ?) +
+        (SELECT COUNT(*) FROM loans l
+         WHERE l.loan_type = 'Travel' AND l.status = 'Approved'
+           AND DATE_FORMAT((SELECT MAX(s.acted_at) FROM loan_approval_steps s
+                            WHERE s.loan_id = l.id), '%Y-%m') = ?) +
         (SELECT COUNT(*) FROM job_transfer_requests jt JOIN job_transfer_approval_steps s
          ON jt.id = s.job_transfer_id AND s.step_order = 4
          WHERE jt.status = 'Approved' AND DATE_FORMAT(s.acted_at, '%Y-%m') = ?) +
@@ -65,7 +70,7 @@ router.get('/api/hr/dashboard-stats', requireHRAccess, (req, res) => {
 
     db.query(usersCountSql, (err1, uRes) => {
         db.query(pendingSql, (err2, pRes) => {
-            db.query(approvedMonthSql, Array(8).fill(currentYearMonth), (err3, aRes) => {
+            db.query(approvedMonthSql, Array(9).fill(currentYearMonth), (err3, aRes) => {
                 db.query(leaveTodaySql, [today, today], (err4, lRes) => {
                     if (err1 || err2 || err3 || err4) {
                         return res.status(500).json({ success: false, message: 'Unable to load dashboard counts.' });
@@ -91,6 +96,12 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
     const travelQuery = `SELECT id, 'Travel' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_amount, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM travel`;
     const otQuery = `SELECT id, 'Overtime' as request_type, employee_name, department, CONCAT('RM ', FORMAT(total_claim, 2)) as amount, created_at as date_submitted, TRIM(status) as status FROM overtime`;
 
+    const loanQuery = `
+        SELECT id, 'Loan' AS request_type, employee_name, department,
+               CONCAT('RM ', FORMAT(amount_requested, 2)) AS amount,
+               created_at AS date_submitted, status
+        FROM loans WHERE loan_type = 'Travel' ORDER BY created_at DESC LIMIT 50
+    `;
     const transferQuery = `SELECT jt.id, 'Job Transfer' AS request_type, jt.employee_name,
         jt.current_department AS department, 'Not Applicable' AS amount, jt.status,
         COALESCE(jt.applied_at, (SELECT MAX(s.acted_at) FROM job_transfer_approval_steps s
@@ -192,7 +203,10 @@ router.get('/api/hr/recent-activities', requireHRAccess, (req, res) => {
                         });
                     }
 
+                    const [loans] = await db.promise().query(loanQuery).catch(() => [null]);
+                    if (!loans) return res.status(500).json({ success: false, message: 'Unable to load Travel Loans.' });
                     const allActivities = [
+                        ...loans,
                         ...(lRes || []),
                         ...(dRes || []),
                         ...(tRes || []),
@@ -260,7 +274,13 @@ router.get('/api/hr/processing-lists', requireHRAccess, (req, res) => {
     }
 
     db.query(disSql, (err1, disRes) => {
-        db.query(travelSql, (err3, travelRes) => {
+        db.query(travelSql, async (err3, travelRes) => {
+            const [loans] = await db.promise().query(`
+                SELECT id, employee_id, employee_name, 'Loan Application' AS request_type,
+                       created_at, last_reminder_sent FROM loans
+                WHERE loan_type = 'Travel' AND status = 'Pending'
+            `).catch(() => [null]);
+            if (!loans) return res.status(500).json({ success: false, message: 'Unable to load Travel Loans.' });
             const mapItem = (r, tablePrefix, sourceTable) => {
                 const hasReminder = !!r.last_reminder_sent;
                 return {
@@ -275,6 +295,11 @@ router.get('/api/hr/processing-lists', requireHRAccess, (req, res) => {
             const approvals = (disRes || []).map(
                 r => mapItem(r, '2026', 'disbursements')
             );
+
+            // Travel Loan decisions always go through the P1 approver sequence.
+            for (const loan of loans) {
+                approvals.push({ ...mapItem(loan, 'LOAN', 'loans'), can_approve: false });
+            }
 
             const bookings = (travelRes || []).map(r => mapItem(r, '2026', 'travel'));
 

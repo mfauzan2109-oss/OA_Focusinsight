@@ -955,6 +955,7 @@
         </a>
 
         <nav class="nav-menu">
+            <a href="approval-history.html" class="nav-item"><i class='bx bx-history'></i><span>Approval History</span></a>
             <a href="dashboard.html" class="nav-item">
                 <i class='bx bx-grid-alt'></i>
                 <span>Dashboard</span>
@@ -1005,6 +1006,8 @@
                         <option value="Disbursement">Disbursement Application</option>
                         <option value="Travel">Travel Request</option>
                         <option value="Overtime">Overtime Claim</option>
+                        <option value="Loan">Travel Loan</option>
+                        <option value="Recruitment Requisition">Recruitment Requisition</option>
                         <option value="Hiring Approval">Hiring Approval</option>
                         <option value="Contract Renewal">Contract Renewal</option>
                         <option value="Payroll Payment Request">Payroll Payment Request</option>
@@ -1272,7 +1275,7 @@
         const bell = document.getElementById('notiBellBtn');
         const notices = document.getElementById('pendingNotices');
         const isApprovalWorkflow = type =>
-            ['hiring approval', 'contract renewal', 'payroll payment request'].includes(P1Details.kind(type));
+            ['hiring approval', 'contract renewal', 'payroll payment request', 'loan', 'recruitment requisition'].includes(P1Details.kind(type));
 
         function closeNotices() {
             notices.hidden = true;
@@ -1737,7 +1740,7 @@
                 detailFieldGridEl.className = requestType === 'Travel' ? 'detail-field-grid-sections' : 'detail-field-grid';
                 if (isApprovalWorkflow(requestType)) {
                     P1Details.renderFields(detailFieldGridEl, requestType, req);
-                } else {
+                } else if (!P1Details.renderOvertimeDays(detailFieldGridEl, req)) {
                     detailFieldGridEl.innerHTML = buildDetailFields(requestType, req);
                 }
 
@@ -1753,9 +1756,23 @@
                 if ((!attachments || attachments.length === 0) && req.supporting_document) {
                     attachments = [{ file_path: req.supporting_document, original_name: null }];
                 }
-                empBox.innerHTML = (attachments && attachments.length > 0)
-                    ? attachments.map((a, i) => `<div class="attachment-item"><i class="fa-solid fa-file-pdf"></i><a href="/${a.file_path}" target="_blank">${a.original_name || `Document ${i + 1}`}</a></div>`).join('')
-                    : '<div class="attachment-empty">No file attached.</div>';
+                empBox.replaceChildren();
+                for (const [index, file] of attachments.entries()) {
+                    const group = document.createElement('div');
+                    group.className = 'attachment-item';
+                    const icon = document.createElement('i');
+                    icon.className = 'fa-solid fa-file-pdf';
+                    const link = document.createElement('a');
+                    link.href = '/' + String(file.file_path || file.path).replace(/^[/\\]+/, '');
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = file.original_name || file.name || 'Document ' + (index + 1);
+                    group.append(icon, link);
+                    empBox.append(group);
+                }
+                if (!attachments.length) {
+                    empBox.innerHTML = '<div class="attachment-empty">No file attached.</div>';
+                }
 
                 // HR-side attachment: no backend field for this exists on any table
                 // yet, so this always shows empty. Flagging this in case a separate
