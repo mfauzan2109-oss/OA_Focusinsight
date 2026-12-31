@@ -110,7 +110,7 @@ router.get(
             const [records] = await db.promise().query(`
                 SELECT
                     id, requested_by, requester_position,
-                    department, request_date, payment_type,
+                    department, request_date, payment_type, classification,
                     payment_period, payee_name, employee_id,
                     gross_amount, payment_description,
                     bank_name, bank_account_number,

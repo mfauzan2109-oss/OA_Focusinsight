@@ -257,7 +257,7 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
         if (!payrollWorkflow.canAct(user, {
             approver_role: row.approver_role,
             status: row.step_status
-        })) {
+        }, row.requested_by)) {
             continue;
         }
 

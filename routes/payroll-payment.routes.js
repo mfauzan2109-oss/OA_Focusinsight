@@ -80,7 +80,7 @@ async function payrollDetails(req, res) {
             const [records] = await connection.query(`
                 SELECT
                     id, requested_by, requester_position,
-                    department, request_date, payment_type,
+                    department, request_date, payment_type, classification,
                     payment_period, payee_name, employee_id,
                     gross_amount, payment_description,
                     bank_name, bank_account_number,
@@ -154,7 +154,7 @@ async function payrollDetails(req, res) {
                     approval_steps: steps,
                 current_step: current || null,
                     can_approve: Boolean(
-                        current && canAct(actor, current)
+                        current && canAct(actor, current, record.requested_by)
                     )
                 },
                 approval_steps: steps
@@ -308,6 +308,121 @@ router.get(
                     ? 'Supporting document unavailable.'
                     : 'Unable to retrieve supporting document.'
             });
+        }
+    }
+);
+
+const { previewPayroll } = require('../utils/payroll-preview');
+
+router.post(
+    '/api/payroll-payment/preview',
+    requireLogin,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        // Preview is restricted to explicitly enabled
+        // payroll testing environments.
+        if (
+            process.env.PAYROLL_PREVIEW_ENABLED !== 'true' ||
+            process.env.DB_NAME !== 'oa_payroll_test'
+        ) {
+            return res.status(503).json({
+                success: false,
+                message: 'Payroll preview is not enabled.'
+            });
+        }
+
+        let connection;
+
+        try {
+            connection = await db.createDedicatedConnection();
+
+            const [[database]] = await connection.query(
+                'SELECT DATABASE() AS name'
+            );
+
+            if (database.name !== 'oa_payroll_test') {
+                return res.status(503).json({
+                    success: false,
+                    message: 'Invalid preview environment.'
+                });
+            }
+
+            const [actors] = await connection.query(`
+                SELECT user_id, department
+                FROM users
+                WHERE user_id = ?
+                LIMIT 1
+            `, [req.session.user.user_id]);
+
+            const actor = actors[0];
+
+            if (!actor) {
+                return res.status(401).json({
+                    success: false,
+                    message: 'Account not found.'
+                });
+            }
+
+            if (
+                String(actor.department || '')
+                    .trim().toLowerCase() !== 'hr'
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'HR access required.'
+                });
+            }
+
+            const body = req.body || {};
+
+            const result = await previewPayroll(
+                connection,
+                {
+                    employee_id: body.employee_id,
+                    payment_period: body.payment_period,
+                    payment_type: body.payment_type,
+                    classification: body.classification,
+                    gross_amount: body.gross_amount
+                }
+            );
+
+            return res.json({
+                success: true,
+                data: result
+            });
+
+        } catch (error) {
+            const status =
+                Number.isInteger(error.status) &&
+                error.status >= 400 &&
+                error.status <= 599
+                    ? error.status
+                    : 500;
+
+            console.warn(
+                'Payroll preview failed:',
+                error.code || status
+            );
+
+            return res.status(status).json({
+                success: false,
+                code: error.code &&
+                    error.code.startsWith('PAYROLL_')
+                        ? error.code
+                        : 'PAYROLL_PREVIEW_FAILED',
+                message: status < 500
+                    ? error.message
+                    : 'Payroll calculation unavailable.'
+            });
+        } finally {
+            if (connection) {
+                try {
+                    await connection.end();
+                } catch {
+                    connection.destroy();
+                }
+            }
         }
     }
 );

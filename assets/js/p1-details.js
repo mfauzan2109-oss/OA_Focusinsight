@@ -33,6 +33,7 @@ window.P1Details = (() => {
         ],
         'payroll payment request': [
             'payment_type',
+            'classification',
             'payment_period',
             'payee_name',
             'employee_id',

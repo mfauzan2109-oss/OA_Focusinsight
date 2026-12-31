@@ -71,8 +71,33 @@ async function buildPayrollWorkbook(report) {
         { label: 'Overtime Records', value: report.overtime.length },
         { label: 'Travel Records', value: report.travel.length },
         { label: 'Disbursement Records', value: report.disbursements.length },
+        ...Object.entries(report.payment_counts).map(([label, value]) => ({
+            label: label === 'Review' ? 'Check snapshot' : label, value
+        })),
+        { label: 'Matched paid net (RM)', value: Number(report.matched_paid_net) },
         { label: 'Report Type', value: 'Preliminary - not payable totals' }
     ]);
+
+    const amounts = [
+        ['Gross', 'gross_amount'], ['EPF employee', 'epf_amount'],
+        ['SOCSO employee', 'socso_amount'], ['EIS employee', 'eis_amount'],
+        ['PCB', 'tax_amount'], ['Net', 'net_pay'], ['EPF employer', 'epf_employer'],
+        ['SOCSO employer', 'socso_employer'], ['EIS employer', 'eis_employer']
+    ];
+    const payments = addSheet('Payments', [
+        ['Request ID', 'id', 14], ['Employee ID', 'employee_id', 18],
+        ['Payment type', 'payment_type', 20], ['Classification', 'classification', 26],
+        ['Approval', 'status', 16], ['Payment', 'payment_status', 16],
+        ['Payment date', 'actual_payment_date', 18], ['Deductions', 'reconciliation', 24],
+        ...amounts.map(([label, key]) => [label + ' (RM)', key, 24])
+    ], report.payments.map(row => ({
+        ...row,
+        payment_status: row.status === 'Approved' ? row.payment_status : 'N/A',
+        ...Object.fromEntries(amounts.map(([, key]) => [key,
+            row[key] == null ? null : Number(row[key])]))
+    })));
+    for (const [, key] of amounts) payments.getColumn(key).numFmt = '#,##0.00';
+    payments.autoFilter = 'A1:Q1';
 
     const common = [
         ['Request ID', 'id', 14],

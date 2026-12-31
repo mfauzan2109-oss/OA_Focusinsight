@@ -282,7 +282,48 @@
                 </div>
             </div>
 
-            <!-- BOTTOM ACTION BUTTONS -->
+            <!-- PAYROLL AND TAX INFORMATION -->
+            <div class="section-badge">
+                Payroll &amp; Tax Information
+            </div>
+
+            <section id="payrollProfileSection">
+                <div class="form-group">
+                    <label class="form-label" for="payrollYear">
+                        Assessment Year
+                    </label>
+                    <select id="payrollYear" class="form-input">
+                        <option value="2027">2027</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="button"
+                        id="loadPayrollProfile"
+                        class="btn-action-save">
+                        Load Payroll Profile
+                    </button>
+                </div>
+
+                <p id="payrollProfileStatus" role="status">
+                    Load the employee's payroll profile.
+                </p>
+
+                <div id="payrollProfileFields" hidden></div>
+
+                <div class="form-group">
+                    <button type="button"
+                        id="savePayrollProfile"
+                        class="btn-action-save"
+                        disabled>
+                        Save &amp; Verify Payroll Profile
+                    </button>
+                </div>
+
+                <div id="payrollSupportingRecords" hidden></div>
+            </section>
+
+<!-- BOTTOM ACTION BUTTONS -->
             <div class="bottom-actions">
                 <a href="user-management.html" class="btn-action-back">Back</a>
                 <button type="submit" class="btn-action-save">Save</button>
@@ -337,6 +378,7 @@
             };
         })();
     </script>
+    <script src="../assets/js/hr/employee-payroll-profile.js"></script>
     <script src="/assets/js/session-guard.js"></script>
 </body>
 

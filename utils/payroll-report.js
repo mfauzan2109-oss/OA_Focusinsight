@@ -91,7 +91,52 @@ async function getPayrollReport(connection, month) {
         ORDER BY employee_id, created_at, id
     `, params);
 
+    // Payroll is grouped by calculation month. The existing claim cutoff remains separate.
+    const [payments] = await connection.query(`
+        SELECT p.id, p.employee_id, p.payment_type, p.classification,
+               p.status, p.payment_status, p.actual_payment_date, p.gross_amount,
+               p.epf_amount, p.socso_amount, p.eis_amount, p.tax_amount, p.net_pay,
+               s.epf_employer, s.socso_employer, s.eis_employer,
+               CASE WHEN s.id IS NULL THEN 'Missing snapshot'
+                    WHEN m.employee_id = p.employee_id
+                     AND DATE_FORMAT(m.payroll_month,'%Y-%m') = p.payment_period
+                     AND s.calculation_version <= m.calculation_version
+                     AND (SELECT COUNT(*) FROM payroll_calculation_snapshots ss
+                          WHERE ss.payroll_payment_id = p.id) = 1
+                     AND (p.payment_status <> 'Paid' OR (p.status = 'Approved' AND
+                          DATE_FORMAT(p.actual_payment_date, '%Y-%m') = p.payment_period))
+                     AND s.gross_amount = p.gross_amount AND s.net_pay = p.net_pay
+                     AND s.epf_employee = p.epf_amount AND s.socso_employee = p.socso_amount
+                     AND s.eis_employee = p.eis_amount AND s.pcb_amount = p.tax_amount
+                     AND s.gross_amount = s.net_pay + s.epf_employee + s.socso_employee +
+                         s.eis_employee + s.pcb_amount THEN 'Matched'
+                    ELSE 'Review' END AS reconciliation
+        FROM payroll_payment_requests p
+        LEFT JOIN payroll_calculation_snapshots s ON s.payroll_payment_id = p.id
+          AND s.calculation_version = (SELECT MAX(ss.calculation_version)
+            FROM payroll_calculation_snapshots ss WHERE ss.payroll_payment_id = p.id)
+        LEFT JOIN payroll_monthly_records m ON m.id = s.monthly_record_id
+        WHERE p.payment_period = ?
+        ORDER BY p.employee_id, p.id
+    `, [month]);
+    const counts = { Pending: 0, Rejected: 0, Approved: 0, Unpaid: 0, Paid: 0, Review: 0 };
+    let paidNet = 0;
+    for (const row of payments) {
+        if (['Pending', 'Rejected', 'Approved'].includes(row.status)) counts[row.status]++;
+        if (row.reconciliation !== 'Matched') counts.Review++;
+        if (row.status === 'Approved') {
+            if (row.payment_status === 'Unpaid') counts.Unpaid++;
+            if (row.payment_status === 'Paid') {
+                counts.Paid++;
+                if (row.reconciliation === 'Matched') paidNet += Math.round(Number(row.net_pay) * 100);
+            }
+        }
+    }
+
     return {
+        payments,
+        payment_counts: counts,
+        matched_paid_net: (paidNet / 100).toFixed(2),
         period,
         overtime,
         travel,

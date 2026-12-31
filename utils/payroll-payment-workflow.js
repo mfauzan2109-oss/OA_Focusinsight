@@ -20,7 +20,8 @@ function isHR(user) {
         .includes(norm(user.department));
 }
 
-function canAct(user, step) {
+function canAct(user, step, requesterId) {
+    if (requesterId && norm(user?.user_id) === norm(requesterId)) return false;
     if (!user || !step || step.status !== 'Pending') {
         return false;
     }
@@ -61,6 +62,8 @@ async function savePayrollWithWorkflow({
     let started = false;
 
     try {
+        // Read the latest committed YTD after waiting for the employee lock.
+        await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         await connection.beginTransaction();
         started = true;
 
@@ -93,7 +96,7 @@ async function savePayrollWithWorkflow({
                 status: 'Pending'
             };
 
-            if (!users.some(user => canAct(user, step))) {
+            if (!users.some(user => canAct(user, step, actor.user_id))) {
                 throw problem(
                     409,
                     `No eligible ${role} configured.`

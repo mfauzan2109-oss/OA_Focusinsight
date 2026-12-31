@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ['Employee Name', record.payee_name],
             ['Employee ID', record.employee_id],
             ['Payment Type', record.payment_type],
+            ['Classification', record.classification || 'Legacy record'],
             ['Payment Period', record.payment_period],
             ['Gross Amount', money(record.gross_amount)],
             ['EPF', money(record.epf_amount)],

@@ -65,6 +65,12 @@ function validatePayroll(body) {
         throw problem(400, 'Invalid payment type.');
     }
 
+    const classification = require('./payroll-payment-classification')
+        .resolvePaymentClassification(paymentType, body.classification);
+    if (classification === 'OfficialParkingCost' && body.receipt_verified !== 'true') {
+        throw problem(422, 'Confirm the exact official parking expense against the receipt.');
+    }
+
     const paymentPeriod = requiredText(
         body.payment_period, 'payment period', 20
     );
@@ -86,8 +92,8 @@ function validatePayroll(body) {
         20
     );
 
-    if (!validDate(paymentDate)) {
-        throw problem(400, 'Invalid requested payment date.');
+    if (!validDate(paymentDate) || paymentDate.slice(0, 7) !== paymentPeriod) {
+        throw problem(400, 'Requested payment date must be in the payroll month.');
     }
 
     const submissionKey = String(body.submission_key || '').trim();
@@ -101,6 +107,7 @@ function validatePayroll(body) {
         ic_number: icNumber || null,
         payee_name: requiredText(body.payee_name, 'payee name', 100),
         payment_type: paymentType,
+        classification,
         payment_period: paymentPeriod,
         gross_amount: Number(grossText).toFixed(2),
         payment_description: requiredText(
@@ -132,10 +139,10 @@ async function verifyPayee(connection, data) {
     const [employees] = await connection.query(`
         SELECT user_id, name, department, position
         FROM users
-        WHERE LOWER(TRIM(user_id)) = ?
+        WHERE user_id = ?
         LIMIT 2
-        FOR SHARE
-    `, [data.employee_id.toLowerCase()]);
+        FOR UPDATE
+    `, [data.employee_id]);
 
     if (!employees.length) {
         throw problem(404, 'Employee not found.');
@@ -320,7 +327,7 @@ async function decidePayroll({
             throw problem(409, 'Invalid approval sequence.');
         }
 
-        if (!workflow.canAct(actor, current)) {
+        if (!workflow.canAct(actor, current, record.requested_by)) {
             throw problem(403, 'You cannot approve this step.');
         }
 

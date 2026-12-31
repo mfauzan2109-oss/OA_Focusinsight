@@ -394,9 +394,19 @@ cron.schedule('0 9 * * *', async () => {
     }
 })();
 
+async function requireCurrentPayrollHR(req, res, next) {
+    const [[actor]] = await db.promise().query(
+        'SELECT department FROM users WHERE user_id = ?', [req.session.user.user_id]
+    );
+    if (!require('../utils/payroll-payment-workflow').isHR(actor)) {
+        return res.status(403).json({ success: false, message: 'HR access required.' });
+    }
+    next();
+}
+
 const { getPayrollReport } = require('../utils/payroll-report');
 
-router.get('/api/hr/payroll-report', requireHRAccess, async (req, res) => {
+router.get('/api/hr/payroll-report', requireHRAccess, requireCurrentPayrollHR, async (req, res) => {
     res.set('Cache-Control', 'no-store');
 
     try {
@@ -409,6 +419,7 @@ router.get('/api/hr/payroll-report', requireHRAccess, async (req, res) => {
             success: true,
             data: report,
             counts: {
+                payments: report.payments.length,
                 overtime: report.overtime.length,
                 travel: report.travel.length,
                 disbursements: report.disbursements.length
@@ -434,7 +445,7 @@ router.get('/api/hr/payroll-report', requireHRAccess, async (req, res) => {
 
 const { buildPayrollWorkbook } = require('../utils/payroll-report-excel');
 
-router.get('/api/hr/payroll-report/download', requireHRAccess, async (req, res) => {
+router.get('/api/hr/payroll-report/download', requireHRAccess, requireCurrentPayrollHR, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.set('X-Content-Type-Options', 'nosniff');
 

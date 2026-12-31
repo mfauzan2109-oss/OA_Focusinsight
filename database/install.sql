@@ -17,6 +17,21 @@ SOURCE sql/manpower_outsourcing_requests.sql;
 SOURCE sql/payroll_payment_requests.sql;
 SOURCE sql/payroll_payment_integration.sql;
 SOURCE sql/payroll_payment_processing.sql;
+SOURCE sql/payroll_employee_profiles.sql;
+SOURCE sql/employee_tax_profiles.sql;
+SOURCE sql/payroll_tp1_claims.sql;
+SOURCE sql/payroll_tp3_records.sql;
+SOURCE sql/payroll_zakat_records.sql;
+SOURCE sql/payroll_monthly_records.sql;
+SOURCE sql/payroll_monthly_index.sql;
+SOURCE sql/payroll_classification.sql;
+SOURCE sql/payroll_calculation_snapshots.sql;
+SOURCE sql/payroll_contribution_rates.sql;
+SOURCE sql/payroll_skbbk_integration.sql;
+SOURCE sql/payroll_epf_rates_2025_10.sql;
+SOURCE sql/payroll_socso_rates.sql;
+SOURCE sql/payroll_eis_rates.sql;
+SOURCE sql/payroll_skbbk_rates.sql;
 SOURCE sql/printing_production_requests.sql;
 SOURCE sql/probation_confirmations.sql;
 SOURCE sql/recruitment_requests.sql;
@@ -51,3 +66,6 @@ SOURCE database/p1_overtime_workflow.sql;
 SOURCE database/p1_probation_workflow.sql;
 SOURCE database/p1_resignation_workflow.sql;
 SOURCE database/p1_salary_adjustment_workflow.sql;
+
+-- Payroll overtime source tracking
+SOURCE sql/payroll_overtime_sources.sql;

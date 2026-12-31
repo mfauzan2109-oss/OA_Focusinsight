@@ -1685,6 +1685,7 @@
                     const fields = [
                         ['Payee', req.payee_name],
                         ['Payment Type', req.payment_type],
+                        ['Classification', req.classification || 'Legacy record'],
                         ['Gross Amount', amount],
                         ['Payment Period', req.payment_period]
                     ];

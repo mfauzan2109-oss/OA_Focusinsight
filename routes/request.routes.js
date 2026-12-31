@@ -204,11 +204,7 @@ router.post('/api/submit-overtime', upload.none(), (req, res) => {
 // Contract Renewal submission is handled by
 // routes/contract-renewal.routes.js.
 
-// Simplified statutory approximations (Malaysia). NOTE: these are simplified
-// flat-rate approximations for display/record purposes only - they are not a
-// substitute for the official EPF/PERKESO/LHDN contribution tables, which are
-// bracket-based and depend on age, citizenship, and other factors. Verify
-// against current official tables before relying on this for actual payroll.
+// Preview and submission use the same test-gated statutory engine.
 const { requireHRAccess } = require('../middleware/auth');
 const payrollUpload = require('../middleware/payroll-payment-upload');
 
@@ -222,8 +218,9 @@ const {
 } = require('../utils/payroll-payment-workflow');
 
 const {
-    calculateStatutoryDeductions
-} = require('../utils/payroll-statutory-deductions');
+    preparePayrollCalculation,
+    persistPayrollCalculation
+} = require('../utils/payroll-engine-adapter');
 
 router.post(
     '/api/submit-payroll-payment',
@@ -247,16 +244,36 @@ router.post(
                 saveRequest: async (connection, { actor }) => {
                     const payroll = await verifyPayee(connection, data);
 
-                    const deductions =
-                        await calculateStatutoryDeductions(
-                            connection,
-                            payroll
+                    const [[database]] = await connection.query(
+                        'SELECT DATABASE() AS name'
+                    );
+
+                    if (
+                        process.env.PAYROLL_SUBMISSION_ENABLED !== 'true' ||
+                        process.env.DB_NAME !== 'oa_payroll_test' ||
+                        database.name !== 'oa_payroll_test'
+                    ) {
+                        const error = new Error(
+                            'Payroll calculation is not enabled for submission.'
                         );
+
+                        error.status = 503;
+                        error.code = 'PAYROLL_CALCULATION_UNAVAILABLE';
+                        throw error;
+                    }
+
+                    const prepared =
+                        await preparePayrollCalculation(
+                            connection,
+                            { ...payroll, receipt_verified: req.body.receipt_verified === 'true' }
+                        );
+
+                    const deductions = prepared.deductions;
 
                     const attachment =
                         `private_uploads/payroll-payment/${req.file.filename}`;
 
-                    return connection.query(`
+                    const inserted = await connection.query(`
                         INSERT INTO payroll_payment_requests SET ?
                     `, [{
                         requested_by: actor.user_id,
@@ -278,6 +295,16 @@ router.post(
                         status: 'Pending',
                         payment_status: 'Unpaid'
                     }]);
+
+                    const paymentId = inserted[0].insertId;
+
+                    await persistPayrollCalculation(
+                        connection,
+                        paymentId,
+                        prepared
+                    );
+
+                    return inserted;
                 }
             });
 

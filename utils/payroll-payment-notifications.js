@@ -33,7 +33,7 @@ async function recordEvents(
         };
 
         for (const user of users) {
-            if (canAct(user, pendingStep)) {
+            if (canAct(user, pendingStep, requesterId)) {
                 rows.push([
                     requestId,
                     user.user_id,
@@ -101,7 +101,7 @@ async function inbox(connection, userId) {
                 !canAct(row, {
                     status: row.step_status,
                     approver_role: row.approver_role
-                })) {
+                }, row.requested_by)) {
                 continue;
             }
         } else if (row.kind === 'outcome') {

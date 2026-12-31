@@ -96,7 +96,9 @@ async function confirmPayment({
         }
 
         const [records] = await connection.query(`
-            SELECT id, status, payment_status
+            SELECT id, status, payment_status, employee_id, payment_period,
+                   payment_type, classification, gross_amount, epf_amount, socso_amount,
+                   eis_amount, tax_amount, net_pay
             FROM payroll_payment_requests
             WHERE id = ?
             FOR UPDATE
@@ -115,6 +117,36 @@ async function confirmPayment({
         if (record.payment_status !== 'Unpaid') {
             throw problem(409, 'Payment has already been confirmed.');
         }
+
+        if (date.slice(0, 7) !== record.payment_period) {
+            throw problem(409, 'Payment date must match the calculated payroll month.');
+        }
+        const [snapshots] = await connection.query(`
+            SELECT s.*, m.employee_id, DATE_FORMAT(m.payroll_month,'%Y-%m-%d') AS month_date,
+                   m.calculation_version AS month_version
+            FROM payroll_calculation_snapshots s
+            JOIN payroll_monthly_records m ON m.id = s.monthly_record_id
+            WHERE s.payroll_payment_id = ? FOR UPDATE
+        `, [requestId]);
+        if (snapshots.length !== 1) throw problem(409, 'Reconcile the calculation before payment.');
+        const snapshot = snapshots[0];
+        if (snapshot.calculation_version !== snapshot.month_version) {
+            throw problem(409, 'The payment is not the latest monthly calculation.');
+        }
+        require('./payroll-snapshot-integrity').validateHistoricalSnapshot(record, snapshot, {
+            id: snapshot.monthly_record_id, employee_id: snapshot.employee_id,
+            payroll_month: snapshot.month_date, calculation_version: snapshot.month_version
+        });
+        const [conflicts] = await connection.query(`
+            SELECT id FROM payroll_payment_requests
+            WHERE employee_id = ? AND id <> ? AND status <> 'Rejected'
+              AND payment_period >= ?
+              AND (payment_period > ? OR status <> 'Approved' OR payment_status <> 'Paid'
+                   OR actual_payment_date IS NULL OR actual_payment_date > ?
+                   OR DATE_FORMAT(actual_payment_date, '%Y-%m') <> payment_period)
+            LIMIT 1 FOR UPDATE
+        `, [record.employee_id, requestId, date.slice(0, 4) + '-01', record.payment_period, date]);
+        if (conflicts.length) throw problem(409, 'Resolve payment chronology before confirming.');
 
         const [steps] = await connection.query(`
             SELECT step_order, approver_role, status

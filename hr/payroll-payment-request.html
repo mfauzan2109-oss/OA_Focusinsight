@@ -106,6 +106,7 @@
                                 <label for="paymentType">Payment Type<span class="req">*</span></label>
                                 <select id="paymentType" required>
                                     <option value="">Select type</option>
+                                    <option value="Salary">Salary</option>
                                     <option value="Casual Wages">Casual Wages</option>
                                     <option value="Allowance">Allowance</option>
                                     <option value="Overtime">Overtime</option>
@@ -119,12 +120,20 @@
                                 <input type="month" id="paymentPeriod" required>
                             </div>
                             <div class="input-group form-full">
+                                <label for="paymentClass">Calculation basis<span class="req">*</span></label>
+                                <select id="paymentClass" required></select>
+                                <span class="helper-text">Select one verified component. Split mixed payments. Refer unlisted exemptions to HR.</span>
+                                <div id="parkingEvidence" hidden>
+                                    <label><input id="receiptVerified" type="checkbox"> I verified the attached receipt for the exact official-duty parking cost, with no private use or markup.</label>
+                                </div>
+                            </div>
+                            <div class="input-group form-full">
                                 <label for="payeeName">Employee / Payee Name<span class="req">*</span></label>
                                 <input type="text" id="payeeName" placeholder="Full name" required>
                             </div>
                             <div class="input-group">
                                 <label for="employeeId">Employee ID</label>
-                                <input type="text" id="employeeId" placeholder="e.g. EMP891 (leave blank if none)">
+                                <input type="text" id="employeeId" placeholder="Employee ID for verified payroll" required>
                                 <span class="helper-text" id="employeeLookupStatus"></span>
                             </div>
                             <div class="input-group">
@@ -134,7 +143,7 @@
                             <div class="input-group">
                                 <label for="icNumber">IC No.</label>
                                 <input type="text" id="icNumber" placeholder="e.g. 900101-14-5678" inputmode="numeric" maxlength="14" autocomplete="off">
-                                <span class="helper-text" id="identifierHint">Enter an Employee ID or an IC No. (for interns without an Employee ID)</span>
+                                <span class="helper-text" id="identifierHint">A verified employee profile is required for automatic deductions.</span>
                             </div>
                             <div class="input-group form-full">
                                 <label for="paymentDescription">Payment Description<span class="req">*</span></label>
@@ -143,7 +152,49 @@
                         </div>
                     </div>
 
-                    <!-- BANK & PAYMENT INFORMATION -->
+                    <div class="form-section" id="overtimeSourceSection" hidden>
+    <h3 class="form-section-title">
+        Approved Overtime Sources
+    </h3>
+
+    <div class="form-grid-2">
+        <div class="input-group">
+            <label for="overtimeSourceMonth">
+                Overtime Source Month
+            </label>
+            <input type="month" id="overtimeSourceMonth">
+        </div>
+
+        <div class="input-group">
+            <label>Available Approved Claims</label>
+            <input type="text" id="overtimeSourceTotal"
+                   value="RM 0.00" readonly>
+        </div>
+
+        <div class="input-group form-full">
+            <button type="button"
+                    class="form-btn btn-cancel"
+                    id="loadOvertimeSources">
+                Refresh Approved Claims
+            </button>
+
+            <p id="overtimeSourceStatus"
+               class="helper-text"
+               role="status"
+               aria-live="polite"></p>
+
+            <div id="overtimeSourceList"></div>
+
+            <p class="helper-text">
+                Source claims are displayed for review only.
+                Automatic payment linking requires verified
+                wage classification.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- BANK & PAYMENT INFORMATION -->
                     <div class="form-section">
                         <h3 class="form-section-title">Bank &amp; Payment Information</h3>
                         <div class="form-grid-2">
@@ -191,6 +242,7 @@
                         </div>
                     </div>
 
+                    <p id="payrollPreviewStatus" role="status" aria-live="polite" class="helper-text"></p>
                     <!-- Payment Summary removed from the page. Hidden placeholders stay only so the
                          existing payroll-payment-request.js (which still reads these ids) does not error. -->
                     <div style="display:none" aria-hidden="true">
@@ -215,6 +267,7 @@
     </main>
 
     <script src="../assets/js/hr/payroll-payment-request.js"></script>
+<script src="../assets/js/hr/payroll-overtime-sources.js"></script>
 
 <script src="/assets/js/session-guard.js"></script>
 </body>
