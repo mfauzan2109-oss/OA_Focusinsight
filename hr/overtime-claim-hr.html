@@ -845,21 +845,23 @@
         fetchNotifications();
         setInterval(fetchNotifications, 5000);
 
-        let userBasicSalary = 3500;   // fallback when the profile has no salary
+        let userBasicSalary = 0;
         let isExempt = false;
 
         try {
             const res = await fetch(`/api/profile/${userId}`);
             const resData = await res.json();
             if (resData.success && resData.data) {
-                userBasicSalary = parseFloat(resData.data.basic_salary ?? resData.data.salary) || 3500;
+                userBasicSalary = parseFloat(resData.data.basic_salary ?? resData.data.salary) || 0;
                 // Business rule: EXEMP (managerial/professional) employees cannot claim OT
                 const empPosition = (resData.data.position || position || '').toLowerCase();
                 isExempt = /manager|head|hod|ceo|director|supervisor|lead|executive|professional/i.test(empPosition);
             }
         } catch (e) {
-            console.warn('Salary fallback active.');
+            console.warn('Unable to load basic salary.');
         }
+
+        document.getElementById('basicSalary').value = 'RM ' + userBasicSalary.toFixed(2);
 
         const form = document.getElementById('hrOvertimeForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -1175,6 +1177,30 @@
             let t15 = 0, t20 = 0, pay15 = 0, pay20 = 0, brk = 0;
             let meal = 0, night = 0, aft = 0, mealAmt = 0, nightAmt = 0, aftAmt = 0;
             sheetBody.querySelectorAll('tr[data-date]').forEach(tr => {
+
+                const key = tr.dataset.date;
+                const from = document.getElementById('from_' + key);
+                const to = document.getElementById('to_' + key);
+                const nightBox = document.getElementById('night_' + key);
+                const afternoonBox = document.getElementById('aft_' + key);
+
+                const initial = calcRow(tr);
+
+                const validOT = Boolean(
+                    from.value &&
+                    to.value &&
+                    from.value !== to.value &&
+                    initial.payableHours > 0
+                );
+
+                for (const box of [nightBox, afternoonBox]) {
+                    box.disabled = !validOT;
+
+                    if (!validOT) {
+                        box.checked = false;
+                    }
+                }
+
                 const r = calcRow(tr);
                 if (r.totalHours > 0) {
                     if (r.isHoliday) { t20 += r.payableHours; pay20 += r.otPayment; }

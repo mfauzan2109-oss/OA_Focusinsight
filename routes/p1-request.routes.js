@@ -395,8 +395,8 @@ router.post(
             `;
 
             const roles = [
-                'Project Manager',
                 'Head of Department',
+                'Project Manager',
                 'VGM'
             ];
 
