@@ -225,6 +225,10 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
 
     combined.push(...contractRenewalRequests);
 
+    combined.push(
+        ...await require('../utils/manpower-outsourcing-workflow').queue(connection, user)
+    );
+
     const payrollWorkflow = require('../utils/payroll-payment-workflow');
 
     const [payrollPaymentRequests] = await connection.query(`

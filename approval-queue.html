@@ -1354,6 +1354,26 @@
                                   <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                               </div>
                           `;
+                if (item.type === 'Manpower Outsourcing' && item.kind === 'cc') {
+                  notiItem.removeAttribute('href');
+                  notiItem.setAttribute('role', 'note');
+                  notiItem.style.cursor = 'default';
+
+                  const titleElement = notiItem.querySelector('.noti-card-title');
+
+                  if (titleElement) {
+                    titleElement.textContent =
+                      'CC: Manpower Outsourcing (' + (item.form_no || '') + ')';
+                  }
+
+                  const messageElement = notiItem.querySelector('.noti-card-formno');
+
+                  if (messageElement) {
+                    messageElement.textContent =
+                      'Request approved. For your information only.';
+                  }
+                }
+
                 notiList.appendChild(notiItem);
               });
             }

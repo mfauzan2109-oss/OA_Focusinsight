@@ -356,11 +356,22 @@ WHERE LOWER(s.acted_by) = LOWER(?)
         WHERE LOWER(s.acted_by) = LOWER(?)
           AND s.status IN ('Approved', 'Rejected')
 
+        UNION ALL
+
+        SELECT CONCAT('REQ-MANPOWER-', r.id), r.id, 'Manpower Outsourcing',
+            r.requester_id, r.requested_by, r.requester_department,
+            NULL, r.created_at,
+            s.status, s.acted_at, s.remarks, s.step_order, s.approver_role
+        FROM manpower_outsourcing_requests r
+        JOIN manpower_outsourcing_steps s ON s.request_id = r.id
+        WHERE LOWER(s.acted_by) = LOWER(?)
+          AND s.status IN ('Approved', 'Rejected')
+
     ) history
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(13).fill(actorUserId);
+            const params = Array(14).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(

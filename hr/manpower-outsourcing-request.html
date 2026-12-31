@@ -715,7 +715,13 @@
             window.location.href = 'my-request-hr.html';
         });
 
+        const manpowerSubmissionKey = Array.from(
+            crypto.getRandomValues(new Uint8Array(16)),
+            byte => byte.toString(16).padStart(2, '0')
+        ).join('');
+
         document.getElementById('btnSubmit').addEventListener('click', async () => {
+            if (document.getElementById('btnSubmit').disabled) return;
             const invalidPos = positions.find(p => !p.jobTitle || !p.numWorkers || !p.startDate || !p.endDate || !p.period);
             if (invalidPos) {
                 alert('Please fill in all required fields (marked *) for every position before submitting.');
@@ -723,6 +729,7 @@
             }
 
             const payload = {
+                submission_key: manpowerSubmissionKey,
                 requested_by: username,
                 requester_id: formattedUserId,
                 requester_department: department || 'General',
@@ -756,10 +763,22 @@
             btnSubmit.textContent = 'Submitting...';
 
             try {
+                const formData = new FormData();
+                formData.append('payload', JSON.stringify(payload));
+
+                positions.forEach((p, index) => {
+                    if (p.supportingDocumentFile) {
+                        formData.append(
+                            'document_' + index,
+                            p.supportingDocumentFile
+                        );
+                    }
+                });
+
                 const res = await fetch('/api/submit-manpower-outsourcing', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    // Browser sets multipart Content-Type automatically.
+                    body: formData
                 });
                 const result = await res.json();
 

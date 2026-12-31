@@ -2617,6 +2617,98 @@
 
             if (!workflow) container.innerHTML = fieldsHTML;
 
+            // Manpower Outsourcing position details
+            if (/manpower|outsourc/i.test(lowerType)) {
+                calcBlock.style.display = 'none';
+                container.replaceChildren();
+
+                P1Details.renderTimeline(
+                    timelineStage1,
+                    data.approval_steps
+                );
+
+                const fields = [
+                    ['outsourcing_agency', 'Outsourcing Agency'],
+                    ['job_title', 'Job Title'],
+                    ['start_date', 'Start Date'],
+                    ['end_date', 'End Date'],
+                    ['period', 'Period'],
+                    ['num_workers', 'Number of Workers'],
+                    ['working_hours', 'Working Hours'],
+                    ['work_location', 'Work Location'],
+                    ['reason_for_outsourcing', 'Reason for Outsourcing'],
+                    ['job_description', 'Job Description'],
+                    ['key_responsibilities', 'Key Responsibilities'],
+                    ['min_qualification', 'Minimum Qualification'],
+                    ['required_skills', 'Required Skills'],
+                    ['required_experience', 'Required Experience'],
+                    ['est_monthly_cost_per_worker', 'Monthly Cost per Worker'],
+                    ['est_monthly_manpower_cost', 'Monthly Manpower Cost'],
+                    ['budget_cost_center', 'Budget / Cost Center'],
+                    ['estimated_cost', 'Estimated Cost'],
+                    ['request_priority', 'Request Priority']
+                ];
+
+                const positions = Array.isArray(data.positions)
+                    ? data.positions : [];
+
+                positions.forEach((position, index) => {
+                    const heading = document.createElement('div');
+                    heading.className = 'form-group';
+                    heading.style.gridColumn = '1 / -1';
+
+                    const title = document.createElement('label');
+                    title.style.fontWeight = '700';
+                    title.textContent = 'Position ' + (index + 1);
+
+                    heading.appendChild(title);
+                    container.appendChild(heading);
+
+                    fields.forEach(([key, label]) => {
+                        const group = document.createElement('div');
+                        group.className = 'form-group';
+
+                        const fieldLabel = document.createElement('label');
+                        fieldLabel.textContent = label;
+
+                        const value = document.createElement('div');
+                        value.className = 'form-control-static';
+                        value.style.whiteSpace = 'pre-wrap';
+                        value.style.overflowWrap = 'anywhere';
+
+                        value.textContent =
+                            position[key] == null || position[key] === ''
+                                ? '—' : String(position[key]);
+
+                        group.append(fieldLabel, value);
+                        container.appendChild(group);
+                    });
+
+                    if (position.document_url &&
+                        /^\/api\/manpower-outsourcing\/\d+\/documents\/\d+$/.test(position.document_url)) {
+
+                        const group = document.createElement('div');
+                        group.className = 'form-group';
+
+                        const label = document.createElement('label');
+                        label.textContent = 'Supporting Document';
+
+                        const link = document.createElement('a');
+                        link.href = position.document_url;
+                        link.textContent = position.supporting_document ||
+                            'Download supporting document';
+
+                        group.append(label, link);
+                        container.appendChild(group);
+                    }
+                });
+
+                document.getElementById('req-reason').textContent =
+                    positions.map(p => p.reason_for_outsourcing)
+                        .filter(Boolean).join('\n') ||
+                    'No description provided.';
+            }
+
             if (['job transfer', 'job-transfer', 'job_transfer'].includes(lowerType)) {
                 calcBlock.style.display = 'none';
                 container.style.gridColumn = '1 / -1';
