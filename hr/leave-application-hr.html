@@ -1266,13 +1266,19 @@
         // Public holidays excluded — loaded once from the server so the
         // day count shown here matches what /api/submit-leave will accept.
         let publicHolidaySet = new Set();
+        let holidayCalendarReady = false;
         async function loadPublicHolidays() {
             try {
                 const res = await fetch('/api/public-holidays');
                 const result = await res.json();
-                if (result.success && Array.isArray(result.data)) {
-                    publicHolidaySet = new Set(result.data.map(h => h.holiday_date));
+                if (!res.ok || !result.success || !Array.isArray(result.data)) {
+                    throw new Error('Holiday calendar unavailable.');
                 }
+
+                publicHolidaySet = new Set(result.data.map(h => h.holiday_date));
+                holidayCalendarReady = true;
+                entryRows().forEach(tr => refreshRow(tr));
+                refreshTotals();
             } catch (err) {
                 console.error('Public holiday load failed:', err);
             }
@@ -1310,7 +1316,9 @@
             const s = new Date(start);
             const e = new Date(end);
             if (e < s) return 0;
-            if (dayType === 'half-am' || dayType === 'half-pm') return start === end ? 0.5 : 0;
+            if (dayType === 'half-am' || dayType === 'half-pm') {
+                return start === end && !isPublicHoliday(s) ? 0.5 : 0;
+            }
             return countBusinessDays(s, e);
         }
 
@@ -1545,6 +1553,14 @@
 
         document.getElementById('leaveForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+
+            if (!holidayCalendarReady) {
+                alert('Holiday calendar unavailable. Please reload the page and try again.');
+                return;
+            }
+
+            entryRows().forEach(tr => refreshRow(tr));
+            refreshTotals();
 
             const incomplete = entryRows().filter(tr => {
                 const f = rowFields(tr);

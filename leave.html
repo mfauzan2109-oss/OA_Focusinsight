@@ -1185,6 +1185,33 @@
             return day === 0 || day === 6;
         }
 
+        let publicHolidaySet = new Set();
+        let holidayCalendarReady = false;
+        async function loadPublicHolidays() {
+            try {
+                const res = await fetch('/api/public-holidays');
+                const result = await res.json();
+                if (!res.ok || !result.success || !Array.isArray(result.data)) {
+                    throw new Error('Holiday calendar unavailable.');
+                }
+
+                publicHolidaySet = new Set(result.data.map(h => h.holiday_date));
+                holidayCalendarReady = true;
+                entryRows().forEach(tr => refreshRow(tr));
+                refreshTotals();
+            } catch (err) {
+                console.error('Public holiday load failed:', err);
+            }
+        }
+        loadPublicHolidays();
+
+        function isPublicHoliday(date) {
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            return publicHolidaySet.has(`${yyyy}-${mm}-${dd}`);
+        }
+
         function countBusinessDays(start, end) {
             let count = 0;
             const cursor = new Date(start);
@@ -1192,7 +1219,7 @@
             const endClamped = new Date(end);
             endClamped.setHours(0, 0, 0, 0);
             while (cursor <= endClamped) {
-                if (!isWeekend(cursor)) count++;
+                if (!isWeekend(cursor) && !isPublicHoliday(cursor)) count++;
                 cursor.setDate(cursor.getDate() + 1);
             }
             return count;
@@ -1209,7 +1236,9 @@
             const s = new Date(start);
             const e = new Date(end);
             if (e < s) return 0;
-            if (dayType === 'half-am' || dayType === 'half-pm') return start === end ? 0.5 : 0;
+            if (dayType === 'half-am' || dayType === 'half-pm') {
+                return start === end && !isPublicHoliday(s) ? 0.5 : 0;
+            }
             return countBusinessDays(s, e);
         }
 
@@ -1444,6 +1473,14 @@
 
         document.getElementById('leaveForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+
+            if (!holidayCalendarReady) {
+                alert('Holiday calendar unavailable. Please reload the page and try again.');
+                return;
+            }
+
+            entryRows().forEach(tr => refreshRow(tr));
+            refreshTotals();
 
             const incomplete = entryRows().filter(tr => {
                 const f = rowFields(tr);

@@ -36,14 +36,20 @@ function isWeekend(date) {
     return day === 0 || day === 6;
 }
 
-function countBusinessDays(start, end) {
+function countBusinessDays(start, end, holidays = new Set()) {
     let count = 0;
-    const cursor = new Date(start);
+    const cursor = new Date(`${start}T00:00:00`);
     cursor.setHours(0, 0, 0, 0);
-    const endClamped = new Date(end);
+    const endClamped = new Date(`${end}T00:00:00`);
     endClamped.setHours(0, 0, 0, 0);
     while (cursor <= endClamped) {
-        if (!isWeekend(cursor)) count++;
+        const dateKey = [
+            cursor.getFullYear(),
+            String(cursor.getMonth() + 1).padStart(2, '0'),
+            String(cursor.getDate()).padStart(2, '0')
+        ].join('-');
+
+        if (!isWeekend(cursor) && !holidays.has(dateKey)) count++;
         cursor.setDate(cursor.getDate() + 1);
     }
     return count;

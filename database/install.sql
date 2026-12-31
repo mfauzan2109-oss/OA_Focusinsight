@@ -73,3 +73,5 @@ SOURCE database/p1_salary_adjustment_workflow.sql;
 
 -- Payroll overtime source tracking
 SOURCE sql/payroll_overtime_sources.sql;
+
+SOURCE sql/public_holidays.sql;

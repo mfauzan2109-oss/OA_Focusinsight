@@ -56,7 +56,7 @@ function normalizeLeaveDayType(value) {
     return null;
 }
 
-function calculateLeaveEntry(entry) {
+function calculateLeaveEntry(entry, holidays) {
     const startDate = String(
         entry.start_date ??
         entry.start ??
@@ -117,6 +117,10 @@ function calculateLeaveEntry(entry) {
             );
         }
 
+        if (holidays.has(startDate)) {
+            throw new Error('Half Day leave cannot fall on a public holiday.');
+        }
+
         duration = 0.5;
 
     } else if (dayType === '24hr') {
@@ -128,7 +132,8 @@ function calculateLeaveEntry(entry) {
     } else {
         duration = countBusinessDays(
             startDate,
-            endDate
+            endDate,
+            holidays
         );
     }
 
@@ -146,7 +151,7 @@ function calculateLeaveEntry(entry) {
     };
 }
 
-function parseLeaveEntries(body) {
+function parseLeaveEntries(body, holidays) {
     let rawEntries =
         body.entries ??
         body.leave_entries ??
@@ -192,7 +197,7 @@ function parseLeaveEntries(body) {
     const entries =
         rawEntries.map((entry, index) => {
             try {
-                return calculateLeaveEntry(entry);
+                return calculateLeaveEntry(entry, holidays);
             } catch (error) {
                 throw new Error(
                     `Leave entry ${index + 1}: ${error.message}`
@@ -637,11 +642,30 @@ router.post('/api/submit-leave', requireLogin, upload.single('attachment'), asyn
         ? `uploads/${req.file.filename}`
         : null;
 
+    let holidays;
+
+    try {
+        const [holidayRows] = await db.promise().query(`
+            SELECT DATE_FORMAT(holiday_date, '%Y-%m-%d') AS holiday_date
+            FROM public_holidays
+            WHERE is_active = 1
+        `);
+
+        holidays = new Set(holidayRows.map(row => row.holiday_date));
+    } catch (err) {
+        console.error('Leave holiday calendar lookup failed:', err);
+
+        return res.status(503).json({
+            success: false,
+            message: 'Holiday calendar unavailable. Please try again later.'
+        });
+    }
+
     let leaveEntries;
 
     try {
         const parsedEntries =
-            parseLeaveEntries(req.body);
+            parseLeaveEntries(req.body, holidays);
 
         // New frontend:
         // entries / leave_entries array is provided.
@@ -656,7 +680,7 @@ router.post('/api/submit-leave', requireLogin, upload.single('attachment'), asyn
                     start_date: req.body.start_date,
                     end_date: req.body.end_date,
                     day_type: req.body.day_type
-                })
+                }, holidays)
             ];
         }
 

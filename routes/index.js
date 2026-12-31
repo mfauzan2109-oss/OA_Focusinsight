@@ -7,6 +7,7 @@ router.use(require('./auth.routes'));
 
 // P1 form routes
 router.use(require('./leave.routes'));
+router.use(require('./public-holidays.routes'));
 router.use(require('./probation.routes'));
 
 // Dedicated workflow and submission APIs
