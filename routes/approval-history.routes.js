@@ -366,12 +366,22 @@ WHERE LOWER(s.acted_by) = LOWER(?)
         JOIN manpower_outsourcing_steps s ON s.request_id = r.id
         WHERE LOWER(s.acted_by) = LOWER(?)
           AND s.status IN ('Approved', 'Rejected')
+        UNION ALL
+
+        SELECT CONCAT('REQ-VISA-', r.id), r.id, 'India Visa Application',
+            r.employee_id, r.full_name, r.department,
+            NULL, r.created_at,
+            s.status, s.acted_at, s.remarks, s.step_order, s.approver_role
+        FROM india_visa_applications r
+        JOIN india_visa_steps s ON s.request_id = r.id
+        WHERE LOWER(s.acted_by) = LOWER(?)
+          AND s.status IN ('Approved', 'Rejected')
 
     ) history
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(14).fill(actorUserId);
+            const params = Array(15).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(

@@ -1354,6 +1354,21 @@
                                   <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                               </div>
                           `;
+                if (/visa/i.test(String(item.type || '')) &&
+                    item.kind === 'cc') {
+                    notiItem.removeAttribute('href');
+                    notiItem.setAttribute('role', 'note');
+                    notiItem.dataset.visaCc = 'true';
+
+                    const ccMessage = document.createElement('span');
+                    ccMessage.textContent =
+                        'For your information only. Confidential application details are restricted.';
+                    ccMessage.style.display = 'block';
+                    ccMessage.style.fontSize = '12px';
+                    ccMessage.style.marginTop = '6px';
+
+                    notiItem.appendChild(ccMessage);
+                }
                 if (item.type === 'Manpower Outsourcing' && item.kind === 'cc') {
                   notiItem.removeAttribute('href');
                   notiItem.setAttribute('role', 'note');

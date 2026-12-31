@@ -706,6 +706,21 @@
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>
                             `;
+                if (/visa/i.test(String(item.type || '')) &&
+                    item.kind === 'cc') {
+                    notiItem.removeAttribute('href');
+                    notiItem.setAttribute('role', 'note');
+                    notiItem.dataset.visaCc = 'true';
+
+                    const ccMessage = document.createElement('span');
+                    ccMessage.textContent =
+                        'For your information only. Confidential application details are restricted.';
+                    ccMessage.style.display = 'block';
+                    ccMessage.style.fontSize = '12px';
+                    ccMessage.style.marginTop = '6px';
+
+                    notiItem.appendChild(ccMessage);
+                }
                             notiList.appendChild(notiItem);
                         });
                     }
@@ -797,7 +812,13 @@
             window.location.href = 'application-center.html';
         });
 
+        const visaSubmissionKey = Array.from(
+            crypto.getRandomValues(new Uint8Array(16)),
+            byte => byte.toString(16).padStart(2, '0')
+        ).join('');
+
         document.getElementById('btnSubmit').addEventListener('click', async () => {
+            if (document.getElementById('btnSubmit').disabled) return;
             const maritalStatus = document.querySelector('input[name="maritalStatus"]:checked')?.value || '';
             const visitedIndia = document.querySelector('input[name="visitedIndia"]:checked')?.value || '';
             const permissionRefused = document.querySelector('input[name="permissionRefused"]:checked')?.value || '';
@@ -844,6 +865,7 @@
             }
 
             const formData = new FormData();
+            formData.append('submission_key', visaSubmissionKey);
             formData.append('employee_id', formattedUserId);
             formData.append('full_name', username);
             formData.append('department', department || '');

@@ -2255,6 +2255,21 @@
                                     </div>
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>`;
+                if (/visa/i.test(String(item.type || '')) &&
+                    item.kind === 'cc') {
+                    notiItem.removeAttribute('href');
+                    notiItem.setAttribute('role', 'note');
+                    notiItem.dataset.visaCc = 'true';
+
+                    const ccMessage = document.createElement('span');
+                    ccMessage.textContent =
+                        'For your information only. Confidential application details are restricted.';
+                    ccMessage.style.display = 'block';
+                    ccMessage.style.fontSize = '12px';
+                    ccMessage.style.marginTop = '6px';
+
+                    notiItem.appendChild(ccMessage);
+                }
                             notiList.appendChild(notiItem);
                         });
                     }
@@ -2616,6 +2631,49 @@
             }
 
             if (!workflow) container.innerHTML = fieldsHTML;
+            // Authorized Visa supporting documents.
+            if (/visa/i.test(lowerType)) {
+                P1Details.renderTimeline(
+                    timelineStage1, data.approval_steps
+                );
+
+                const documents = Array.isArray(data.documents)
+                    ? data.documents : [];
+
+                for (const documentInfo of documents) {
+                    const url = String(documentInfo.document_url || '');
+
+                    if (!/^\/api\/india-visa\/\d+\/documents\/(photo|passport_page|invitation_letter)$/.test(url)) {
+                        continue;
+                    }
+
+                    const group = document.createElement('div');
+                    group.className = 'form-group';
+
+                    const label = document.createElement('label');
+
+                    const labels = {
+                        photo: 'Applicant Photograph',
+                        passport_page: 'Passport Page',
+                        invitation_letter: 'Invitation Letter'
+                    };
+
+                    label.textContent =
+                        labels[documentInfo.document_type] ||
+                        'Supporting Document';
+
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.textContent =
+                        documentInfo.original_name ||
+                        'Download document';
+
+                    link.setAttribute('download', '');
+
+                    group.append(label, link);
+                    container.appendChild(group);
+                }
+            }
 
             // Manpower Outsourcing position details
             if (/manpower|outsourc/i.test(lowerType)) {

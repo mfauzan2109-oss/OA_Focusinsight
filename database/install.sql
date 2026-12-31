@@ -11,6 +11,7 @@ SOURCE sql/announcements.sql;
 SOURCE sql/contract_renewals.sql;
 SOURCE sql/hiring_approvals.sql;
 SOURCE sql/india_visa_applications.sql;
+SOURCE sql/india_visa_integration.sql;
 SOURCE sql/job_transfer_requests.sql;
 SOURCE sql/leave_balances.sql;
 SOURCE sql/manpower_outsourcing_requests.sql;

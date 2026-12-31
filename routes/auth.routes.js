@@ -26,6 +26,12 @@ router.get('/api/notifications', require('../middleware/auth').requireLogin, asy
         return res.status(403).json({ success: false, message: 'Access denied.' });
     }
     let loanNotifications = [], recruitmentNotifications = [];
+    let visaNotifications = [];
+    try {
+        visaNotifications = await require('../utils/india-visa-workflow').inbox(db.promise(), actor);
+    } catch (error) {
+        console.error('India Visa notification lookup failed', error.code);
+    }
     let manpowerNotifications = [];
     try {
         manpowerNotifications = await require('../utils/manpower-outsourcing-workflow').inbox(db.promise(), actor);
@@ -102,6 +108,7 @@ router.get('/api/notifications', require('../middleware/auth').requireLogin, asy
                         ...loanNotifications,
                         ...recruitmentNotifications,
                         ...manpowerNotifications,
+                        ...visaNotifications,
                         ...transfers,
                         ...hiringNotifications,
                         ...contractRenewalNotifications,
