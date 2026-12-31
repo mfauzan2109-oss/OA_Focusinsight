@@ -227,7 +227,8 @@ router.get('/api/approval-queue', requireLogin, endpoint(async (connection, req)
 
     combined.push(
         ...await require('../utils/manpower-outsourcing-workflow').queue(connection, user),
-        ...await require('../utils/india-visa-workflow').queue(connection, user)
+        ...await require('../utils/india-visa-workflow').queue(connection, user),
+        ...await require('../utils/printing-production-workflow').queue(connection, user)
     );
 
     const payrollWorkflow = require('../utils/payroll-payment-workflow');

@@ -870,7 +870,7 @@
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>
                             `;
-                if (/visa/i.test(String(item.type || '')) &&
+                if (/visa|printing/i.test(String(item.type || '')) &&
                     item.kind === 'cc') {
                     notiItem.removeAttribute('href');
                     notiItem.setAttribute('role', 'note');
@@ -1064,6 +1064,18 @@
             }
 
             const formData = new FormData();
+
+            if (!window.printingSubmissionKey) {
+                window.printingSubmissionKey = Array.from(
+                    crypto.getRandomValues(new Uint8Array(16)),
+                    byte => byte.toString(16).padStart(2, '0')
+                ).join('');
+            }
+
+            formData.append(
+                'submission_key',
+                window.printingSubmissionKey
+            );
             formData.append('employee_id', formattedUserId);
             formData.append('name', username);
             formData.append('position', position || '');

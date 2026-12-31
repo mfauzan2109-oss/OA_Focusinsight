@@ -706,7 +706,7 @@
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>
                             `;
-                if (/visa/i.test(String(item.type || '')) &&
+                if (/visa|printing/i.test(String(item.type || '')) &&
                     item.kind === 'cc') {
                     notiItem.removeAttribute('href');
                     notiItem.setAttribute('role', 'note');
@@ -809,7 +809,7 @@
         // FORM ACTIONS
         // ==============================================================
         document.getElementById('btnCancel').addEventListener('click', () => {
-            window.location.href = 'application-center.html';
+            window.location.href = 'application-form-hr.html';
         });
 
         const visaSubmissionKey = Array.from(

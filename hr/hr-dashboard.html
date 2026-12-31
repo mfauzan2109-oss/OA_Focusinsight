@@ -993,7 +993,7 @@
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>
                             `;
-                if (/visa/i.test(String(item.type || '')) &&
+                if (/visa|printing/i.test(String(item.type || '')) &&
                     item.kind === 'cc') {
                     notiItem.removeAttribute('href');
                     notiItem.setAttribute('role', 'note');
@@ -1479,6 +1479,7 @@
         });
     </script>
     <script src="/assets/js/session-guard.js"></script>
+    <script src="/assets/js/printing-completion.js"></script>
 </body>
 
 </html>

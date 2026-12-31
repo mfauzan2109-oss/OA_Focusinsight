@@ -1931,7 +1931,8 @@ router.get('/api/my-requests', requireLogin, (req, res) => {
                                                 ...await require('../utils/travel-loan').myRequests(connection, req_user_id),
                                                 ...await require('../utils/recruitment-workflow').myRequests(connection, req_user_id),
                                                 ...await require('../utils/manpower-outsourcing-workflow').myRequests(connection, req_user_id),
-                                                ...await require('../utils/india-visa-workflow').myRequests(connection, req_user_id));
+                                                ...await require('../utils/india-visa-workflow').myRequests(connection, req_user_id),
+                                                ...await require('../utils/printing-production-workflow').myRequests(connection, req_user_id));
                                         } catch (error) {
                                             console.error('My Requests lookup failed:', error.code);
                                             return res.status(500).json({ success: false, message: 'Failed to load requests.' });

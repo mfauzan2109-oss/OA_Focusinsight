@@ -377,11 +377,25 @@ WHERE LOWER(s.acted_by) = LOWER(?)
         WHERE LOWER(s.acted_by) = LOWER(?)
           AND s.status IN ('Approved', 'Rejected')
 
+        UNION ALL
+
+        SELECT CONCAT('REQ-PRINT-', r.id), r.id,
+            'Printing & Production Request',
+            r.employee_id, r.name, r.department,
+            r.estimated_cost, r.created_at,
+            s.status, s.acted_at, s.remarks,
+            s.step_order, s.approver_role
+        FROM printing_production_requests r
+        JOIN printing_production_steps s
+            ON s.request_id = r.id
+        WHERE LOWER(s.acted_by) = LOWER(?)
+          AND s.status IN ('Approved', 'Rejected')
+
     ) history
     ORDER BY acted_at DESC, id DESC
 `;
 
-            const params = Array(15).fill(actorUserId);
+            const params = Array(16).fill(actorUserId);
 
             const [historyRows] =
                 await connection.query(

@@ -2321,7 +2321,7 @@
                                     </div>
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>`;
-                if (/visa/i.test(String(item.type || '')) &&
+                if (/visa|printing/i.test(String(item.type || '')) &&
                     item.kind === 'cc') {
                     notiItem.removeAttribute('href');
                     notiItem.setAttribute('role', 'note');
@@ -2727,6 +2727,51 @@
             }
 
             if (!workflow) container.innerHTML = fieldsHTML;
+                if (/printing/i.test(lowerType)) {
+                    P1Details.renderTimeline(
+                        timelineStage1,
+                        data.approval_steps
+                    );
+
+                    const documents = Array.isArray(data.documents)
+                        ? data.documents : [];
+
+                    const labels = {
+                        artwork: 'Design / Artwork',
+                        other_reference: 'Reference Attachment',
+                        quotation: 'Quotation'
+                    };
+
+                    for (const documentInfo of documents) {
+                        const url = String(
+                            documentInfo.document_url || ''
+                        );
+
+                        if (!/^\/api\/printing-production\/\d+\/documents\/(artwork|other_reference|quotation)$/.test(url)) {
+                            continue;
+                        }
+
+                        const group = document.createElement('div');
+                        group.className = 'form-group';
+
+                        const label = document.createElement('label');
+                        label.textContent =
+                            labels[documentInfo.document_type] ||
+                            'Attachment';
+
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.textContent =
+                            documentInfo.original_name ||
+                            'Download attachment';
+
+                        link.setAttribute('download', '');
+
+                        group.appendChild(label);
+                        group.appendChild(link);
+                        container.appendChild(group);
+                    }
+                }
             // Authorized Visa supporting documents.
             if (/visa/i.test(lowerType)) {
                 P1Details.renderTimeline(
@@ -4340,6 +4385,7 @@
             else loadProfilePicture();
         })();
     </script>
+    <script src="/assets/js/printing-completion.js"></script>
 </body>
 
 </html>

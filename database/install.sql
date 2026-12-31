@@ -34,6 +34,8 @@ SOURCE sql/payroll_socso_rates.sql;
 SOURCE sql/payroll_eis_rates.sql;
 SOURCE sql/payroll_skbbk_rates.sql;
 SOURCE sql/printing_production_requests.sql;
+SOURCE sql/printing_production_integration.sql;
+SOURCE sql/printing_production_completion.sql;
 SOURCE sql/probation_confirmations.sql;
 SOURCE sql/recruitment_requests.sql;
 SOURCE sql/resignations.sql;

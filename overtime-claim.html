@@ -680,7 +680,7 @@
                             </span>
                         </div>
                     `;
-                if (/visa/i.test(String(item.type || '')) &&
+                if (/visa|printing/i.test(String(item.type || '')) &&
                     item.kind === 'cc') {
                     notiItem.removeAttribute('href');
                     notiItem.setAttribute('role', 'note');

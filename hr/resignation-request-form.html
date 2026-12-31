@@ -783,7 +783,7 @@
                                     <span class="noti-status-pill ${pillClass}">${item.is_reminder ? 'Reminder' : (item.status || 'Pending').toUpperCase()}</span>
                                 </div>
                             `;
-                if (/visa/i.test(String(item.type || '')) &&
+                if (/visa|printing/i.test(String(item.type || '')) &&
                     item.kind === 'cc') {
                     notiItem.removeAttribute('href');
                     notiItem.setAttribute('role', 'note');
@@ -926,7 +926,7 @@
         });
 
         document.getElementById('cancelBtn').addEventListener('click', () => {
-            window.location.href = 'hr-operations.html';
+            window.location.href = 'hr-operation.html';
         });
 
         const form = document.getElementById('hrResignationForm');
