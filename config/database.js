@@ -3,7 +3,7 @@ const mysql = require('mysql2');
 const connectionOptions = {
     host: process.env.DB_HOST || 'localhost',
     user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || 'mysql',
+    password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || 'portal_oa',
     dateStrings: ['DATE']   // DATE columns come back as '2028-01-17' instead of a shifted UTC timestamp
 };
