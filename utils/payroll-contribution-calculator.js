@@ -34,7 +34,7 @@ async function calculateContribution(
     wageCents,
     effectiveDate
 ) {
-    if (!['EPF', 'SOCSO', 'EIS'].includes(contributionType)) {
+    if (!['EPF', 'SOCSO', 'EIS', 'SKBBK'].includes(contributionType)) {
         throw calculationError('Unsupported contribution type.');
     }
 

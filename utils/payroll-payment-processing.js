@@ -98,7 +98,7 @@ async function confirmPayment({
         const [records] = await connection.query(`
             SELECT id, status, payment_status, employee_id, payment_period,
                    payment_type, classification, gross_amount, epf_amount, socso_amount,
-                   eis_amount, tax_amount, net_pay
+                   eis_amount, skbbk_amount, tax_amount, net_pay
             FROM payroll_payment_requests
             WHERE id = ?
             FOR UPDATE

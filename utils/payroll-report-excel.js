@@ -80,9 +80,9 @@ async function buildPayrollWorkbook(report) {
 
     const amounts = [
         ['Gross', 'gross_amount'], ['EPF employee', 'epf_amount'],
-        ['SOCSO employee', 'socso_amount'], ['EIS employee', 'eis_amount'],
+        ['SOCSO employee', 'socso_amount'], ['EIS employee', 'eis_amount'], ['SKBBK employee', 'skbbk_amount'],
         ['PCB', 'tax_amount'], ['Net', 'net_pay'], ['EPF employer', 'epf_employer'],
-        ['SOCSO employer', 'socso_employer'], ['EIS employer', 'eis_employer']
+        ['SOCSO employer', 'socso_employer'], ['EIS employer', 'eis_employer'], ['SKBBK employer', 'skbbk_employer']
     ];
     const payments = addSheet('Payments', [
         ['Request ID', 'id', 14], ['Employee ID', 'employee_id', 18],
@@ -97,7 +97,7 @@ async function buildPayrollWorkbook(report) {
             row[key] == null ? null : Number(row[key])]))
     })));
     for (const [, key] of amounts) payments.getColumn(key).numFmt = '#,##0.00';
-    payments.autoFilter = 'A1:Q1';
+    payments.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: payments.columnCount } };
 
     const common = [
         ['Request ID', 'id', 14],

@@ -95,8 +95,8 @@ async function getPayrollReport(connection, month) {
     const [payments] = await connection.query(`
         SELECT p.id, p.employee_id, p.payment_type, p.classification,
                p.status, p.payment_status, p.actual_payment_date, p.gross_amount,
-               p.epf_amount, p.socso_amount, p.eis_amount, p.tax_amount, p.net_pay,
-               s.epf_employer, s.socso_employer, s.eis_employer,
+               p.epf_amount, p.socso_amount, p.eis_amount, p.skbbk_amount, p.tax_amount, p.net_pay,
+               s.epf_employer, s.socso_employer, s.eis_employer, s.skbbk_employer,
                CASE WHEN s.id IS NULL THEN 'Missing snapshot'
                     WHEN m.employee_id = p.employee_id
                      AND DATE_FORMAT(m.payroll_month,'%Y-%m') = p.payment_period
@@ -109,7 +109,27 @@ async function getPayrollReport(connection, month) {
                      AND s.epf_employee = p.epf_amount AND s.socso_employee = p.socso_amount
                      AND s.eis_employee = p.eis_amount AND s.pcb_amount = p.tax_amount
                      AND s.gross_amount = s.net_pay + s.epf_employee + s.socso_employee +
-                         s.eis_employee + s.pcb_amount THEN 'Matched'
+                         s.eis_employee + COALESCE(s.skbbk_employee, 0) + s.pcb_amount
+                      AND (
+                          (
+                              JSON_UNQUOTE(JSON_EXTRACT(
+                                  s.calculation_details, '$.schema_version'
+                              )) IN ('1', '2')
+                              AND p.skbbk_amount IS NULL
+                              AND s.skbbk_employee IS NULL
+                              AND s.skbbk_employer IS NULL
+                              AND s.skbbk_eligible_wages IS NULL
+                          )
+                          OR
+                          (
+                              JSON_UNQUOTE(JSON_EXTRACT(
+                                  s.calculation_details, '$.schema_version'
+                              )) = '3'
+                              AND p.skbbk_amount = s.skbbk_employee
+                              AND s.skbbk_employer = 0
+                              AND s.skbbk_eligible_wages IS NOT NULL
+                          )
+                      ) THEN 'Matched'
                     ELSE 'Review' END AS reconciliation
         FROM payroll_payment_requests p
         LEFT JOIN payroll_calculation_snapshots s ON s.payroll_payment_id = p.id

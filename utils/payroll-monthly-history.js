@@ -18,7 +18,7 @@ async function getMonthlyHistory(connection, monthlyRecord) {
             employee_id,
             payment_period,
             payment_type, classification,
-            epf_amount, socso_amount, eis_amount, tax_amount, net_pay,
+            epf_amount, socso_amount, eis_amount, skbbk_amount, tax_amount, net_pay,
             gross_amount,
             status,
             payment_status

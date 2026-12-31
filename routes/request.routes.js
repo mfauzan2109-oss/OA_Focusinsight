@@ -289,6 +289,7 @@ router.post(
                         epf_amount: deductions.epf,
                         socso_amount: deductions.socso,
                         eis_amount: deductions.eis,
+                        skbbk_amount: deductions.skbbk,
                         tax_amount: deductions.tax,
                         net_pay: deductions.net_pay,
                         supporting_document: attachment,

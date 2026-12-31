@@ -23,3 +23,74 @@ SET @migration_sql = IF(
 PREPARE migration_stmt FROM @migration_sql;
 EXECUTE migration_stmt;
 DEALLOCATE PREPARE migration_stmt;
+SET @column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'payroll_calculation_snapshots'
+      AND COLUMN_NAME = 'skbbk_eligible_wages'
+);
+
+SET @migration_sql = IF(
+    @column_exists = 0,
+    'ALTER TABLE payroll_calculation_snapshots ADD COLUMN skbbk_eligible_wages DECIMAL(12,2) DEFAULT NULL',
+    'SELECT ''skbbk_eligible_wages already exists'' AS migration_status'
+);
+
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'payroll_calculation_snapshots'
+      AND COLUMN_NAME = 'skbbk_employee'
+);
+
+SET @migration_sql = IF(
+    @column_exists = 0,
+    'ALTER TABLE payroll_calculation_snapshots ADD COLUMN skbbk_employee DECIMAL(12,2) DEFAULT NULL',
+    'SELECT ''skbbk_employee already exists'' AS migration_status'
+);
+
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'payroll_calculation_snapshots'
+      AND COLUMN_NAME = 'skbbk_employer'
+);
+
+SET @migration_sql = IF(
+    @column_exists = 0,
+    'ALTER TABLE payroll_calculation_snapshots ADD COLUMN skbbk_employer DECIMAL(12,2) DEFAULT NULL',
+    'SELECT ''skbbk_employer already exists'' AS migration_status'
+);
+
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+SET @column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'payroll_payment_requests'
+      AND COLUMN_NAME = 'skbbk_amount'
+);
+
+SET @migration_sql = IF(
+    @column_exists = 0,
+    'ALTER TABLE payroll_payment_requests ADD COLUMN skbbk_amount DECIMAL(10,2) DEFAULT NULL',
+    'SELECT ''skbbk_amount already exists'' AS migration_status'
+);
+
+PREPARE migration_stmt FROM @migration_sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;

@@ -85,7 +85,7 @@ async function payrollDetails(req, res) {
                     gross_amount, payment_description,
                     bank_name, bank_account_number,
                     requested_payment_date, cost_center,
-                    epf_amount, socso_amount, eis_amount,
+                    epf_amount, socso_amount, eis_amount, skbbk_amount,
                     tax_amount, net_pay, remarks,
                     supporting_document, status,
                     payment_status, created_at

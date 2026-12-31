@@ -41,6 +41,10 @@ function aggregatePreviousContributions(history) {
             employee_cents: 0,
             employer_cents: 0
         },
+        skbbk: {
+            employee_cents: 0,
+            employer_cents: 0
+        },
         pcb_cents: 0
     };
 
@@ -94,6 +98,44 @@ function aggregatePreviousContributions(history) {
             result[type].employer_cents = add(
                 result[type].employer_cents,
                 snapshot[type + '_employer']
+            );
+        }
+
+        const period = payment.payment_period;
+
+        if (
+            typeof period !== 'string' ||
+            !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)
+        ) {
+            throw historyError('Invalid historical payroll period.');
+        }
+
+        const legacySkbbk =
+            snapshot.skbbk_employee == null &&
+            snapshot.skbbk_employer == null;
+
+        if (legacySkbbk) {
+            if (period >= '2026-06') {
+                throw historyError(
+                    'Historical SKBBK requires reconciliation.'
+                );
+            }
+        } else {
+            const employee = toCents(snapshot.skbbk_employee);
+            const employer = toCents(snapshot.skbbk_employer);
+
+            if (
+                employer !== 0 ||
+                (period < '2026-06' && employee !== 0)
+            ) {
+                throw historyError(
+                    'Invalid historical SKBBK contribution.'
+                );
+            }
+
+            result.skbbk.employee_cents = add(
+                result.skbbk.employee_cents,
+                snapshot.skbbk_employee
             );
         }
 

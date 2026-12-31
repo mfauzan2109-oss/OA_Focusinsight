@@ -46,6 +46,7 @@ window.P1Details = (() => {
             'epf_amount',
             'socso_amount',
             'eis_amount',
+            'skbbk_amount',
             'tax_amount',
             'net_pay',
             'remarks',
@@ -141,7 +142,7 @@ return Object.hasOwn(fields, key) ? key : null;
         if (value == null || value === '') return '—';
         if (key === 'amount_requested' || key.endsWith('_salary') || key === 'adjustment_amount') return 'RM ' + Number(value).toFixed(2);
         if (['gross_amount', 'epf_amount', 'socso_amount',
-            'eis_amount', 'tax_amount', 'net_pay'].includes(key)) {
+            'eis_amount', 'skbbk_amount', 'tax_amount', 'net_pay'].includes(key)) {
             return 'RM ' + Number(value).toFixed(2);
         }
 if (key === 'adjustment_percentage') return Number(value).toFixed(2) + '%';

@@ -150,7 +150,20 @@ function validateEmployeeEligibility(profile, paymentPeriod) {
         throw eligibilityError('Invalid tax residency.');
     }
 
+    const skbbkActive = paymentPeriod >= '2026-06';
+
+    if (
+        skbbkActive &&
+        ![0, 1].includes(profile.skbbk_eligible)
+    ) {
+        throw eligibilityError(
+            'SKBBK eligibility requires verification.'
+        );
+    }
+
     return {
+        skbbk_eligible:
+            skbbkActive && profile.skbbk_eligible === 1,
         age,
         epf_category: profile.epf_category,
         socso_category: profile.socso_category,

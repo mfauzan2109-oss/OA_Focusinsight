@@ -301,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ['EPF', money(record.epf_amount)],
             ['SOCSO', money(record.socso_amount)],
             ['EIS', money(record.eis_amount)],
+            ['SKBBK', record.skbbk_amount == null ? 'N/A' : money(record.skbbk_amount)],
             ['Tax', money(record.tax_amount)],
             ['Net Pay', money(record.net_pay)],
             ['Requested Payment Date', formatDate(record.requested_payment_date)],

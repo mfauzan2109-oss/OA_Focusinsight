@@ -17,6 +17,7 @@ async function getVerifiedPayrollProfile(connection, employeeId) {
                p.epf_category,
                p.socso_category,
                p.eis_eligible,
+               p.skbbk_eligible,
                p.tax_residency,
                p.verified_at,
                p.verified_by

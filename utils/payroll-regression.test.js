@@ -47,7 +47,7 @@ const normal = {
     verifiedOtherReliefsCents: 600000
 };
 
-test('LHDN 2027 February, March and April worked formula lines, pp. 52–57', () => {
+test('LHDN 2027 February, March and April worked formula lines, pp. 52-57', () => {
     assert.equal(calculatePcb(normal).pcb_cents, 9500);
     assert.equal(calculatePcb({ ...normal, month: 3, previousRemunerationCents: 1100000,
         previousEpfCents: 121000, previousPcbCents: 19000, verifiedOtherReliefsCents: 630000
@@ -83,7 +83,7 @@ test('TP1 category and sublimits', () => {
 test('Age, citizenship and EIS conflicts fail closed', () => {
     const profile = { verified_at:'2027-01-01',verified_by:'TEST',date_of_birth:'1990-01-01',
         nationality:'Malaysian',is_permanent_resident:0,epf_category:'EPF_PART_A',
-        eis_eligible:1,socso_category:'SOCSO_FIRST',tax_residency:'Resident' };
+        eis_eligible:1,skbbk_eligible:1,socso_category:'SOCSO_FIRST',tax_residency:'Resident' };
     assert.equal(validateEmployeeEligibility(profile,'2027-01').age,37);
     for (const changes of [{date_of_birth:'1967-01-16'},{eis_eligible:0},
         {nationality:'Non-Malaysian'},{is_permanent_resident:1},{tax_residency:'Unknown'}]) {
@@ -111,4 +111,43 @@ test('Report periods preserve cutoff policy', () => {
     assert.equal(getPayrollPeriod('2028-02').cutoff_date,'2028-02-29');
     assert.equal(getPayrollPeriod('2027-01').cutoff_date,'2027-01-30');
     assert.throws(() => getPayrollPeriod('2027-13'));
+});
+
+
+const skbbkProfile = {
+    verified_at: '2026-06-01',
+    verified_by: 'TEST',
+    date_of_birth: '1990-01-01',
+    nationality: 'Malaysian',
+    is_permanent_resident: 0,
+    epf_category: 'EPF_PART_A',
+    socso_category: 'SOCSO_FIRST',
+    eis_eligible: 1,
+    tax_residency: 'Resident'
+};
+
+test('SKBBK verified eligible', () => {
+    assert.equal(validateEmployeeEligibility({
+        ...skbbkProfile, skbbk_eligible: 1
+    }, '2026-06').skbbk_eligible, true);
+});
+
+test('SKBBK verified exempt', () => {
+    assert.equal(validateEmployeeEligibility({
+        ...skbbkProfile, skbbk_eligible: 0
+    }, '2026-06').skbbk_eligible, false);
+});
+
+test('SKBBK unverified eligibility blocked', () => {
+    for (const value of [null, undefined, 2, '1']) {
+        assert.throws(() => validateEmployeeEligibility({
+            ...skbbkProfile, skbbk_eligible: value
+        }, '2026-06'), /SKBBK eligibility requires verification/);
+    }
+});
+
+test('SKBBK inactive before effective date', () => {
+    assert.equal(validateEmployeeEligibility({
+        ...skbbkProfile, skbbk_eligible: null
+    }, '2026-05').skbbk_eligible, false);
 });

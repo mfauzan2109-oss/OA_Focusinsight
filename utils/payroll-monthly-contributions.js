@@ -116,15 +116,35 @@ async function calculateMonthlyContributions(
             rate_id: null
         };
 
+    const skbbk = eligibility.skbbk_eligible
+        ? await calculateContribution(
+            connection,
+            'SKBBK',
+            'SKBBK_STANDARD',
+            wages.socso_wages_cents,
+            effectiveDate
+        )
+        : {
+            employee_cents: 0,
+            employer_cents: 0,
+            rate_id: null
+        };
+
+    if (skbbk.employer_cents !== 0) {
+        throw contributionError(
+            'Unexpected SKBBK employer contribution.'
+        );
+    }
+
     const employeeTotal =
         epf.employee_cents +
         socso.employee_cents +
-        eis.employee_cents;
+        eis.employee_cents + skbbk.employee_cents;
 
     const employerTotal =
         epf.employer_cents +
         socso.employer_cents +
-        eis.employer_cents;
+        eis.employer_cents + skbbk.employer_cents;
 
     const netBeforePcb =
         wages.gross_cents - employeeTotal;
@@ -149,6 +169,7 @@ async function calculateMonthlyContributions(
         epf,
         socso,
         eis,
+        skbbk,
         employee_contributions_cents: employeeTotal,
         employer_contributions_cents: employerTotal,
         net_before_pcb_cents: netBeforePcb

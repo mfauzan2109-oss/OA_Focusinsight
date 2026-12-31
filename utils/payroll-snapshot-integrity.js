@@ -21,7 +21,7 @@ function validateAmounts(payment, snapshot, details) {
     const { paymentBasis } = require('./payroll-payment-classification');
     const legacy = details?.schema_version === 1 && payment.classification == null &&
         ['Salary', 'Bonus', 'Overtime'].includes(payment.payment_type);
-    if (!legacy && (details?.schema_version !== 2 ||
+    if (!legacy && (![2, 3].includes(details?.schema_version) ||
         !payment.classification || payment.classification !== details.classification)) {
         throw integrityError('Historical payment classification mismatch.');
     }
@@ -49,6 +49,58 @@ function validateAmounts(payment, snapshot, details) {
             throw integrityError('Payment deductions differ from the stored snapshot.');
         }
     }
+    if (details.schema_version === 3) {
+        const eligible = details.eligibility?.skbbk_eligible;
+
+        if (typeof eligible !== 'boolean') {
+            throw integrityError('Missing SKBBK eligibility.');
+        }
+
+        if (
+            typeof payment.payment_period !== 'string' ||
+            !/^\d{4}-(0[1-9]|1[0-2])$/.test(payment.payment_period) ||
+            (payment.payment_period < '2026-06' && eligible)
+        ) {
+            throw integrityError('Invalid SKBBK payroll period.');
+        }
+
+        const expectedWages = eligible
+            ? toCents(snapshot.socso_eligible_wages)
+            : 0;
+
+        const employee = toCents(snapshot.skbbk_employee);
+
+        if (
+            toCents(snapshot.skbbk_eligible_wages) !== expectedWages ||
+            toCents(snapshot.skbbk_employer) !== 0 ||
+            toCents(payment.skbbk_amount) !== employee ||
+            (!eligible && employee !== 0)
+        ) {
+            throw integrityError('SKBBK snapshot mismatch.');
+        }
+
+        const deductions =
+            toCents(snapshot.epf_employee) +
+            toCents(snapshot.socso_employee) +
+            toCents(snapshot.eis_employee) +
+            employee +
+            toCents(snapshot.pcb_amount);
+
+        if (
+            toCents(payment.gross_amount) - deductions !==
+            toCents(snapshot.net_pay)
+        ) {
+            throw integrityError('SKBBK net pay mismatch.');
+        }
+    } else if (
+        snapshot.skbbk_employee != null ||
+        snapshot.skbbk_employer != null ||
+        snapshot.skbbk_eligible_wages != null ||
+        payment.skbbk_amount != null
+    ) {
+        throw integrityError('Unexpected legacy SKBBK data.');
+    }
+
     return { ...details, classification: basis.classification };
 }
 
@@ -97,6 +149,10 @@ function validateHistoricalSnapshot(payment, snapshot, month) {
 
     let deductions = toCents(snapshot.pcb_amount);
 
+    if (snapshot.skbbk_employee != null) {
+        deductions += toCents(snapshot.skbbk_employee);
+    }
+
     for (const type of ['epf', 'socso', 'eis']) {
         deductions += toCents(snapshot[type + '_employee']);
         toCents(snapshot[type + '_employer']);
@@ -122,7 +178,7 @@ function validateHistoricalSnapshot(payment, snapshot, month) {
 
     if (
         !details ||
-        ![1, 2].includes(details.schema_version) ||
+        ![1, 2, 3].includes(details.schema_version) ||
         details.contribution_basis !== 'Incremental' ||
         details.payment_period !== payment.payment_period ||
         details.payment_type !== payment.payment_type

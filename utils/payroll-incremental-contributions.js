@@ -34,7 +34,7 @@ function calculateIncrementalContributions(
     let employeeTotal = 0;
     let employerTotal = 0;
 
-    for (const type of ['epf', 'socso', 'eis']) {
+    for (const type of ['epf', 'socso', 'eis', 'skbbk']) {
         if (!monthly[type] || !previous[type]) {
             throw incrementalError(
                 'Missing contribution totals: ' + type

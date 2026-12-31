@@ -153,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function() {
         function clearDeductions() {
             for (const id of [
                 'sumEpf', 'sumSocso',
-                'sumEis', 'sumNetPay'
+                'sumEis', 'sumSkbbk', 'sumNetPay'
             ]) {
                 document.getElementById(id)
                     .textContent = 'RM --';
@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     if (!d || ![
                         'gross_amount', 'epf', 'socso',
-                        'eis', 'tax', 'net_pay'
+                        'eis', 'skbbk', 'tax', 'net_pay'
                     ].every(key =>
                         typeof d[key] === 'string' &&
                         /^\d+\.\d{2}$/.test(d[key])
@@ -258,6 +258,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         .textContent = fmtRM(d.socso);
                     document.getElementById('sumEis')
                         .textContent = fmtRM(d.eis);
+                    document.getElementById('sumSkbbk')
+                        .textContent = fmtRM(d.skbbk);
                     document.getElementById('sumNetPay')
                         .textContent = fmtRM(d.net_pay);
 
@@ -265,7 +267,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     reviewedVersion = version;
                     previewStatus.textContent = `Test preview · EPF ${fmtRM(d.epf)} · SOCSO ${fmtRM(d.socso)} · ` +
-                        `EIS ${fmtRM(d.eis)} · PCB ${fmtRM(d.tax)} · Net ${fmtRM(d.net_pay)}`;
+                        `EIS ${fmtRM(d.eis)} · SKBBK ${fmtRM(d.skbbk)} · PCB ${fmtRM(d.tax)} · Net ${fmtRM(d.net_pay)}`;
 
                 } catch (error) {
                     if (

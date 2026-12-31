@@ -63,10 +63,26 @@ function prepareSnapshotData(
         taxable_wages: decimal(wages.taxable_wages_cents)
     };
 
+    if (
+        typeof details.eligibility?.skbbk_eligible !== 'boolean' ||
+        !incremental.skbbk ||
+        incremental.skbbk.employer_cents !== 0 ||
+        (!details.eligibility.skbbk_eligible &&
+            incremental.skbbk.employee_cents !== 0)
+    ) {
+        throw snapshotError('Invalid SKBBK calculation data.');
+    }
+
+    snapshot.skbbk_eligible_wages = decimal(
+        details.eligibility.skbbk_eligible
+            ? wages.socso_wages_cents
+            : 0
+    );
+
     let employeeTotal = 0;
     let employerTotal = 0;
 
-    for (const type of ['epf', 'socso', 'eis']) {
+    for (const type of ['epf', 'socso', 'eis', 'skbbk']) {
         const contribution = incremental[type];
 
         if (!contribution) {
@@ -121,12 +137,13 @@ function prepareSnapshotData(
     try {
         snapshot.calculation_details = JSON.stringify({
             ...details,
-            schema_version: 2,
+            schema_version: 3,
             contribution_basis: 'Incremental',
             rate_ids: {
                 epf: incremental.epf.rate_id ?? null,
                 socso: incremental.socso.rate_id ?? null,
-                eis: incremental.eis.rate_id ?? null
+                eis: incremental.eis.rate_id ?? null,
+                skbbk: incremental.skbbk.rate_id ?? null
             }
         });
     } catch {

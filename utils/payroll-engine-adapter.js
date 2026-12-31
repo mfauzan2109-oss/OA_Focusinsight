@@ -33,7 +33,8 @@ function formatPayrollDeductions(result) {
         !result.contributions ||
         !result.contributions.epf ||
         !result.contributions.socso ||
-        !result.contributions.eis
+        !result.contributions.eis ||
+        !result.contributions.skbbk
     ) {
         invalid('Incomplete payroll calculation.');
     }
@@ -44,6 +45,12 @@ function formatPayrollDeductions(result) {
     const epf = decimal(c.epf.employee_cents);
     const socso = decimal(c.socso.employee_cents);
     const eis = decimal(c.eis.employee_cents);
+    const skbbk = decimal(c.skbbk.employee_cents);
+
+    if (c.skbbk.employer_cents !== 0) {
+        invalid('Invalid SKBBK employer contribution.');
+    }
+
     const tax = decimal(result.pcb_cents);
     const net = decimal(result.net_pay_cents);
 
@@ -51,6 +58,7 @@ function formatPayrollDeductions(result) {
         c.epf.employee_cents +
         c.socso.employee_cents +
         c.eis.employee_cents +
+        c.skbbk.employee_cents +
         result.pcb_cents;
 
     if (
@@ -66,11 +74,13 @@ function formatPayrollDeductions(result) {
         epf,
         socso,
         eis,
+        skbbk,
         tax,
         net_pay: net,
         employer_epf: decimal(c.epf.employer_cents),
         employer_socso: decimal(c.socso.employer_cents),
         employer_eis: decimal(c.eis.employer_cents),
+        employer_skbbk: decimal(c.skbbk.employer_cents),
         total_employee_deductions: decimal(deductions)
     };
 }
