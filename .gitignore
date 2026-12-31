@@ -29,3 +29,7 @@ Thumbs.db
 .env
 node_modules/
 Focusinsight-reports/
+/uploads/
+/private_uploads/
+/reports/
+/Focusinsight-reports/
